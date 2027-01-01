@@ -51,7 +51,7 @@ class GraphScene:
     def __init__(self, graph: CompiledGraph, camera=None, environment=None, *, evaluate=True):
         self.evaluation = None
         world=graph.world_ids()
-        if world and graph.nodes[world["stage"]].kind=="layer_set":
+        if world and any(graph.nodes[k].kind in {"layer_set","composition"} for k in graph.reachable()):
             raise ValueError("content-addressed world layers require a compatible world backend")
         if world and ("lens_mm" in graph.scene_settings()["camera"] or
                       isinstance(graph.scene_settings()["environment"],dict)):

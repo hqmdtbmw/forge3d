@@ -8,7 +8,7 @@ import math
 import re
 
 KINDS = frozenset({"world", "camera", "environment", "rig", "motion", "body",
-                   "garment", "hair", "accessory", "character", "physics", "intelligence", "layer", "layer_set"})
+                   "garment", "hair", "accessory", "character", "physics", "intelligence", "layer", "layer_set", "composition"})
 PARTS = frozenset({"body", "garment", "hair", "accessory"})
 EXTRAS = frozenset({"character", "motion", "physics", "intelligence"})
 LAYER_PAYLOAD = {
@@ -150,6 +150,10 @@ def validate_spec(n, validate_camera):
                 or not isinstance(desc["shape"],list) or not desc["shape"]
                 or any(type(x) is not int or x<0 for x in desc["shape"])):
                 raise ValueError(f"{key}: invalid content-addressed array descriptor")
+    elif kind == "composition":
+        fields(p,{"coordinates"},key)
+        if p["coordinates"]!="z-up-metres":
+            raise ValueError(f"{key}: composition requires explicit Z-up metres")
     elif kind == "layer_set":
         fields(p,{"format"},key)
         if p["format"]!="forge.world-graph/1":
@@ -193,6 +197,10 @@ def validate_edges(n, specs):
         ok = all(k=="layer" for k in kinds)
     elif kind == "layer_set":
         ok = bool(kinds) and all(k=="layer" for k in kinds)
+    elif kind == "composition":
+        ok = (len(kinds)>=2 and "layer_set" in kinds and
+              any(k in {"group","instance"} for k in kinds) and
+              all(k in {"layer_set","group","instance"} for k in kinds))
     elif kind == "motion":
         ok = kinds == ["rig"]
         if ok:
@@ -227,7 +235,7 @@ def validate_edges(n, specs):
     elif kind == "intelligence":
         ok = all(k != "world" for k in kinds)
     elif kind == "world":
-        ok = (len(kinds) >= 3 and kinds[0] in {"group", "instance", "layer_set"} and
+        ok = (len(kinds) >= 3 and kinds[0] in {"group", "instance", "layer_set", "composition"} and
               kinds[1:3] == ["camera", "environment"] and all(k in EXTRAS for k in kinds[3:]))
     else:
         ok = False
@@ -263,8 +271,13 @@ def validate_worlds(specs, outputs, settings):
         n = specs[key]
         if n["kind"] == "instance":
             instances.add(key)
-        elif n["kind"] == "group":
+        elif n["kind"] in {"group","composition"}:
             pending.extend(n["inputs"])
+    stage=specs[world["inputs"][0]]
+    if stage["kind"]=="composition":
+        if ("lens_mm" not in specs[world["inputs"][1]]["params"] or
+            specs[world["inputs"][2]]["params"].get("model")!="nishita"):
+            raise ValueError("Z-up composition requires the physical Z-up camera and sky")
     owned, rigs, simulated = set(), set(), set()
     extras = world["inputs"][3:]
     for key in reachable:
