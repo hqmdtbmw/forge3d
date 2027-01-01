@@ -6,6 +6,9 @@ patches so identity is never guessed from shifted array indices.
 """
 from __future__ import annotations
 import re
+import copy
+from dataclasses import asdict
+import json
 
 from .engine_scene import to_engine_scene, UnsupportedScene
 from .scenegraph import digest
@@ -63,6 +66,18 @@ def scene_delta(graph, before, after, object_ids):
     return patches
 
 
+def settings_patches(before, after):
+    """Camera and linear environment are scene settings, not object indices."""
+    patches=[]
+    if before.camera!=after.camera:
+        camera=json.loads(json.dumps(asdict(after.camera),allow_nan=False))
+        patches.append({"op":"set","node":"$scene","path":["camera"],"value":camera})
+    if tuple(before.environment)!=tuple(after.environment):
+        patches.append({"op":"set","node":"$scene","path":["environment"],
+                        "value":[float(x) for x in after.environment]})
+    return patches
+
+
 def apply_graph(graph, text, *, expected_source_hash, action=None):
     """Run the actual legacy action and emit an atomic, replayable graph delta.
 
@@ -71,14 +86,17 @@ def apply_graph(graph, text, *, expected_source_hash, action=None):
     """
     if expected_source_hash != graph.source_hash:
         raise ValueError("stale action: source hash changed")
-    if re.search(r"\b(add|remove|delete|brighter|darker)\b", text, re.I):
-        raise UnsupportedScene("use typed graph patches for structural or lighting edits")
+    if re.search(r"\b(add|remove|delete)\b", text, re.I):
+        raise UnsupportedScene("use typed graph patches for structural edits")
     scene, ids = to_engine_scene(graph, native_only=True)
     if getattr(scene,"boxes",[]) or getattr(scene,"meshes",[]):
         raise UnsupportedScene("legacy action requires spheres and optional planes")
     if action is None:
         from .act import apply as action
     updated, message = action(scene, text)
-    patches = scene_delta(graph, scene, updated, ids[:len(scene.spheres)])
+    normalized=copy.copy(updated)
+    normalized.camera,normalized.environment=scene.camera,scene.environment
+    patches = settings_patches(scene,updated)
+    patches += scene_delta(graph, scene, normalized, ids[:len(scene.spheres)])
     result = apply_patches(graph, patches, expected_source_hash=expected_source_hash)
     return result, message

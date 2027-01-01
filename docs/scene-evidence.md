@@ -18,8 +18,8 @@ not represented in v1 remain incomplete.
 `reconcile_engine_repair(graph, binding, repaired_scene,
 expected_source_hash=...)` translates sphere and plane changes into
 copy-on-write graph patches, verifies the clean rebuild, and rejects stale
-bindings. Added ground round-trips as an actual unbounded plane. Camera,
-environment, box/mesh and unsupported analytic changes fail explicitly.
+bindings. Added ground round-trips as an actual unbounded plane. Camera and environment
+settings round-trip too; box/mesh and unsupported analytic changes fail explicitly.
 See semantic-planes.md for structural restrictions.
 
 This adapter does not implement the engine's physics or defect detection.

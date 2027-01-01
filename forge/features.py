@@ -175,7 +175,7 @@ def inventory_graph(graph: CompiledGraph) -> FeatureInventory:
     counts = Counter()
     for key in sorted(graph.reachable()):
         node = graph.nodes[key]
-        if node.kind in ("sphere", "box", "cylinder"):
+        if node.kind in ("sphere", "box", "cylinder", "plane"):
             counts["geometry." + node.kind] += 1
         elif node.kind in ("union", "intersection", "difference"):
             counts["geometry." + node.kind] += 1
@@ -187,6 +187,11 @@ def inventory_graph(graph: CompiledGraph) -> FeatureInventory:
                 counts["transform.translation"] += 1
         elif node.kind == "group":
             counts["scene.group"] += 1
+    settings=graph.settings()
+    if "camera" in settings:
+        counts["scene.camera"] += 1
+    if "environment" in settings:
+        counts["scene.environment"] += 1
     return FeatureInventory("forge.semantic-graph/1", graph.source_hash, "compiled",
                             dict(sorted(counts.items())))
 

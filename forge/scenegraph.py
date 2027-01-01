@@ -69,6 +69,30 @@ def _vec(value, where, unit_interval=False):
             raise ValueError(f"{where}: invalid component {x!r}")
 
 
+def _settings(value):
+    """Validate optional scene-level camera and linear environment settings."""
+    if not isinstance(value, dict) or set(value) - {"camera", "environment"}:
+        raise ValueError("unknown scene settings")
+    if "environment" in value:
+        _vec(value["environment"], "environment")
+        if any(v < 0 for v in value["environment"]):
+            raise ValueError("environment radiance must be nonnegative")
+    if "camera" in value:
+        c = value["camera"]
+        _fields(c, ("position", "look_at", "up", "fov_deg", "width", "height"), "camera")
+        for k in ("position", "look_at", "up"):
+            _vec(c[k], "camera." + k)
+        if (type(c["fov_deg"]) not in (int, float) or not 0 < c["fov_deg"] < 179
+                or any(type(c[k]) is not int or c[k] < 1 for k in ("width", "height"))):
+            raise ValueError("invalid camera field of view or dimensions")
+        f = [a-b for a,b in zip(c["look_at"],c["position"])]
+        u = c["up"]
+        cross = [f[1]*u[2]-f[2]*u[1], f[2]*u[0]-f[0]*u[2], f[0]*u[1]-f[1]*u[0]]
+        norm = math.hypot(*cross)
+        if not all(math.isfinite(x) for x in cross) or not math.isfinite(norm) or norm == 0:
+            raise ValueError("camera direction and up must be independent")
+
+
 def _validate_spec(node):
     _fields(node, ("id", "kind", "params", "inputs"), "node")
     name, kind, p, inputs = node["id"], node["kind"], node["params"], node["inputs"]
@@ -224,6 +248,10 @@ class CompiledGraph:
     rebuilt: tuple[str, ...]
     reused: tuple[str, ...]
     removed: tuple[str, ...]
+    _settings: bytes = field(default=b"{}", repr=False)
+
+    def settings(self):
+        return json.loads(self._settings)
 
     def reachable(self) -> frozenset[str]:
         seen = set()
@@ -340,7 +368,12 @@ def compile_graph(source: str | dict, previous: CompiledGraph | None = None) -> 
         doc = json.loads(canonical(source), object_pairs_hook=_pairs)
     else:
         raise ValueError("expected JSON text or scene graph object")
-    _fields(doc, ("version", "nodes", "outputs"), "graph")
+    if not isinstance(doc, dict) or set(doc) - {"version", "nodes", "outputs", "settings"}:
+        raise ValueError("unknown graph fields")
+    if not {"version", "nodes", "outputs"} <= doc.keys():
+        raise ValueError("missing graph fields")
+    settings = doc.get("settings", {})
+    _settings(settings)
     if type(doc["version"]) is not int or doc["version"] != 1:
         raise ValueError("expected semantic graph version 1")
     raw = doc["nodes"]
@@ -406,11 +439,13 @@ def compile_graph(source: str | dict, previous: CompiledGraph | None = None) -> 
             nodes[key] = CompiledNode(key, s["kind"], tuple(s["inputs"]), h, canonical(s),
                                       _build_artifact(s, nodes))
             rebuilt.append(key)
-    source_hash = digest({"version": 1, "nodes": [specs[k] for k in sorted(specs)],
-                          "outputs": outputs})
+    identity = {"version": 1, "nodes": [specs[k] for k in sorted(specs)], "outputs": outputs}
+    if settings:
+        identity["settings"] = settings
+    source_hash = digest(identity)
     removed = sorted(set(previous.nodes) - set(nodes)) if previous else []
     return CompiledGraph(MappingProxyType(nodes), tuple(order), tuple(outputs), source_hash,
-                         tuple(rebuilt), tuple(reused), tuple(removed))
+                         tuple(rebuilt), tuple(reused), tuple(removed), canonical(settings))
 
 
 def main(argv=None):
