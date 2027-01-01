@@ -1,6 +1,6 @@
 import unittest
 import numpy as np
-from forge.world_detail import cell_rng, near_water
+from forge.world_detail import cell_rng, near_water, camera_clearance
 from forge.world_closure import _relative
 
 class DetailTests(unittest.TestCase):
@@ -20,5 +20,10 @@ class DetailTests(unittest.TestCase):
         self.assertIsNone(_relative("model","data:image/png;base64,AAAA"))
         for uri in ("../other.png","https://example.com/x","%2e%2e/x","/root/x"):
             with self.assertRaises(ValueError):_relative("model",uri)
+
+    def test_camera_clearing_does_not_remove_ground_cover(self):
+        d=np.array([0.,2.,11.,12.,25.])
+        np.testing.assert_array_equal(camera_clearance("trees",d,12),[False,False,False,True,True])
+        np.testing.assert_array_equal(camera_clearance("grass",d,12),[False,True,True,True,True])
 
 if __name__=="__main__":unittest.main()
