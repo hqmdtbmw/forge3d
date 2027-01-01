@@ -14,7 +14,7 @@ makes the score 0: a render that looks good but broke a physical law is not real
 ```
 python -m forge.bench                 # score the built-in baselines on every scene
 python -m forge.bench list            # list scenes
-python -m forge.bench score --scene sphere-drop --candidate my_solver.csv --seconds 0.4
+python -m forge.bench score --scene sphere-drop --candidate out.csv --run "my_solver out.csv"
 python -m forge.bench --json report.json
 ```
 
@@ -28,7 +28,7 @@ scored: renders as `.npy` arrays `(H, W, 3)` of linear radiance, trajectories as
 |---|---|---|---|
 | image | PSNR (linear), SSIM (sRGB luma), mean CIEDE2000 (sRGB) | mean of PSNR 20→50 dB, SSIM 0.5→1, ΔE 10→0 | `psnr_min`, `delta_e_max` |
 | physics | trajectory RMSE, rest-position error, max penetration (plane and sphere pairs) | ½·exp(−RMSE/L) + ½·exp(−rest/L), L = scene length scale | `no_interpenetration` (always on, default 1 µm), `rmse_max` |
-| cost | wall-clock seconds | 1 within budget, budget/seconds over it | `within_budget` |
+| cost | wall-clock seconds, measured by the harness with `--run` (or self-reported with `--seconds`) | 1 within budget, budget/seconds over it | `timing_verified` (unmeasured time fails), `within_budget` |
 
 Axes combine by **weighted geometric mean** ×100, so one bad axis can't be
 hidden by excellent others. The curves are fixed constants in

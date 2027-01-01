@@ -85,12 +85,21 @@ def score_trajectory(candidate: np.ndarray, reference: np.ndarray, radii: list[f
                                        "max_penetration_m": pen}, g)
 
 
-def score_cost(seconds: float, budget_seconds: float) -> AxisResult:
+def score_cost(seconds: float | None, budget_seconds: float) -> AxisResult:
     """Cost axis: 1.0 at or under budget, halving for every doubling over it.
-    Over budget is a gate failure: FORGE's promise is minutes on a small laptop."""
+    Over budget is a gate failure: FORGE's promise is minutes on a small laptop.
+
+    seconds=None means the time was never measured. That is not a pass: the
+    axis scores 0 and the `timing_verified` gate fails, so an unmeasured
+    candidate can never claim to be within budget."""
+    if seconds is None:
+        return AxisResult("cost", 0.0, {"seconds": None, "budget_seconds": budget_seconds},
+                          {"timing_verified": False})
+    if not math.isfinite(seconds) or seconds < 0:
+        raise ValueError(f"seconds must be a finite, non-negative number, got {seconds!r}")
     sub = 1.0 if seconds <= budget_seconds else budget_seconds / seconds
     return AxisResult("cost", sub, {"seconds": seconds, "budget_seconds": budget_seconds},
-                      {"within_budget": seconds <= budget_seconds})
+                      {"timing_verified": True, "within_budget": seconds <= budget_seconds})
 
 
 def combine(scene: str, axes: list[AxisResult], weights: dict | None = None) -> RealityReport:
