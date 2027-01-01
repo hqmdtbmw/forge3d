@@ -1,0 +1,149 @@
+{
+  "protocol": "forge.compiler-benchmark/1",
+  "start_utc": "2027-01-01T20:49:47.908+00:00",
+  "end_utc": "2027-01-01T20:52:15.209+00:00",
+  "scope": "compiler file/graph wall time only; not visible frame, render, or export",
+  "device": {
+    "kind": "cloud-or-local-unverified",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "machine": "x86_64",
+    "logical_cpu_count": 9,
+    "physical_budget_device": false
+  },
+  "percentile": "nearest-rank p95/p99; median midpoint",
+  "code_sha256": {
+    "world.py": "7b130ab9b14d2784011a46543217bf4e957c0f1fafc6d041c8aa0ea07b44b72e",
+    "world_assets.py": "6762fe849fab995227942263fc58bdf0d1c75de5437c80b1ec34e3deb525ae58",
+    "world_graph.py": "276a049be6fdccd610cf214aaf60ecc5224ff59a8f8dcea21ab81fb15b65251d",
+    "world_bench.py": "906eb615a12799855ddef7f6bb96c075f73b2f542db9335f1a94068fb4c2c9d5"
+  },
+  "runs_per_cohort": 20,
+  "summary": {
+    "cold_build": {
+      "n": 20,
+      "min_ms": 3153.01205,
+      "median_ms": 3440.59516,
+      "p95_ms": 4210.695782,
+      "p99_ms": 4622.221867,
+      "max_ms": 4622.221867
+    },
+    "warm_build": {
+      "n": 20,
+      "min_ms": 2350.991537,
+      "median_ms": 3100.725878,
+      "p95_ms": 4277.800943,
+      "p99_ms": 4618.886611,
+      "max_ms": 4618.886611
+    },
+    "cold_edit": {
+      "n": 20,
+      "min_ms": 245.656083,
+      "median_ms": 307.990263,
+      "p95_ms": 446.225274,
+      "p99_ms": 581.123132,
+      "max_ms": 581.123132
+    },
+    "warm_edit": {
+      "n": 20,
+      "min_ms": 43.824155,
+      "median_ms": 54.6408975,
+      "p95_ms": 77.82902,
+      "p99_ms": 80.952577,
+      "max_ms": 80.952577
+    }
+  },
+  "checks": {
+    "compiler_runs_complete": true,
+    "four_cohorts_at_least_20": true,
+    "deterministic_build": true,
+    "deterministic_edit": true,
+    "incremental_equals_full_source_rebuild": true,
+    "native_backend_supported": false,
+    "visual_realism_reference_review": null,
+    "full_resolution_correct_visible_frame": null,
+    "TFCV_p95_p99_le_1000ms": null,
+    "TTFS_p95_p99_le_1000ms": null,
+    "ETV_p95_p99_le_1000ms": null,
+    "ETS_p95_p99_le_1000ms": null,
+    "physical_device_fps": null,
+    "largest_ai_paired_comparator": null,
+    "smallest_model_quality_and_cost": null,
+    "export_quality_and_time": null,
+    "all_parts_editable_and_replaceable": null,
+    "no_quality_regression": null,
+    "apparent_downgrades_are_enhancements": null,
+    "signed_physical_capture": null,
+    "billion_fold_measured": null
+  },
+  "proof_passed": false,
+  "source_root": "3a0186c44bc39f7e5e15a7074bfe41884c57b55f2cb1634df933a4f5f8d7ae40",
+  "clean_edit_check": {
+    "passed": true,
+    "selected_instances": 145,
+    "changed_ids": [
+      "world/root",
+      "world/trees"
+    ],
+    "clean_root": "3e4266842d8a6355b8de897039a0a61ee9a69c01e7f42304e1e7d0d08bfd9aa5",
+    "full_source_rebuild_checked": true
+  },
+  "sizes": {
+    "source_assets_bytes": 385622663,
+    "retained_runtime_asset_bytes": 372966454,
+    "graph_plus_retained_runtime_asset_bytes": 389396260,
+    "size_note": "Graph alone excludes external pinned PBR/mesh assets. No self-contained compression ratio claimed.",
+    "graph_logical_bytes": 16429806,
+    "world_npz_bytes": 11302748,
+    "source_asset_count": 59
+  },
+  "native_target": {
+    "protocol": "forge.target-loss/1",
+    "root": "3a0186c44bc39f7e5e15a7074bfe41884c57b55f2cb1634df933a4f5f8d7ae40",
+    "supported": false,
+    "unsupported_features": [
+      "camera",
+      "heightfield",
+      "indexed-water-surface",
+      "land-cover",
+      "pbr-material-bindings",
+      "physical-sky",
+      "rock-instances",
+      "scene",
+      "vegetation-instances"
+    ],
+    "source_losses": [
+      {
+        "detail": "USGS raster cannot represent caves or overhangs.",
+        "feature": "terrain",
+        "status": "sampled-2.5d"
+      },
+      {
+        "detail": "Placement and species are inferred, not surveyed identities.",
+        "feature": "vegetation",
+        "status": "inferred"
+      },
+      {
+        "detail": "NHD surface and estimated elevation; no validated fluid dynamics.",
+        "feature": "water",
+        "status": "approximated"
+      },
+      {
+        "detail": "CC0 material assets are assigned; not recovered measured reflectance.",
+        "feature": "materials",
+        "status": "approximate"
+      }
+    ],
+    "conversion_policy": "reject-unsupported"
+  },
+  "model": {
+    "tier": "none; deterministic compiler",
+    "calls": 0,
+    "tokens": 0,
+    "api_cost_usd": 0,
+    "largest_ai_comparator": null,
+    "relative_cost": null
+  },
+  "billion_fold_target": 1000000000,
+  "raw_runs_sha256": "e50faae35a520a747c6b71f4595ba3267a2fbb2c966f4524950e05a69b373498",
+  "report_sha256": "2f5a6bee63e8562f7d69f28877ed403e80aa90666fcbd9541c00f3910eb2e598"
+}

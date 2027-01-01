@@ -1,0 +1,117 @@
+{
+  "protocol": "forge.capture-diagnostic-summary/1",
+  "status": "FAIL; internal diagnostics only, no approved proof image",
+  "clock_smoke": {
+    "resolution": [
+      320,
+      180
+    ],
+    "runs": 1,
+    "summary": {
+      "build_first": {
+        "n": 1,
+        "min_ms": 46844.616943359375,
+        "median_ms": 46844.616943359375,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": 46844.616943359375,
+        "note": "fewer than 20 observed runs"
+      },
+      "build_settled": {
+        "n": 1,
+        "min_ms": 46844.616943359375,
+        "median_ms": 46844.616943359375,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": 46844.616943359375,
+        "note": "fewer than 20 observed runs"
+      },
+      "edit_first": {
+        "n": 1,
+        "min_ms": 48595.166015625,
+        "median_ms": 48595.166015625,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": 48595.166015625,
+        "note": "fewer than 20 observed runs"
+      },
+      "edit_settled": {
+        "n": 1,
+        "min_ms": 48595.166015625,
+        "median_ms": 48595.166015625,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": 48595.166015625,
+        "note": "fewer than 20 observed runs"
+      }
+    },
+    "virtual_compositor": true,
+    "physical_display_verified": false,
+    "capture_report_sha256": "91388eca17cde6bf106025dba95d24a987b04e4e18b1b5b74f2277d450f5482a",
+    "frame_manifest_sha256": "46c6cfed36a8c740a3f98005ffec7fc17deb2485b75668ad302fec1d649c4fcd",
+    "video": {
+      "sha256": "b349dbdb7de4e1a3037793d5ab5914a1233d71ee2fa1dd47077b6b3b79f66f54",
+      "bytes": 1106319,
+      "note": "30 fps container; repeated frames preserve recorded elapsed time"
+    },
+    "proof_passed": false
+  },
+  "real_world_diagnostic": {
+    "resolution": [
+      960,
+      540
+    ],
+    "runs": 1,
+    "observed_first_and_settled_upper_bounds_ms": [
+      {
+        "phase": "build",
+        "first_ms": 88034.10815429688,
+        "settled_ms": 88034.10815429688,
+        "output_sha256": "5d2076aea4e671d507708e2a6c497699e993a38f866116796b4fd0f51785ca6a"
+      },
+      {
+        "phase": "edit",
+        "first_ms": 78799.60986328125,
+        "settled_ms": 78799.60986328125,
+        "output_sha256": "4933a48eeb8b26b98bb21620570a00a34f6307cd3fc2636bac9fb42d4c0f617b"
+      }
+    ],
+    "capture_report_sha256": "3b0eca6cf1a9d57109821ebefd26f810138a10fea670791d98f7d8cbe359a2b7",
+    "native_backend": false,
+    "realism_passed": false,
+    "physical_display_verified": false,
+    "note": "Fresh Blender/Cycles + OIDN reference, virtual compositor; only one run. No p95/p99 claim."
+  },
+  "camera_reframe": {
+    "source_root": "d66bfc3bdcfbecdf2077f713ca085949bf3c0eae4448b392d80ae360ded97ebb",
+    "visual_review": "FAIL: river now visible, but cliff relief, sparse repetitive tree silhouettes and bare bank do not meet real-reference quality.",
+    "source_reference": "https://www.nps.gov/media/photo/view.htm?id=20AE2C74-155D-4519-3E14-078485D1CE58",
+    "render_sha256": "b8503d3837b716d71eb14a4aa20e4007a5d0e8c26221b78540985b707ac0f972",
+    "note": "Different viewpoint from the real photograph; no pixel identity claim."
+  },
+  "near_detail": {
+    "graph_root": "c059f75bd8aa171e066d31b008ade820e6f01e85ed71d0624e5e44c71bd77d06",
+    "scene": {
+      "terrain_vertices": 1048576,
+      "water_vertices": 1137,
+      "water_triangles": 1135,
+      "trees": 11935,
+      "grass": 106532,
+      "rocks": 2606,
+      "ferns": 15628,
+      "young_trees": 5334,
+      "broadleaf": 662
+    },
+    "first_render": "failed: SIGKILL during concurrent jobs; retry pending",
+    "proof_passed": false
+  },
+  "limitations": [
+    "No physical capture",
+    "No paired frontier model run",
+    "No native renderer",
+    "No held-out realism approval",
+    "No 20-run visual cohorts",
+    "No one-hour export"
+  ],
+  "note": "Images/video are deliberately not presented as proof. Regenerate with the documented commands."
+}
