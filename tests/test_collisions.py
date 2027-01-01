@@ -76,3 +76,21 @@ def test_a_ball_landing_squarely_on_another_is_refused_not_faked():
 def test_overlapping_start_is_rejected():
     with pytest.raises(ValueError):
         simulate_event_driven([Body((0, 1, 0), 0.1), Body((0.05, 1, 0), 0.1)], 0.1)
+
+
+def test_touching_at_rest_under_gravity_is_refused_not_overlapped():
+    """An airborne ball already touching a grounded one, both still: gravity presses them
+    together, which is a resting stack; the solver refuses instead of letting them overlap."""
+    bodies = [Body((0, 1, 0), 1.0, restitution=1.0), Body((0, 3, 0), 1.0, restitution=1.0)]
+    with pytest.raises(UnsupportedContact):
+        simulate_event_driven(bodies, 0.5)
+
+
+def test_slow_elastic_collision_in_the_air_is_not_refused():
+    """Shared gravity cancels between two airborne balls, so even a very slow elastic
+    collision separates normally."""
+    bodies = [Body((0, 2.0, 0), 0.1, (0, 0.00025, 0), 1.0), Body((0, 2.20001, 0), 0.1, (0, -0.00025, 0), 1.0)]
+    out = simulate_event_driven(bodies, 0.1, rate_hz=1000.0)
+    assert max_penetration_pairs(out, [0.1, 0.1]) <= 1e-9
+    gap_end = out[-1, 5] - out[-1, 2]
+    assert gap_end > 0.2   # they bounced apart

@@ -134,7 +134,14 @@ def simulate_event_driven(bodies: list[Body], duration: float, rate_hz: float = 
                         continue
                     nrm = dvec / dist
                     vn = (vel[i] - vel[j]) @ nrm
+                    an = (accel(i) - accel(j)) @ nrm     # < 0: gravity presses them together
                     if vn >= 0:
+                        if vn < rest_speed and an < 0:
+                            # touching, not separating fast enough, and pressed together: a ball
+                            # resting on another ball, which needs a contact solve we don't have yet
+                            raise UnsupportedContact(
+                                f"bodies {i} and {j} would rest on each other: stacking spheres needs "
+                                "friction, rolling and a simultaneous contact solve (not built yet)")
                         continue
                     ee = min(e[i], e[j])
                     jimp = -(1 + ee) * vn / (1 / mass[i] + 1 / mass[j])
@@ -146,7 +153,9 @@ def simulate_event_driven(bodies: list[Body], duration: float, rate_hz: float = 
                                 resting[k] = False     # knocked off the ground
                             else:
                                 vel[k, 1] = 0.0        # the ground takes the downward part
-                    if abs(vn) < rest_speed and abs(nrm[1]) > 0.5:
+                    vn_after = (vel[i] - vel[j]) @ nrm
+                    an = (accel(i) - accel(j)) @ nrm
+                    if vn_after < rest_speed and an < 0:
                         raise UnsupportedContact(
                             f"bodies {i} and {j} would come to rest on each other: stacking spheres "
                             "needs friction, rolling and a simultaneous contact solve (not built yet)")
