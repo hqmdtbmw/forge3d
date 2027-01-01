@@ -5,6 +5,9 @@ FORGE is not limited to a few kinds of realism. Industries will depend on it com
 
 Seeds (Bob, Sculta, openSculpt) are reference only (~1%). FORGE is 99% new discovery.
 
+## Hard Mindset: NO LIMITS
+Any limit is a challenge to debunk and solve, not a roadblock. Never present limits or boundaries as stops. Invent the technology, uncover the next challenge, and solve it. This applies to every gate, every dimension, every claim, and every measurement in this document. If a number, a device, a time, a size, or a quality target appears impossible, it is the next invention to make and measure.
+
 ## FORGE Law: Absolute Realism, Engine Handles Everything (always the law)
 Absolute realism, no limits. Engine optimised for 100% perfection at every shot, whatever you want to build, even rubbish if you desire — perfection is the optimisation. It already knows how to put things together on its own. In Blender you must be good at arranging/checking/lighting/camera; in FORGE you don't have to be good at anything, the engine handles it all.
 
@@ -22,6 +25,7 @@ Consequences (cumulative):
 - Device-invariant runtime + quality-preserving degradation.
 - Reality Score includes measured size, quality, fps, identity, time-to-alive, typing latency, animation-defect, one-shot weak-model, export-fidelity and realistic-upgrade gates.
 - Engine vision carries identity and physics; model knowledge is irrelevant.
+- No limit is accepted as final. Every failed gate or broken claim becomes the next invention.
 
 ## Core Representation: Compact Reality Recipe (CRR)
 A single tiny (KB-scale), executable procedural program that is simultaneously the model, material, rig, animation, simulation, style, light, camera, sound, touch, timing, manufacturing constraints, accessibility metadata, rights, distribution intent, target profile and identity reference. Evaluation is demand-driven. The engine has vision: it can score and complete against a visual reference even when the calling model is blind.
@@ -34,19 +38,19 @@ Upload a reference (MASKD or any) + skill. Engine:
 4. Exports GLB or any format with round-trip fidelity.
 5. Animates walk/jump with zero anatomy/camera/dynamics defects.
 6. Optionally upgrades to 100% realistic while remaining identity-true.
-All in one shot by a weak or blind model. The engine knows physics and identity; the model does not need to.
+All in one shot by a weak or blind model. The engine knows physics and identity; the model does not need to. If any step fails its gate, the failure is the next invention, not a stop.
 
 ## Universal Compile Targets
 One FORGE scene or game (one CRR) compiles to film, video, short film, playable game, XR, web, low-end device. All from the same source, with measured quality and fps gates per target. The one-shot character path is one instance of this.
 
 ## Semantic Distillation Importers
-Ingest existing games/models, understand semantically, rebuild natively as CRR at MB scale. 10GB → 2–5MB at identical measured quality. Prove with numbers or invent past the break.
+Ingest existing games/models, understand semantically, rebuild natively as CRR at MB scale. 10GB → 2–5MB at identical measured quality. Prove with numbers or invent past the break. Any size or quality shortfall is a challenge to solve, not a boundary.
 
 ## Device-Invariant Runtime + Quality-Preserving Degradation
-Same perceived 100% quality on any cheap device. Weaker device = invisible degradation. Never visibly worse.
+Same perceived 100% quality on any cheap device. Weaker device = invisible degradation. Never visibly worse. Hardware limits are challenges for adaptive evaluation, not stops.
 
 ## Measured Gates (Reality Score extensions — cumulative)
-Hard gates (failure zeros the score), published and reproducible:
+Hard gates (failure zeros the score), published and reproducible. A failed gate is never a stop; it is the next invention to make and measure:
 - Size: bytes in vs out (e.g. 10GB → 2–5MB class).
 - Quality before/after.
 - FPS on named cheap hardware.
@@ -59,10 +63,10 @@ Hard gates (failure zeros the score), published and reproducible:
 - **Realistic-upgrade**: 100% realistic version still identity-true.
 
 ## Full Production Stack (parity-and-beyond)
-Modelling, sculpting, rigging, animation (Spider-Verse-level included), simulation, rendering, compositing, video, universal targets, distillation, device-invariant runtime, one-shot character path, plus auto-completion and repair across all dimensions.
+Modelling, sculpting, rigging, animation (Spider-Verse-level included), simulation, rendering, compositing, video, universal targets, distillation, device-invariant runtime, one-shot character path, plus auto-completion and repair across all dimensions. No dimension is out of scope.
 
 ## Physics: Guaranteed-Contact Universal Solver
-Continuous-time adaptive-resolution constraint kernel. Used by offline, real-time and animation targets. No sinking or interpenetration by construction. Animation defects are zeroed by the same kernel.
+Continuous-time adaptive-resolution constraint kernel. Used by offline, real-time and animation targets. No sinking or interpenetration by construction. Animation defects are zeroed by the same kernel. Any remaining defect class is the next constraint to invent.
 
 ## Revolutionary Inventions (the 99%)
 1. CRR as universal production representation.
@@ -74,6 +78,7 @@ Continuous-time adaptive-resolution constraint kernel. Used by offline, real-tim
 7. Semantic Distillation Importers.
 8. Device-Invariant Runtime + Quality-Preserving Degradation.
 9. One-Shot Character Path (identity, <1s alive, instant typing, zero animation defects, weak-model success).
+10. No-Limits Invention Loop: every failed measurement or claimed boundary becomes the specification for the next invention.
 
 ## Blind-Spot Hunt (cumulative; do not narrow)
 Prior rows retained. New rows:
@@ -87,12 +92,13 @@ Prior rows retained. New rows:
 | Weak/blind model | Stupidest model succeeds | Engine vision carries identity and physics | One-shot pass by blind agent | Architecture |
 | Export fidelity | GLB/any round-trip | Lossless or tolerance-bounded export | Round-trip match | Architecture + Codex |
 | Realistic upgrade | 100% realistic still identity-true | Style/realism upgrade that preserves identity | Identity still passes after upgrade | Reality Score |
+| No-limits loop | Every apparent limit becomes the next invention | Automatic conversion of failed gates into invention specs | Failed gate → new invention ticket + measured retry | Architecture |
 
 ## How the Engine Carries the Expertise
-The model supplies intent or a reference. The engine has vision, knows physics, completes every dimension, repairs until every gate passes, and returns a scored, exportable, animatable result. Model size, label and knowledge are irrelevant. The user needs no skill and no expensive hardware.
+The model supplies intent or a reference. The engine has vision, knows physics, completes every dimension, repairs until every gate passes, and returns a scored, exportable, animatable result. Model size, label and knowledge are irrelevant. The user needs no skill and no expensive hardware. Apparent limits are converted into the next measured invention.
 
 ## Industry Dependence
-Games, films, short films, product visualisation, XR, manufacturing, education and character pipelines all run from one CRR. Existing assets distill for free. Characters go from reference to alive in <1s on cheap devices. Quality is score-dependent and auditable.
+Games, films, short films, product visualisation, XR, manufacturing, education and character pipelines all run from one CRR. Existing assets distill for free. Characters go from reference to alive in <1s on cheap devices. Quality is score-dependent and auditable. No claimed boundary survives measurement and invention.
 
 ## Build Order and Milestones
 1–3. Foundation (CRR, harness, perfection loop, auto-arrange) — PRs #3 #4 #6 #7.
@@ -101,8 +107,9 @@ Games, films, short films, product visualisation, XR, manufacturing, education a
 6. Universal targets + distillation prototype.
 7. Device-invariant runtime.
 8. Remaining dimensions.
+9. Continuous: every failed gate spawns the next invention PR.
 
 ## First Actions (updated)
-- This document (one-shot law + continuation note baked in)
+- This document (NO LIMITS mindset locked in)
 - Coordinate with Duet (#3 #6) and Codex (#4 #7 #5)
-- Next PR: one-shot character measured gates on a MASKD-style reference
+- Next PR: one-shot character measured gates on a MASKD-style reference; any shortfall becomes the immediate next invention
