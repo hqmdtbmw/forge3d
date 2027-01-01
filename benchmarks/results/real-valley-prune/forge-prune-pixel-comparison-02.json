@@ -1,0 +1,57 @@
+{
+  "protocol": "forge.render-comparison/1",
+  "pairs": [
+    {
+      "source_sha256": "b8503d3837b716d71eb14a4aa20e4007a5d0e8c26221b78540985b707ac0f972",
+      "candidate_sha256": "70c3a4532ab50fc6e5597fea8aa28006fef5f599fbee52e420a46605d33e87a8",
+      "resolution": [
+        1280,
+        720
+      ],
+      "pixels": 921600,
+      "changed_pixels": 386,
+      "mean_abs_rgb": 0.00015335648148148148,
+      "max_abs_rgb": 4,
+      "p99_abs_rgb": 0.0,
+      "max_64px_tile_mean_abs": 0.006673177083333333,
+      "edge_difference": 0.0005532624163047835,
+      "exact": false
+    },
+    {
+      "source_sha256": "b8503d3837b716d71eb14a4aa20e4007a5d0e8c26221b78540985b707ac0f972",
+      "candidate_sha256": "6008283a593f459a9774903484f56b06e2484f58f24d34e7fbf4962c10a06930",
+      "resolution": [
+        1280,
+        720
+      ],
+      "pixels": 921600,
+      "changed_pixels": 475,
+      "mean_abs_rgb": 0.00018735532407407408,
+      "max_abs_rgb": 4,
+      "p99_abs_rgb": 0.0,
+      "max_64px_tile_mean_abs": 0.006754557291666667,
+      "edge_difference": 0.0006879567525400617,
+      "exact": false
+    },
+    {
+      "source_sha256": "6008283a593f459a9774903484f56b06e2484f58f24d34e7fbf4962c10a06930",
+      "candidate_sha256": "70c3a4532ab50fc6e5597fea8aa28006fef5f599fbee52e420a46605d33e87a8",
+      "resolution": [
+        1280,
+        720
+      ],
+      "pixels": 921600,
+      "changed_pixels": 309,
+      "mean_abs_rgb": 0.0001150173611111111,
+      "max_abs_rgb": 2,
+      "p99_abs_rgb": 0.0,
+      "max_64px_tile_mean_abs": 0.0030110677083333335,
+      "edge_difference": 0.0004518783699951674,
+      "exact": false
+    }
+  ],
+  "exact_all": false,
+  "realism": "not evaluated",
+  "held_out_coverage": "not established by this tool",
+  "sha256": "52237eba406887a81a487e15285c088d6e71315d94d5720622ee8c9587cba4e8"
+}

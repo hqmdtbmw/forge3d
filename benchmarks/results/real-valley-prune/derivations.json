@@ -1,0 +1,53 @@
+{
+  "protocol": "forge.world-derived-assets/1",
+  "source_root": "d66bfc3bdcfbecdf2077f713ca085949bf3c0eae4448b392d80ae360ded97ebb",
+  "source_inventory_sha256": "b962e9fee04cee268e95272a5ff6b6b8e38f665d66a5a69c2c7498123a097f61",
+  "source_closure_bytes": 367804936,
+  "blender_version": "Blender 4.3.2",
+  "pruner_sha256": "137d45c52536cb3d3d50a0832731ec54dabf00c6d77b745c510c5ed2087d01e4",
+  "fingerprint_scope": [
+    "vertex positions",
+    "edges",
+    "loop indices",
+    "polygon layout",
+    "material indices",
+    "smooth flags",
+    "UV layers",
+    "material node types, unlinked inputs and links",
+    "image paths",
+    "object transforms",
+    "modifier types",
+    "vertex group names"
+  ],
+  "derived": {
+    "fir_full/fir_tree_01_1k.blend": {
+      "source_sha256": "153d20aae6d7c63a4c52689d91e8bead78f6d17a70e11ef4d03d19953383de00",
+      "source_bytes": 218986261,
+      "derived_sha256": "dc6300bd564e611c590b440c393fc5971c770686a719f1ada744ef8de76f94c0",
+      "derived_bytes": 14764808,
+      "objects": [
+        "fir_tree_01_a_LOD1",
+        "fir_tree_01_b_LOD1",
+        "fir_tree_01_c_LOD1",
+        "fir_tree_01_a_LOD2",
+        "fir_tree_01_b_LOD2",
+        "fir_tree_01_c_LOD2"
+      ],
+      "source_fingerprint_sha256": "a937595f0c0135ca06ad54eba758ae9eb76c48943c00a69a35167ebf56cb0f66",
+      "derived_fingerprint_sha256": "a937595f0c0135ca06ad54eba758ae9eb76c48943c00a69a35167ebf56cb0f66"
+    },
+    "tree_small_full/tree_small_02_1k.blend": {
+      "source_sha256": "af3fef6da3eb97057d9d4d3c4281c5944696b8d518715deddd8500482d30b1bd",
+      "source_bytes": 63805841,
+      "derived_sha256": "f2fd25e2c8b8ccb231ef0c04964231055534abb48e4af35740ee8d57a68958df",
+      "derived_bytes": 16035056,
+      "objects": [
+        "tree_small_02_LOD1"
+      ],
+      "source_fingerprint_sha256": "e9d51bc21b4ad28d6e7dd48f792995a7d6cc9ebbe4ffd65abef1863b280a72da",
+      "derived_fingerprint_sha256": "e9d51bc21b4ad28d6e7dd48f792995a7d6cc9ebbe4ffd65abef1863b280a72da"
+    }
+  },
+  "derived_closure_bytes": 115812698,
+  "visual_equivalence": "unverified; requires held-out renders and independent review"
+}
