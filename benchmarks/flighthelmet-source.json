@@ -1,0 +1,13 @@
+{
+  "protocol": "forge.real-asset-fixture/0",
+  "name": "Khronos Flight Helmet",
+  "repository": "https://github.com/KhronosGroup/glTF-Sample-Assets",
+  "revision": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "path": "Models/FlightHelmet/glTF/FlightHelmet.gltf",
+  "license": "CC0-1.0",
+  "license_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/FlightHelmet/LICENSE.md",
+  "source_sha256": "c9c16c8b85749f62f38ec6069700e5388c6894d8e566f51a35cc270255402cd3",
+  "inventory_sha256": "e8ed4a082a54bcc45df66dc3e1147c42bf10d59b3fb21a45aeb0fc8ae9f8018f",
+  "unique_delivery_bytes": 48392569,
+  "scope": "core glTF resource inventory only; no reconstruction or fidelity claim"
+}
