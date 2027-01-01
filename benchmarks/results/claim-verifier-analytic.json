@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "metric": "image.delta_e2000",
+      "scene": "furnace-grey-sphere",
+      "solver": "pathtracer",
+      "threshold": 0.01,
+      "value": 0.0,
+      "verdict": "pass"
+    },
+    {
+      "metric": "physics.trajectory_rmse_m",
+      "scene": "sphere-drop",
+      "solver": "event-driven",
+      "threshold": 1e-06,
+      "value": 3.1764378356835933e-15,
+      "verdict": "pass"
+    },
+    {
+      "metric": "physics.trajectory_rmse_m",
+      "scene": "sphere-drop",
+      "solver": "naive-euler",
+      "threshold": 1e-06,
+      "value": 0.0718269120025424,
+      "verdict": "fail"
+    }
+  ],
+  "expected_verdicts": [
+    "pass",
+    "pass",
+    "fail"
+  ],
+  "passed": true,
+  "scope": "analytic smoke test; not physical-device evidence"
+}
