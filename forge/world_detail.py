@@ -35,7 +35,12 @@ def near_water(wet, radius=6):
     return out
 
 
-def compile_detail(source, destination, camera, seed=20270101):
+def camera_clearance(kind, distance, clearance_m):
+    """Keep trunks and canopy away from a deliberately placed camera."""
+    return distance >= clearance_m if kind in ("trees", "young", "broadleaf") else distance > 1
+
+
+def compile_detail(source, destination, camera, seed=20270101, clearance_m=12.):
     source=Path(source)
     meta=json.loads((source/"scene.json").read_text())
     if file_hash(source/"world.npz")[0]!=meta["world_npz_sha256"]:
@@ -53,6 +58,8 @@ def compile_detail(source, destination, camera, seed=20270101):
     gy,gx=np.gradient(h,dy,dx);slope=np.hypot(gx,gy)
     bank=near_water(wet,6)
     cx,cy,_=camera["position"]
+    if not math.isfinite(clearance_m) or not 0 < clearance_m < 75:
+        raise ValueError("camera clearance must be between 0 and 75 metres")
     if not (-w/2<cx<w/2 and -ht/2<cy<ht/2):raise ValueError("camera outside source tile")
     def sample(x,y):
         col=np.clip((x/w+.5)*(nc-1),0,nc-1)
@@ -79,7 +86,7 @@ def compile_detail(source, destination, camera, seed=20270101):
                 x=(ix+rng.random(n))*cell;y=(iy+rng.random(n))*cell
                 dist=np.hypot(x-cx,y-cy)
                 z,r,c=sample(x,y)
-                valid=(dist<=radius)&(dist>1)&(np.abs(x)<w/2)&(np.abs(y)<ht/2)&~wet[r,c]
+                valid=(dist<=radius)&camera_clearance(kind,dist,clearance_m)&(np.abs(x)<w/2)&(np.abs(y)<ht/2)&~wet[r,c]
                 if kind=="trees":prob=np.clip((cover[r,c]-.12)/.65,0,1)*.85;limit=.85
                 elif kind=="broadleaf":prob=bank[r,c]*np.clip(cover[r,c]+.15,0,1)*.65;limit=.65
                 elif kind=="young":prob=np.clip(cover[r,c]*.65,0,.65);limit=.8
@@ -109,6 +116,7 @@ def compile_detail(source, destination, camera, seed=20270101):
         result.pop("compile_seconds",None)
         result["counts"]=dict(meta["counts"],**{("young_trees" if k=="young" else k):len(a[k]) for k in settings})
         result["detail_recipe"]={"protocol":"forge.near-detail/1","seed":seed,
+            "camera_clearance_m":clearance_m,
             "source_world_sha256":meta["world_npz_sha256"],"camera":camera,
             "settings":{k:list(v) for k,v in settings.items()}}
         (out/"scene.json").write_text(json.dumps(result,indent=2)+"\n")
@@ -119,7 +127,8 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--source",required=True);p.add_argument("--out",required=True)
     p.add_argument("--camera-json",required=True);p.add_argument("--seed",type=int,default=20270101)
+    p.add_argument("--camera-clearance-m",type=float,default=12.)
     a=p.parse_args()
     c=json.loads(Path(a.camera_json).read_text())
-    print(compile_detail(a.source,a.out,c,a.seed))
+    print(compile_detail(a.source,a.out,c,a.seed,a.camera_clearance_m))
 if __name__=="__main__":main()

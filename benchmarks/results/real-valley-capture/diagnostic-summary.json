@@ -102,8 +102,12 @@
       "young_trees": 5334,
       "broadleaf": 662
     },
-    "first_render": "failed: SIGKILL during concurrent jobs; retry pending",
-    "proof_passed": false
+    "first_render": "failed: SIGKILL during concurrent jobs",
+    "proof_passed": false,
+    "retry_render": "completed; FAIL visual realism",
+    "retry_render_sha256": "c29f12d6b907de3b3e6039d071292ab562c77fd275e54c020013a45a891f3e7b",
+    "visual_review": "FAIL: denser trees, but a near-camera trunk obscures the view; repeated silhouettes, smooth cliff and bare bank still read synthetic.",
+    "next_candidate": "12 m camera clearance for tree, young tree and broadleaf instances; ground cover retained. Requires a fresh render and review."
   },
   "limitations": [
     "No physical capture",
