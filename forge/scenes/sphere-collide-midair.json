@@ -1,0 +1,15 @@
+{
+  "id": "sphere-collide-midair",
+  "kind": "trajectory",
+  "description": "Two spheres of different size thrown at each other, meeting off-centre in mid-air (restitution 0.9). Shared gravity makes their relative motion a straight line, so the time of impact and the momentum exchange have a closed form. A solver without sphere-sphere contact lets them pass through each other.",
+  "bodies": [
+    {"position": [-1.0, 1.5, 0.0], "velocity": [3.0, 2.0, 0.0], "radius": 0.1, "restitution": 0.9},
+    {"position": [1.0, 1.5, 0.06], "velocity": [-3.0, 2.0, 0.0], "radius": 0.15, "restitution": 0.9}
+  ],
+  "duration": 0.6,
+  "rate_hz": 240.0,
+  "g": 9.81,
+  "reference": {"type": "analytic-midair-collision"},
+  "score": {"length_scale": 0.1, "gates": {"penetration_max": 1e-6}},
+  "budget_seconds": 1.0
+}
