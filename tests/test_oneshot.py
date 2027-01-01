@@ -80,6 +80,7 @@ def test_oneshot_report_measures_what_exists_and_fails_closed_on_the_rest(tmp_pa
     rep = run(tmp_path / "props.obj", width=64, height=48)
     g = rep["gates"]
     assert g["time_to_alive"]["passed"] and g["typing_latency"]["passed"] and g["export_fidelity"]["passed"]
-    for k in ("identity_vs_reference", "animation_defects", "weak_model_one_shot"):
+    assert g["animation_defects"]["passed"]            # measured on the engine's biped
+    for k in ("identity_vs_reference", "character_rig_binding", "weak_model_one_shot"):
         assert g[k]["status"] == "UNVERIFIED" and not g[k]["passed"]
     assert rep["one_shot_passed"] is False

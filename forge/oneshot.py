@@ -14,7 +14,9 @@ Measured now:
 - export_fidelity: GLB round trip vs source (SSIM, Delta E, colours)
 Unverified until their inputs exist (see docs/one-shot.md):
 - identity_vs_reference: needs the character reference and an independent scorer
-- animation_defects: needs the rig and walk/jump motion with defect detectors
+- animation_defects: measured on the engine's procedural biped (walk and jump
+  must have 0 defects, and every typical-pipeline baseline must be caught)
+- character_rig_binding: needs this character's mesh skinned to the rig
 - weak_model_one_shot: needs a harness where a small model drives forge.act
 """
 
@@ -81,14 +83,32 @@ def run(asset: Path, width=160, height=120) -> dict:
                             "glb_bytes": ex["bytes"], "passed": ex["passed"]},
         "identity_vs_reference": {"status": "UNVERIFIED", "passed": False,
                                   "needs": "the character reference image and an independent identity scorer"},
-        "animation_defects": {"status": "UNVERIFIED", "passed": False,
-                              "needs": "a rigged character, walk/jump motion and anatomy/camera/dynamics detectors"},
+        "animation_defects": _animation_gate(),
+        "character_rig_binding": {"status": "UNVERIFIED", "passed": False,
+                                  "needs": "binding this character's own mesh to the rig (skinning), so the "
+                                           "walk and jump move its body and clothes"},
         "weak_model_one_shot": {"status": "UNVERIFIED", "passed": False,
                                 "needs": "a harness where a small model drives forge.act from the brief"},
     }
     return {"asset": asset.name, "parts": [{"part": r["part"], "as": r["as"]} for r in records],
             "distill_ms": round(distill_ms, 1), "gates": gates, "edits": log,
             "one_shot_passed": all(g["passed"] for g in gates.values())}
+
+
+def _animation_gate() -> dict:
+    """Walk and jump from forge.animate with zero defects, and each defective baseline caught."""
+    import time as _time
+    from .animate.defects import report
+    from .animate.motion import BASELINES, baseline, jump, walk
+    t0 = _time.perf_counter()
+    clean = [walk(), jump()]
+    gen_ms = (_time.perf_counter() - t0) * 1000
+    reps = [report(m) for m in clean]
+    caught = {k: not report(baseline(k))["passed"] for k in BASELINES}
+    return {"measured_on": "the engine's procedural biped (not yet this character's mesh)",
+            "walk_defects": reps[0]["defects"], "jump_defects": reps[1]["defects"],
+            "generate_ms": round(gen_ms, 1), "baselines_caught": caught,
+            "passed": all(r["passed"] for r in reps) and all(caught.values())}
 
 
 def main(argv=None) -> int:

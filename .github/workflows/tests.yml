@@ -18,4 +18,5 @@ jobs:
       - run: python -m forge.distill build/assets/props.obj
       - run: python -m forge.oneshot build/assets/props.obj
       - run: python -m forge.compile examples/perfect/rubbish.json --out build/compile
+      - run: python -m forge.animate --json build/animate.json
       - run: python -m forge.law --diagnostic --json build/law.json
