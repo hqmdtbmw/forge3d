@@ -63,3 +63,31 @@ def test_oneshot_reports_the_animation_gate_as_measured():
     g = _animation_gate()
     assert g["passed"] and g["walk_defects"] == 0 and g["jump_defects"] == 0 and all(g["baselines_caught"].values())
     assert g["generate_ms"] < 1000
+
+
+def test_non_finite_motion_never_passes():
+    m = walk(seconds=1.0)
+    m.joints = {k: np.full_like(x, np.nan) for k, x in m.joints.items()}
+    r = report(m)
+    assert not r["passed"] and "invalid_samples" in r["defect_frames_by_kind"]
+
+
+def test_clip_starting_and_ending_mid_flight_is_not_floating():
+    from forge.animate.motion import Motion
+    b = Biped()
+    t = np.arange(0, 0.3, 1 / 120)
+    y = 1.5 + 2.0 * t - 0.5 * G * t * t
+    m = jump()
+    joints = {}
+    for k, x in m.joints.items():          # the standing pose, lifted onto a free-fall arc
+        off = x[0] - m.joints["pelvis"][0]
+        joints[k] = np.column_stack([np.zeros_like(t), y, np.zeros_like(t)]) + off
+    r = report(Motion(t, joints, b, label="mid-flight clip"))
+    assert r["passed"], r["details"]
+
+
+def test_ik_with_the_pole_along_the_leg_keeps_bone_lengths():
+    knee, ankle, clamped = two_bone_ik(np.zeros(3), np.array([0.5, 0, 0]), 0.43, 0.43, np.array([1.0, 0, 0]))
+    assert not clamped[0]
+    assert np.linalg.norm(knee[0]) == pytest.approx(0.43)
+    assert np.linalg.norm(ankle[0] - knee[0]) == pytest.approx(0.43)

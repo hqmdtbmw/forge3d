@@ -76,6 +76,14 @@ def two_bone_ik(hip: np.ndarray, target: np.ndarray, l1: float, l2: float, pole:
     hgt = np.sqrt(np.maximum(l1 * l1 - a * a, 0.0))
     p = np.broadcast_to(np.asarray(pole, dtype=float), u.shape)
     pv = p - (np.sum(p * u, axis=1))[:, None] * u
-    pv /= np.maximum(np.linalg.norm(pv, axis=1), 1e-12)[:, None]
+    norm = np.linalg.norm(pv, axis=1)
+    flat = norm < 1e-9
+    if flat.any():   # pole along the leg: bend toward any axis perpendicular to it
+        alt = np.where(np.abs(u[flat, 1:2]) < 0.9, np.array([0.0, 1.0, 0.0]), np.array([1.0, 0.0, 0.0]))
+        alt = alt - np.sum(alt * u[flat], axis=1)[:, None] * u[flat]
+        pv = pv.copy()
+        pv[flat] = alt
+        norm = np.linalg.norm(pv, axis=1)
+    pv /= norm[:, None]
     knee = hip + u * a[:, None] + pv * hgt[:, None]
     return knee, ankle, clamped

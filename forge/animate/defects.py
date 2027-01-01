@@ -13,6 +13,7 @@ round-off, and the baselines in forge.animate.motion show each one firing.
 | floating | nothing touches the ground, yet the body doesn't fall at g |
 | ground_pulls | the body accelerates down faster than g while standing (the ground can only push) |
 | pop | a joint moves faster than 12 m/s (a teleport, not motion) |
+| invalid samples | any non-finite time or joint position (never counted as clean) |
 | jitter | a nearly still joint keeps reversing direction (3+ reversals within 0.1 s, each over 0.1 mm) |
 """
 
@@ -45,6 +46,17 @@ def _contact(m: Motion, name: str, eps: float = 1e-3):
 def detect(m: Motion) -> list[Defect]:
     out = []
     t, b = m.t, m.biped
+    # invalid samples are a defect, never a pass: NaN compares false against every threshold
+    bad_t = ~np.isfinite(t)
+    if bad_t.any() or len(t) < 5 or np.any(np.diff(t[np.isfinite(t)]) <= 0):
+        return [Defect("invalid_samples", "time", int(bad_t.sum()) or len(t), float("nan"),
+                       "time stamps must be finite, increasing, and at least 5")]
+    for name, x in m.joints.items():
+        bad = ~np.isfinite(x).all(axis=1)
+        if bad.any():
+            out.append(Defect("invalid_samples", name, int(bad.sum()), float("nan"), "non-finite joint position"))
+    if out:
+        return out
     dt = float(np.median(np.diff(t)))
     add = lambda kind, joint, mask, worst, detail: out.append(
         Defect(kind, joint, int(np.sum(mask)), float(worst), detail)) if np.any(mask) else None
@@ -110,6 +122,8 @@ def detect(m: Motion) -> list[Defect]:
         for k in (1, 2):
             s[k:] &= state[:-k]
             s[:-k] &= state[k:]
+        s[:2] = False      # the clip's first and last two frames lack neighbours on one side,
+        s[-2:] = False     # where the acceleration estimate is biased
         return s
     air3, gnd3 = steady(~touching), steady(touching)
     free = np.linalg.norm(acc - np.array([0.0, -G, 0.0]), axis=1)
