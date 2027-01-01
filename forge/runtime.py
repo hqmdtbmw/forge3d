@@ -250,17 +250,20 @@ class FastRuntime:
         boxes = {}
         for k, s in enumerate(sc.spheres):
             c = np.asarray(s.center, dtype=np.float64)
-            # projected bounds of the sphere: only those pixels can hit it
-            rel = c - eye
+            # conservative screen bounds: project the corners of the sphere's bounding box
+            # (the sphere lies inside the box, so its silhouette lies inside the corners'
+            # screen rectangle whenever every corner is in front of the camera)
+            corners = c + s.radius * np.array([[i, j, k2] for i in (-1, 1) for j in (-1, 1) for k2 in (-1, 1)])
+            rel = corners - eye
             z = rel @ fwd
-            if z <= s.radius:
+            if (z <= 1e-6).any():
                 y0, y1, x0, x1 = 0, h, 0, w
             else:
                 px = (rel @ right) / (z * half * aspect); py = (rel @ up) / (z * half)
-                ang = s.radius / np.sqrt(max(z * z - s.radius * s.radius, 1e-12))
-                rx, ry = ang / (half * aspect) * 1.2 + 2.0 / w, ang / half * 1.2 + 2.0 / h
-                x0 = max(0, int((px - rx + 1) / 2 * w) - 1); x1 = min(w, int((px + rx + 1) / 2 * w) + 2)
-                y0 = max(0, int((1 - (py + ry)) / 2 * h) - 1); y1 = min(h, int((1 - (py - ry)) / 2 * h) + 2)
+                x0 = max(0, int(np.floor((px.min() + 1) / 2 * w)) - 1)
+                x1 = min(w, int(np.ceil((px.max() + 1) / 2 * w)) + 1)
+                y0 = max(0, int(np.floor((1 - py.max()) / 2 * h)) - 1)
+                y1 = min(h, int(np.ceil((1 - py.min()) / 2 * h)) + 1)
                 if x0 >= x1 or y0 >= y1:
                     continue
             boxes[k] = (y0, y1, x0, x1)
@@ -270,7 +273,9 @@ class FastRuntime:
             cq = np.float32(oc @ oc - s.radius ** 2)
             disc = bq * bq - cq
             ok = disc >= 0
-            t = -bq - np.sqrt(np.where(ok, disc, 0))
+            sq = np.sqrt(np.where(ok, disc, 0))
+            t = -bq - sq
+            t = np.where(t > 1e-6, t, -bq + sq)   # camera inside the sphere: the exit hit, as Scene.intersect does
             t = np.where(ok & (t > 1e-6), t, np.inf)
             sub_t = tbest[y0:y1, x0:x1]
             better = t < sub_t
