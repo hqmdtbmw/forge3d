@@ -48,8 +48,12 @@ def fit_camera(graph: CompiledGraph, width=64, height=48, fov_deg=40.) -> Camera
 
 class GraphScene:
     """Adapter for the path tracer's camera/intersect/normal/material contract."""
-    def __init__(self, graph: CompiledGraph, camera=None, environment=(1., 1., 1.)):
+    def __init__(self, graph: CompiledGraph, camera=None, environment=(1., 1., 1.), native_library=None):
         self.camera = camera or fit_camera(graph)
+        self.native = None
+        if native_library is not None:
+            from .native_query import NativeQuery
+            self.native = NativeQuery(graph, native_library)
         self.environment = tuple(environment)
         if len(self.environment) != 3 or not all(np.isfinite(v) and v >= 0 for v in self.environment):
             raise ValueError("environment must contain three finite nonnegative radiances")
@@ -130,6 +134,12 @@ class GraphScene:
             near = np.minimum(a, b).max(axis=1)
             far = np.maximum(a, b).min(axis=1)
             candidates = np.flatnonzero(~outside & (far >= 1e-6) & (near <= ts) & (far >= near))
+            if self.native is not None and len(candidates):
+                local = o[candidates] - np.asarray(instance.translation)
+                hit_t, _ = self.native.query(instance.geometry_id, local, d[candidates])
+                better = hit_t < ts[candidates]
+                ts[candidates[better]], ids[candidates[better]] = hit_t[better], i
+                continue
             for row in candidates:
                 hit = instance.hit(o[row].tolist(), d[row].tolist())
                 # Equal-distance ties retain stable output traversal order.
@@ -144,6 +154,19 @@ class GraphScene:
                 or np.any(idx < 0) or np.any(idx >= len(self.instances))):
             raise ValueError("normal requires valid hit indices")
         out = np.empty_like(x)
+        if self.native is not None:
+            for i in np.unique(idx):
+                mask = idx == i
+                inst = self.instances[int(i)]
+                t, normal = self.native.query(inst.geometry_id, x[mask] - np.asarray(inst.translation),
+                                              d[mask], nearest=True)
+                scale = np.maximum(1., np.abs(x[mask]).max(axis=1))
+                if not np.isfinite(t).all() or np.any(np.abs(t) > 1e-5 * scale):
+                    raise ValueError("native normal point is not on the supplied instance")
+                flip = np.einsum("ij,ij->i", normal, d[mask]) > 0
+                normal[flip] *= -1
+                out[mask] = normal
+            return out
         for j, (point, direction, i) in enumerate(zip(x.tolist(), d.tolist(), idx)):
             inst = self.instances[int(i)]
             local = tuple(v - t for v, t in zip(point, inst.translation))
@@ -185,13 +208,14 @@ def main(argv=None):
     parser.add_argument("--spp", type=int, default=8)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--native-library", type=Path, help="explicit trusted library from forge.build_native")
     args = parser.parse_args(argv)
     if not 1 <= args.width <= 2048 or not 1 <= args.height <= 2048 or args.spp < 1:
         parser.error("invalid image dimensions or samples")
     try:
         graph = compile_graph(args.scene.read_text(encoding="utf-8"))
         camera = fit_camera(graph, width=args.width, height=args.height)
-        scene = GraphScene(graph, camera=camera)
+        scene = GraphScene(graph, camera=camera, native_library=args.native_library)
         img = preview(scene) if args.renderer == "preview" else render(scene, spp=args.spp, seed=args.seed)
         write_png(args.out, img)
     except (ValueError, OSError) as exc:
