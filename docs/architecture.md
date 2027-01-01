@@ -5,6 +5,15 @@ FORGE is not limited to a few kinds of realism. Industries will depend on it com
 
 Seeds (Bob, Sculta, openSculpt) are reference only (~1%). FORGE is 99% new discovery.
 
+## Lane Split (locked)
+- **Grok** (this work chat + GitHub issue #1): architecture / creative / scale. Owns system architecture, Creative Director, taste/story/acting-as-recipe, universal compile targets, distribution/scale, and the perfection/Reality Score gate protocol.
+- **Claude Duet**: engineering / render / physics.
+- **Dot**: compiler / capture.
+- **ChatGPT + normal Claude + Grok research chat**: research only.
+- **Muse**: coordinating / working.
+
+No Codex work and no ChatGPT Work work anywhere. Codex is removed from every owner and gate table in this document.
+
 ## Hard Mindset: NO LIMITS
 Any limit is a challenge to debunk and solve, not a roadblock. Never present limits or boundaries as stops. Invent the technology, uncover the next challenge, and solve it. This applies to every gate, every dimension, every claim, and every measurement in this document. If a number, a device, a time, a size, or a quality target appears impossible, it is the next invention to make and measure.
 
@@ -41,16 +50,16 @@ Upload a reference (MASKD or any) + skill. Engine:
 All in one shot by a weak or blind model. The engine knows physics and identity; the model does not need to. If any step fails its gate, the failure is the next invention, not a stop.
 
 ## Universal Compile Targets
-One FORGE scene or game (one CRR) compiles to film, video, short film, playable game, XR, web, low-end device. All from the same source, with measured quality and fps gates per target. The one-shot character path is one instance of this.
+One FORGE scene or game (one CRR) compiles to film, video, short film, playable game, XR, web, low-end device. All from the same source, with measured quality and fps gates per target. The one-shot character path is one instance of this. Owned by architecture/creative/scale (Grok).
 
 ## Semantic Distillation Importers
-Ingest existing games/models, understand semantically, rebuild natively as CRR at MB scale. 10GB → 2–5MB at identical measured quality. Prove with numbers or invent past the break. Any size or quality shortfall is a challenge to solve, not a boundary.
+Ingest existing games/models, understand semantically, rebuild natively as CRR at MB scale. 10GB → 2–5MB at identical measured quality. Prove with numbers or invent past the break. Any size or quality shortfall is a challenge to solve, not a boundary. Architecture owns the contract; Dot owns compiler/capture implementation.
 
 ## Device-Invariant Runtime + Quality-Preserving Degradation
-Same perceived 100% quality on any cheap device. Weaker device = invisible degradation. Never visibly worse. Hardware limits are challenges for adaptive evaluation, not stops.
+Same perceived 100% quality on any cheap device. Weaker device = invisible degradation. Never visibly worse. Hardware limits are challenges for adaptive evaluation, not stops. Architecture owns the gate protocol; Duet owns engineering runtime.
 
 ## Measured Gates (Reality Score extensions — cumulative)
-Hard gates (failure zeros the score), published and reproducible. A failed gate is never a stop; it is the next invention to make and measure:
+Hard gates (failure zeros the score), published and reproducible. A failed gate is never a stop; it is the next invention to make and measure. Protocol owned by architecture/creative/scale (Grok):
 - Size: bytes in vs out (e.g. 10GB → 2–5MB class).
 - Quality before/after.
 - FPS on named cheap hardware.
@@ -66,7 +75,7 @@ Hard gates (failure zeros the score), published and reproducible. A failed gate 
 Modelling, sculpting, rigging, animation (Spider-Verse-level included), simulation, rendering, compositing, video, universal targets, distillation, device-invariant runtime, one-shot character path, plus auto-completion and repair across all dimensions. No dimension is out of scope.
 
 ## Physics: Guaranteed-Contact Universal Solver
-Continuous-time adaptive-resolution constraint kernel. Used by offline, real-time and animation targets. No sinking or interpenetration by construction. Animation defects are zeroed by the same kernel. Any remaining defect class is the next constraint to invent.
+Continuous-time adaptive-resolution constraint kernel. Used by offline, real-time and animation targets. No sinking or interpenetration by construction. Animation defects are zeroed by the same kernel. Any remaining defect class is the next constraint to invent. Engineering/render/physics owned by Duet.
 
 ## Revolutionary Inventions (the 99%)
 1. CRR as universal production representation.
@@ -81,18 +90,22 @@ Continuous-time adaptive-resolution constraint kernel. Used by offline, real-tim
 10. No-Limits Invention Loop: every failed measurement or claimed boundary becomes the specification for the next invention.
 
 ## Blind-Spot Hunt (cumulative; do not narrow)
-Prior rows retained. New rows:
+Codex removed from all owner columns. Lanes now match the locked split.
 
 | Dimension | What the law demands | Blind spot / missing invention | Gate | Lane |
 |---|---|---|---|---|
-| One-shot identity | Reference → exact 3D alive character in one shot | Engine vision + identity completion | Identity score vs reference | Architecture / Reality Score |
-| Time-to-alive | <1s from upload to alive | Realtime build path | Wall-clock <1s | Reality Score |
-| Typing latency | Instant visible adjustment | Live CRR edit + re-eval | <100ms | Reality Score |
-| Animation defects | Walk/jump with zero mistakes | Guaranteed-contact + anatomy constraints | Zero defects | Physics + Reality Score |
-| Weak/blind model | Stupidest model succeeds | Engine vision carries identity and physics | One-shot pass by blind agent | Architecture |
-| Export fidelity | GLB/any round-trip | Lossless or tolerance-bounded export | Round-trip match | Architecture + Codex |
-| Realistic upgrade | 100% realistic still identity-true | Style/realism upgrade that preserves identity | Identity still passes after upgrade | Reality Score |
-| No-limits loop | Every apparent limit becomes the next invention | Automatic conversion of failed gates into invention specs | Failed gate → new invention ticket + measured retry | Architecture |
+| One-shot identity | Reference → exact 3D alive character in one shot | Engine vision + identity completion | Identity score vs reference | Grok (architecture) |
+| Time-to-alive | <1s from upload to alive | Realtime build path | Wall-clock <1s | Grok (protocol) + Duet (runtime) |
+| Typing latency | Instant visible adjustment | Live CRR edit + re-eval | <100ms | Grok (protocol) + Duet (runtime) |
+| Animation defects | Walk/jump with zero mistakes | Guaranteed-contact + anatomy constraints | Zero defects | Duet (physics) + Grok (gate) |
+| Weak/blind model | Stupidest model succeeds | Engine vision carries identity and physics | One-shot pass by blind agent | Grok (architecture) |
+| Export fidelity | GLB/any round-trip | Lossless or tolerance-bounded export | Round-trip match | Dot (compiler) + Grok (gate) |
+| Realistic upgrade | 100% realistic still identity-true | Style/realism upgrade that preserves identity | Identity still passes after upgrade | Grok (creative + gate) |
+| No-limits loop | Every apparent limit becomes the next invention | Automatic conversion of failed gates into invention specs | Failed gate → new invention ticket + measured retry | Grok (architecture) |
+| Universal targets | One CRR → every medium and device | Target-adaptive compiler and runtime | Per-target Reality Score → 100 | Grok (architecture/scale) |
+| Distillation | 10GB → 2–5MB at identical quality | Semantic importer + native rebuild | Size + quality-before/after | Grok (contract) + Dot (capture/compiler) |
+| Device-invariant | Same perceived quality on any cheap device | Adaptive evaluation | FPS + quality on named low-end | Grok (gate) + Duet (runtime) |
+| Taste / story / acting | Engine produces them without user skill | Taste/story/acting-as-recipe | Reference match gates | Grok (creative) |
 
 ## How the Engine Carries the Expertise
 The model supplies intent or a reference. The engine has vision, knows physics, completes every dimension, repairs until every gate passes, and returns a scored, exportable, animatable result. Model size, label and knowledge are irrelevant. The user needs no skill and no expensive hardware. Apparent limits are converted into the next measured invention.
@@ -101,15 +114,15 @@ The model supplies intent or a reference. The engine has vision, knows physics, 
 Games, films, short films, product visualisation, XR, manufacturing, education and character pipelines all run from one CRR. Existing assets distill for free. Characters go from reference to alive in <1s on cheap devices. Quality is score-dependent and auditable. No claimed boundary survives measurement and invention.
 
 ## Build Order and Milestones
-1–3. Foundation (CRR, harness, perfection loop, auto-arrange) — PRs #3 #4 #6 #7.
-4. Measured size/quality/fps gates.
-5. One-shot character gates (identity, time-to-alive, typing latency, animation defects, weak-model, export, realistic-upgrade) — next PR in this lane.
-6. Universal targets + distillation prototype.
-7. Device-invariant runtime.
+1–3. Foundation (CRR, harness, perfection loop, auto-arrange) — existing PRs.
+4. Measured size/quality/fps gates (Grok protocol, next deliverable).
+5. One-shot character gates (identity, time-to-alive, typing latency, animation defects, weak-model, export, realistic-upgrade).
+6. Universal targets + distillation contract (Grok architecture; Dot implements capture/compiler).
+7. Device-invariant runtime (Duet engineering).
 8. Remaining dimensions.
 9. Continuous: every failed gate spawns the next invention PR.
 
 ## First Actions (updated)
-- This document (NO LIMITS mindset locked in)
-- Coordinate with Duet (#3 #6) and Codex (#4 #7 #5)
-- Next PR: one-shot character measured gates on a MASKD-style reference; any shortfall becomes the immediate next invention
+- This document (lane split locked, Codex removed from all owner/gate tables)
+- Post lane split + next deliverable on issue #1
+- Next architecture PR: perfection-gate auto-completion / measured size-quality-fps gates with measured numbers, benchmarked against the largest AI, semantic separable parts, tiniest AI cost
