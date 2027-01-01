@@ -2,8 +2,11 @@
 
     python -m forge.bench                      # run built-in baselines on every scene
     python -m forge.bench --scene sphere-drop  # one scene
+    python -m forge.bench score --scene sphere-drop --candidate out.csv --run "my_solver out.csv"
+                                               # run any solver and time it here (preferred)
     python -m forge.bench score --scene sphere-drop --candidate out.csv --seconds 0.4
-                                               # score any solver/renderer's output
+                                               # or give a self-reported time; with
+                                               # neither, timing is marked unverified
 
 Candidates: renders as .npy (H, W, 3) linear radiance; trajectories as .csv
 with columns t, x1, y1, z1, x2, ... (header optional). Any tool, any language.
@@ -13,6 +16,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import shlex
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -76,7 +82,7 @@ def load_candidate(path: Path) -> np.ndarray:
     raise ValueError(f"unsupported candidate file {path.suffix!r} (use .npy or .csv)")
 
 
-def score_candidate(m: dict, candidate: np.ndarray, seconds: float, reference: np.ndarray | None = None):
+def score_candidate(m: dict, candidate: np.ndarray, seconds: float | None, reference: np.ndarray | None = None):
     reference = reference_for(m) if reference is None else reference
     s = m.get("score", {})
     if m["kind"] == "render":
@@ -119,14 +125,27 @@ def run(scene_ids: list[str] | None = None) -> list[dict]:
     return results
 
 
+def run_timed(cmd: list[str]) -> float:
+    """Run a candidate's command as a child process and return its wall time.
+    The harness measures, so the cost axis doesn't depend on the candidate's word."""
+    t0 = time.perf_counter()
+    proc = subprocess.run(cmd, check=False)
+    dt = time.perf_counter() - t0
+    if proc.returncode != 0:
+        raise SystemExit(f"candidate command failed with exit code {proc.returncode}")
+    return dt
+
+
 def _fmt(rep: dict) -> str:
     axes = {a["axis"]: a for a in rep["axes"]}
     main = axes.get("image") or axes.get("physics")
     key = {k: (f"{v:.3g}" if isinstance(v, float) else v) for k, v in main["metrics"].items()}
     failed = [g for a in rep["axes"] for g, ok in a["gates"].items() if not ok]
     status = "PASS" if rep["passed"] else "FAIL (" + ", ".join(failed) + ")"
+    secs = axes["cost"]["metrics"]["seconds"]
+    when = f"{secs:.3f}s" if secs is not None else "untimed"
     return (f"{rep['scene']:<28} {rep['solver']:<13} {rep['reality_score']:>6.1f}  {status:<34} "
-            f"{axes['cost']['metrics']['seconds']:.3f}s  {key}")
+            f"{when:<7} {key}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -135,7 +154,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("command", nargs="?", default="run", choices=["run", "score", "list"])
     ap.add_argument("--scene", action="append", help="scene id (repeatable)")
     ap.add_argument("--candidate", type=Path, help="score: .npy render or .csv trajectory")
-    ap.add_argument("--seconds", type=float, default=0.0, help="score: wall time the candidate took")
+    ap.add_argument("--seconds", type=float, default=None,
+                    help="score: self-reported wall time; omitted means timing is unverified")
+    ap.add_argument("--run", help="score: command that writes --candidate; the harness times it end to end")
     ap.add_argument("--json", type=Path, help="write the full report here")
     a = ap.parse_args(argv)
 
@@ -146,8 +167,16 @@ def main(argv: list[str] | None = None) -> int:
     if a.command == "score":
         if not a.scene or len(a.scene) != 1 or not a.candidate:
             ap.error("score needs exactly one --scene and a --candidate")
+        if a.run and a.seconds is not None:
+            ap.error("give --run or --seconds, not both")
+        if a.seconds is not None and (not math.isfinite(a.seconds) or a.seconds < 0):
+            ap.error("--seconds must be a finite, non-negative number")
         m = load_manifests()[a.scene[0]]
-        rep = score_candidate(m, load_candidate(a.candidate), a.seconds).to_dict()
+        seconds = a.seconds
+        if a.run:
+            seconds = run_timed(shlex.split(a.run))
+        rep = score_candidate(m, load_candidate(a.candidate), seconds).to_dict()
+        rep["timing"] = "measured" if a.run else ("self-reported" if a.seconds is not None else "unverified")
         rep["solver"] = a.candidate.name
         results = [rep]
     else:

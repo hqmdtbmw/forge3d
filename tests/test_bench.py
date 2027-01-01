@@ -60,3 +60,40 @@ def test_scenes_ship_inside_the_package():
     from pathlib import Path
     import forge
     assert any((Path(forge.__file__).parent / "scenes").glob("*.json"))
+
+
+def test_omitted_time_is_unverified_not_a_pass(tmp_path, capsys):
+    m = bench.load_manifests()["sphere-drop"]
+    path = tmp_path / "cand.csv"
+    np.savetxt(path, bench.reference_for(m), delimiter=",")
+    rep = bench.score_candidate(m, bench.load_candidate(path), seconds=None)
+    assert not rep.passed and rep.reality_score == 0.0
+    cost = [a for a in rep.axes if a.axis == "cost"][0]
+    assert cost.gates == {"timing_verified": False}
+    out = tmp_path / "r.json"
+    assert bench.main(["score", "--scene", "sphere-drop", "--candidate", str(path), "--json", str(out)]) == 0
+    assert json.loads(out.read_text())[0]["timing"] == "unverified"
+
+
+def test_negative_or_nonfinite_time_is_rejected():
+    import pytest
+    for bad in (-1.0, float("nan"), float("inf")):
+        with pytest.raises(ValueError):
+            score_cost(bad, 1.0)
+
+
+def test_run_measures_time_end_to_end(tmp_path):
+    import sys
+    m = bench.load_manifests()["sphere-drop"]
+    ref_path = tmp_path / "ref.csv"
+    np.savetxt(ref_path, bench.reference_for(m), delimiter=",")
+    out = tmp_path / "cand.csv"
+    script = tmp_path / "solver.py"
+    script.write_text(f"import shutil; shutil.copy({str(ref_path)!r}, {str(out)!r})\n")
+    rj = tmp_path / "r.json"
+    bench.main(["score", "--scene", "sphere-drop", "--candidate", str(out),
+                "--run", f"{sys.executable} -I {script}", "--json", str(rj)])
+    rep = json.loads(rj.read_text())[0]
+    assert rep["timing"] == "measured" and rep["passed"]
+    secs = [a for a in rep["axes"] if a["axis"] == "cost"][0]["metrics"]["seconds"]
+    assert 0 < secs < 30
