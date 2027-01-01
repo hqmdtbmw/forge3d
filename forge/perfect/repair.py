@@ -15,7 +15,8 @@ def rebuild(scene: Scene, **changes) -> Scene:
     """Fresh Scene (re-runs validation and the material table) with changes."""
     parts = dict(camera=copy.deepcopy(scene.camera), materials=copy.deepcopy(scene.materials),
                  spheres=copy.deepcopy(scene.spheres), planes=copy.deepcopy(scene.planes),
-                 environment=tuple(scene.environment))
+                 environment=tuple(scene.environment), boxes=copy.deepcopy(scene.boxes),
+                 meshes=list(scene.meshes))
     parts.update(changes)
     return Scene(**parts)
 
@@ -40,16 +41,24 @@ def fix_materials(scene: Scene) -> tuple[Scene, list[str]]:
     return (rebuild(scene, materials=mats), log) if log else (scene, [])
 
 
-def _rest_height(s: Sphere, x: float, z: float, placed: list[Sphere], gy: float):
-    """Lowest height a sphere dropped straight down at (x, z) comes to rest,
-    and which placed spheres it lands on."""
+def _rest_height(s: Sphere, x: float, z: float, placed: list[Sphere], gy: float, start_y: float = np.inf):
+    """Where a sphere at (x, start_y, z) comes to rest falling straight down, and
+    which placed spheres it lands on. Objects above its starting height don't
+    stop it, unless it starts inside one, in which case it is lifted out."""
     heights = [(gy + s.radius, None)]
+    inside = False
     for j, o in placed:
         dx, dz = x - o.center[0], z - o.center[2]
         reach = s.radius + o.radius
         d2 = dx * dx + dz * dz
         if d2 < reach * reach:
-            heights.append((o.center[1] + np.sqrt(reach * reach - d2), j))
+            y = o.center[1] + np.sqrt(reach * reach - d2)
+            dy = start_y - o.center[1] if np.isfinite(start_y) else np.inf
+            if d2 + dy * dy < reach * reach - 1e-12:
+                inside = True
+            heights.append((y, j))
+    if not inside and np.isfinite(start_y):
+        heights = [(h, j) for h, j in heights if j is None or h <= start_y + 1e-9]
     best = max(h for h, _ in heights)
     on = [j for h, j in heights if j is not None and best - h <= 1e-7]
     return best, on
@@ -70,8 +79,9 @@ def settle(scene: Scene) -> tuple[Scene, list[str]]:
     for k in order:
         s = scene.spheres[k]
         x, z = float(s.center[0]), float(s.center[2])
+        start = float(s.center[1])
         for _ in range(64):
-            y, on = _rest_height(s, x, z, placed, gy)
+            y, on = _rest_height(s, x, z, placed, gy, start)
             if len(on) != 1:
                 break  # ground, or cradled by several (checked below)
             o = dict(placed)[on[0]]
@@ -87,7 +97,7 @@ def settle(scene: Scene) -> tuple[Scene, list[str]]:
             far = max((np.hypot(x - p.center[0], z - p.center[2]) + s.radius + p.radius) for _, p in placed)
             ang = np.arctan2(z - scene.spheres[k].center[2] + 1e-9, x - scene.spheres[k].center[0] + 1e-9)
             x, z = x + far * np.cos(ang), z + far * np.sin(ang)
-            y, _ = _rest_height(s, x, z, placed, gy)
+            y, _ = _rest_height(s, x, z, placed, gy, start)
             cand = Sphere((x, float(y), z), s.radius, s.material)
         if not np.allclose(cand.center, s.center, atol=1e-9):
             log.append(f"object {k}: moved from {_fmt(s.center)} to {_fmt(cand.center)}, "

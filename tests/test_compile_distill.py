@@ -1,0 +1,105 @@
+import json
+import runpy
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from forge import distill
+from forge.compile import compile_scene
+from forge.render import render
+from forge.render.meshcodec import decode, encode
+from forge.render.scene import Box, Camera, Material, Mesh, Plane, Scene, Sphere
+from forge.runtime import BakeUnsupported, bake, render_baked
+from forge.score import delta_e2000, ssim
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = runpy.run_path(str(ROOT / "examples/distill/make_assets.py"))
+
+
+def test_mesh_sphere_renders_like_the_analytic_sphere():
+    V, F = ASSETS["uv_sphere"]((0, 0.5, 0), 0.5, 48, 24)
+    cam = Camera(position=(0, 0.8, 3), look_at=(0, 0.5, 0), width=40, height=30)
+    m = [Material((0.6, 0.5, 0.4))]
+    from forge.render.preview import shade
+    a = shade(Scene(camera=cam, materials=m, meshes=[Mesh(V, F)]))
+    b = shade(Scene(camera=cam, materials=m, spheres=[Sphere((0, 0.5, 0), 0.5)]))
+    assert ssim(a, b) > 0.97 and delta_e2000(a, b) < 1.0
+
+
+def test_box_intersection_and_normals():
+    sc = Scene(camera=Camera(position=(0, 0, 3), look_at=(0, 0, 0), width=8, height=6),
+               boxes=[Box((0, 0, 0), (0.5, 0.5, 0.5))])
+    o = np.array([[0.0, 0.0, 3.0], [0.2, 0.1, 3.0]])
+    d = np.array([[0.0, 0.0, -1.0], [0.0, 0.0, -1.0]])
+    t, idx = sc.intersect(o, d)
+    assert np.allclose(t, 2.5) and (idx == 0).all()
+    assert np.allclose(sc.normal(o + t[:, None] * d, idx, d), [[0, 0, 1], [0, 0, 1]])
+
+
+def test_mesh_codec_round_trip_is_within_quantisation():
+    V, F = ASSETS["uv_sphere"]((0, 0.5, 0), 0.5, 32, 16, noise=0.03)
+    V2, F2 = decode(json.loads(json.dumps(encode(V, F))))
+    assert (F2 == F).all()
+    assert np.abs(V2 - V).max() <= (V.max(0) - V.min(0)).max() / 65535
+
+
+def test_distill_rebuilds_primitives_and_passes_quality_gate(tmp_path):
+    ASSETS["write_obj"](tmp_path / "props.obj", [
+        ("ball", *ASSETS["uv_sphere"]((0, 0.5, 0), 0.5, 192, 96)),
+        ("crate", *ASSETS["grid_box"]((1.2, 0.35, 0.2), (0.35, 0.35, 0.35), 20)),
+    ])
+    rep = distill.measure(tmp_path / "props.obj", tmp_path / "out.json", width=64, height=48)
+    assert [p["as"] for p in rep["parts"]] == ["sphere", "box"]
+    assert rep["passed"], rep["quality"]
+    assert rep["ratio"] > 100
+    # the distilled file loads as a normal FORGE scene
+    assert len(Scene.from_dict(json.loads((tmp_path / "out.json").read_text())).spheres) == 1
+
+
+def test_distill_falls_back_honestly_on_a_scanned_looking_rock(tmp_path):
+    ASSETS["write_obj"](tmp_path / "rock.obj", [("rock", *ASSETS["uv_sphere"]((0, 0.5, 0), 0.5, 48, 24, noise=0.03))])
+    rep = distill.measure(tmp_path / "rock.obj", tmp_path / "out.json", width=48, height=36)
+    assert rep["parts"][0]["as"].startswith("mesh")
+    assert rep["passed"]              # quality kept ...
+    assert rep["ratio"] < 20          # ... but v0 cannot make it small: this is where it breaks
+
+
+def test_obj_seams_are_welded():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "b.obj"
+        ASSETS["write_obj"](p, [("crate", *ASSETS["grid_box"]((0, 0, 0), (1, 1, 1), 2))])
+        assert len(distill.load_obj(p)) == 1
+
+
+def small_scene():
+    return Scene(camera=Camera(position=(1.6, 0.9, 2.6), look_at=(0, 0.4, 0), width=48, height=36),
+                 materials=[Material((0.7, 0.3, 0.2)), Material((0.5, 0.5, 0.5))],
+                 spheres=[Sphere((0, 0.5, 0), 0.5, 0), Sphere((0.8, 0.2, 0.3), 0.2, 0)],
+                 planes=[Plane(material=1)], environment=(0.4, 0.4, 0.4))
+
+
+def test_baked_runtime_matches_path_tracing_from_a_new_viewpoint():
+    sc = small_scene()
+    b = bake(sc, samples=96)
+    cam = Camera(position=(-2.0, 1.2, 1.5), look_at=(0, 0.4, 0), width=48, height=36)
+    from forge.compile import _with_camera
+    ref = render(_with_camera(sc, cam), spp=384, seed=3, pixel_centres=True)
+    img = render_baked(sc, b, camera=cam)
+    assert delta_e2000(img, ref) < 1.0 and ssim(img, ref) > 0.95
+
+
+def test_bake_refuses_what_it_cannot_do_yet():
+    with pytest.raises(BakeUnsupported):
+        bake(Scene(boxes=[Box((0, 0, 0), (1, 1, 1))]))
+
+
+def test_compile_reports_size_quality_fps_and_only_invisible_degradation(tmp_path):
+    rep = compile_scene(small_scene(), tmp_path, targets=("film", "runtime"), film_spp=256, bake_samples=64)
+    rt = rep["targets"]["runtime"]
+    assert rt["supported"] and rt["package_bytes"] < 200_000
+    assert rt["quality_vs_film"]["fps"] > 0
+    fi = rt["fastest_invisible"]
+    assert fi is None or fi["invisible"]
+    assert (tmp_path / "film.png").exists() and (tmp_path / "runtime.png").exists()

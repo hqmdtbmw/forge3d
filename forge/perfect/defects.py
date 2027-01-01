@@ -149,7 +149,8 @@ def subject_mask(scene: Scene) -> np.ndarray:
     """(H, W) bool: pixels whose primary ray hits an object (not the ground)."""
     o, d = primary_rays(scene.camera, jitter=None)
     _, idx = scene.intersect(o, d)
-    return ((idx >= 0) & (idx < len(scene.spheres))).reshape(scene.camera.height, scene.camera.width)
+    lo, hi = scene.plane_range
+    return ((idx >= 0) & ~((idx >= lo) & (idx < hi))).reshape(scene.camera.height, scene.camera.width)
 
 
 def detect_camera(scene: Scene) -> list[Defect]:
