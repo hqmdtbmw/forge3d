@@ -1,0 +1,84 @@
+"""Bridge typed engine actions to stable, atomic semantic graph patches.
+
+The legacy text action engine operates on native sphere scenes. This bridge
+supports edits to existing spheres; structural changes use explicit graph
+patches so identity is never guessed from shifted array indices.
+"""
+from __future__ import annotations
+import re
+
+from .engine_scene import to_engine_scene, UnsupportedScene
+from .scenegraph import digest
+from .scenegraph_edits import apply_patches
+
+
+def _add_content_node(graph, patches, reserved, kind, params):
+    spec = {"kind": kind, "params": params, "inputs": []}
+    key = ("mat." if kind == "material" else "geom.") + digest(spec)[:24]
+    spec["id"] = key
+    if key in reserved:
+        if reserved[key] != spec:
+            raise ValueError("content node ID collision: " + key)
+    else:
+        reserved[key] = spec
+        patches.append({"op": "add", "node": key, "path": [], "value": spec})
+    return key
+
+
+def scene_delta(graph, before, after, object_ids):
+    """Translate an observed sphere edit, including any repair movement, by ID."""
+    if len(before.spheres) != len(object_ids) or len(after.spheres) != len(object_ids):
+        raise UnsupportedScene("structural edits require explicit graph add/remove patches")
+    if before.planes != after.planes or before.environment != after.environment:
+        raise UnsupportedScene("this graph version cannot encode plane or environment edits")
+    if getattr(before, "boxes", []) or getattr(before, "meshes", []):
+        raise UnsupportedScene("legacy actions only support sphere-only graphs")
+    if getattr(after, "boxes", []) or getattr(after, "meshes", []):
+        raise UnsupportedScene("legacy actions cannot introduce boxes or meshes")
+    patches = []
+    reserved = {k: n.spec() for k, n in graph.nodes.items()}
+    for old, new, key in zip(before.spheres, after.spheres, object_ids):
+        inst = graph.nodes[key].spec()
+        geometry_id, material_id = inst["inputs"]
+        geom = graph.nodes[geometry_id].spec()
+        if geom["kind"] != "sphere":
+            raise UnsupportedScene("legacy action requires sphere geometry")
+        params = geom["params"]
+        if new.radius != old.radius:
+            geometry_id = _add_content_node(graph, patches, reserved, "sphere",
+                {"center": params["center"], "radius": float(new.radius)})
+        old_rgb = tuple(before.materials[old.material].albedo)
+        new_rgb = tuple(after.materials[new.material].albedo)
+        if new_rgb != old_rgb:
+            material_id = _add_content_node(graph, patches, reserved, "material",
+                                          {"albedo": list(new_rgb)})
+        if (geometry_id, material_id) != tuple(inst["inputs"]):
+            patches.append({"op": "set", "node": key, "path": ["inputs"],
+                            "value": [geometry_id, material_id]})
+        if tuple(new.center) != tuple(old.center):
+            center = params["center"]
+            translation = [float(new.center[i] - center[i]) for i in range(3)]
+            patches.append({"op": "set", "node": key, "path": ["params", "translation"],
+                            "value": translation})
+    return patches
+
+
+def apply_graph(graph, text, *, expected_source_hash, action=None):
+    """Run the actual legacy action and emit an atomic, replayable graph delta.
+
+    Unsupported actions fail explicitly. Passing action is useful for testing
+    the bridge; production defaults to forge.act.apply on the integrated tree.
+    """
+    if expected_source_hash != graph.source_hash:
+        raise ValueError("stale action: source hash changed")
+    if re.search(r"\b(add|remove|delete|brighter|darker)\b", text, re.I):
+        raise UnsupportedScene("use typed graph patches for structural or lighting edits")
+    scene, ids = to_engine_scene(graph, native_only=True)
+    if len(scene.spheres) != len(ids):
+        raise UnsupportedScene("legacy action requires sphere-only graph")
+    if action is None:
+        from .act import apply as action
+    updated, message = action(scene, text)
+    patches = scene_delta(graph, scene, updated, ids)
+    result = apply_patches(graph, patches, expected_source_hash=expected_source_hash)
+    return result, message

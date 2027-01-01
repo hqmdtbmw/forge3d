@@ -159,6 +159,12 @@ class GraphScene:
         return out
 
 
+def to_engine_scene(graph, root=None, **options):
+    """Lazy public lowering entry point; see forge.engine_scene for its modes."""
+    from .engine_scene import to_engine_scene as lower
+    return lower(graph, root, **options)
+
+
 def preview(scene: GraphScene) -> np.ndarray:
     """Deterministic direct-light preview; intentionally not the path-traced look."""
     o, d = primary_rays(scene.camera)
