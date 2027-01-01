@@ -16,7 +16,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, help="write the finished shot as PNG")
     ap.add_argument("--json", type=Path, help="write the full report as JSON")
     ap.add_argument("--budget", type=float, default=60.0, help="seconds")
-    ap.add_argument("--keep-camera", action="store_true", help="keep the scene's camera unless it is defective")
+    ap.add_argument("--keep-camera", action="store_true", help="lock the scene's camera as a creative choice: never moved; the shot fails if it can't meet the gate")
     a = ap.parse_args(argv)
     data = json.loads(a.scene.read_text())
     res = perfect(Scene.from_dict(data), budget_seconds=a.budget, keep_camera=a.keep_camera)

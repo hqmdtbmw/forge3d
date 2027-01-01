@@ -39,9 +39,10 @@ class PerfectionResult:
     spp: int
     seconds: float
     axes: dict = field(default_factory=dict)
+    locked: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
-        return {"passed": self.passed, "shot_score": round(self.shot_score, 2), "axes": self.axes,
+        return {"passed": self.passed, "locked": self.locked, "shot_score": round(self.shot_score, 2), "axes": self.axes,
                 "defects_found": [d.to_dict() for d in self.defects_found], "repairs": self.repairs,
                 "remaining": [d.to_dict() for d in self.remaining], "spp": self.spp,
                 "seconds": round(self.seconds, 3)}
@@ -55,7 +56,18 @@ def _render_halves(scene: Scene, spp: int, seed: int):
 
 def perfect(scene: Scene, budget_seconds: float = 60.0, max_spp: int = 1024,
             seed: int = 0, keep_camera: bool = False) -> PerfectionResult:
-    """Take any scene, however broken, and return the repaired, rendered, gated shot."""
+    """Take any scene, however broken, and return the repaired, rendered, gated shot.
+
+    keep_camera=True makes the camera a *locked creative choice*: the engine never
+    moves it. If the locked camera can't meet the gate (say it shows nothing), the
+    shot fails with a `locked_choice_infeasible` defect that says so, rather than
+    the engine quietly overriding the choice. With keep_camera=False the camera is
+    an advisory default the engine may replace.
+
+    max_spp caps the samples per pixel of every render the loop makes, previews
+    included, so the work never exceeds what the caller allowed."""
+    if max_spp < 2:
+        raise ValueError("max_spp must be at least 2 (the noise estimate needs two halves)")
     t0 = time.perf_counter()
     found, repairs = [], []
 
@@ -78,16 +90,18 @@ def perfect(scene: Scene, budget_seconds: float = 60.0, max_spp: int = 1024,
             scene, log = R.fix_materials(scene); repairs += log
         if kinds & GEOMETRY_KINDS:
             scene, log = R.settle(scene); repairs += log
-        if kinds & CAMERA_KINDS:
+        if kinds & CAMERA_KINDS and not keep_camera:
             scene, log = R.auto_camera(scene)
             if log and log[0] not in repairs:
                 repairs += log
+        if kinds <= CAMERA_KINDS and keep_camera:
+            break  # only the locked camera is left wrong; repairing it would override the choice
     if not keep_camera and not repairs_has_camera(repairs):
         scene, log = R.auto_camera(scene); repairs += log
 
     # 2. Exposure, from a cheap preview.
     for _ in range(3):
-        preview = render(scene, spp=16, seed=seed + 1)
+        preview = render(scene, spp=min(16, max_spp), seed=seed + 1)
         defs = D.detect_exposure(preview, D.subject_mask(scene))
         note(defs)
         if not defs:
@@ -98,19 +112,23 @@ def perfect(scene: Scene, budget_seconds: float = 60.0, max_spp: int = 1024,
             break
 
     # 3. Progressive render until noise is under target or the budget runs out.
-    spp = 16
+    spp = min(16, max_spp)
+    first = True
     while True:
         a, b = _render_halves(scene, spp, seed + 11)
         noise = D.relative_noise(a, b)
-        if spp == 16:
+        if first:
             note(D.detect_noise(a, b))
+            first = False
         elapsed = time.perf_counter() - t0
         if noise <= D.NOISE_MAX or spp >= max_spp:
             break
         per_spp = elapsed / max(spp, 1)
-        if elapsed + per_spp * spp * 2 > budget_seconds:
+        nxt = min(spp * 2, max_spp)
+        if elapsed + per_spp * nxt > budget_seconds:
             break
-        spp *= 2
+        spp = nxt
+    spp = 2 * max(1, spp // 2)  # what was actually rendered: two equal halves
     if spp > 16 and noise <= D.NOISE_MAX:
         repairs.append(f"rendered {spp} samples per pixel to bring noise to {noise:.2%}")
     image = (a + b) / 2
@@ -118,6 +136,12 @@ def perfect(scene: Scene, budget_seconds: float = 60.0, max_spp: int = 1024,
 
     # 4. Final gate: run every detector on the finished shot.
     remaining = D.detect_all(scene, image, (a, b))
+    if keep_camera:
+        cam = [d for d in remaining if d.kind in CAMERA_KINDS]
+        if cam:
+            remaining.append(D.Defect("locked_choice_infeasible",
+                                      "the locked camera can't meet the gate: " + "; ".join(d.detail for d in cam),
+                                      float(len(cam))))
     mean, clipped = D.exposure_stats(image, D.subject_mask(scene))
     axes = {
         "physics": 1.0 if not [d for d in remaining if d.kind in GEOMETRY_KINDS] else 0.0,
@@ -131,7 +155,8 @@ def perfect(scene: Scene, budget_seconds: float = 60.0, max_spp: int = 1024,
     geo = math.exp(sum(math.log(max(v, 1e-9)) for v in axes.values()) / len(axes))
     passed = not remaining and seconds <= budget_seconds
     return PerfectionResult(scene, image, passed, 100.0 * geo if passed else 0.0, found, repairs,
-                            remaining, spp, seconds, {k: round(v, 4) for k, v in axes.items()})
+                            remaining, spp, seconds, {k: round(v, 4) for k, v in axes.items()},
+                            {"camera": keep_camera})
 
 
 def repairs_has_camera(repairs: list[str]) -> bool:

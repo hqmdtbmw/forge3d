@@ -105,3 +105,36 @@ def test_edge_case_inputs_still_reach_the_gate(env, albedo):
                spheres=[Sphere((0, 0.5, 0), 0.5)], environment=env)
     res = perfect(sc)
     assert res.passed, [d.detail for d in res.remaining]
+
+
+@pytest.mark.parametrize("max_spp", [8, 24])
+def test_max_spp_caps_every_render(monkeypatch, max_spp):
+    import forge.perfect.loop as loop
+    seen = []
+    real = loop.render
+
+    def spy(scene, spp=64, **kw):
+        seen.append(spp)
+        return real(scene, spp=spp, **kw)
+
+    monkeypatch.setattr(loop, "render", spy)
+    sc = Scene(camera=Camera(width=32, height=24), materials=[Material((0.6, 0.5, 0.4))], planes=[Plane()],
+               spheres=[Sphere((0, 0.5, 0), 0.5)])
+    res = loop.perfect(sc, max_spp=max_spp)
+    assert res.spp <= max_spp
+    assert max(seen) <= max_spp
+    # each progressive pass renders two halves; no pass may exceed the cap in total
+    assert all(2 * s <= max_spp for s in seen[-2:])
+
+
+def test_locked_camera_is_never_moved_and_infeasibility_is_reported():
+    cam = Camera(position=(5, 1, 0), look_at=(10, 1, 0), width=48, height=36)   # looking away from everything
+    sc = Scene(camera=cam, materials=[Material((0.6, 0.5, 0.4))], planes=[Plane()],
+               spheres=[Sphere((0, 0.5, 0), 0.5)])
+    res = perfect(sc, keep_camera=True)
+    assert res.scene.camera.position == cam.position and res.scene.camera.look_at == cam.look_at
+    assert not res.passed
+    assert "locked_choice_infeasible" in {d.kind for d in res.remaining}
+    assert res.to_dict()["locked"] == {"camera": True}
+    # the same scene with an advisory camera is repaired
+    assert perfect(sc, keep_camera=False).passed
