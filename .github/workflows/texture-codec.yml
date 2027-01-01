@@ -1,0 +1,25 @@
+name: texture-codec
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'forge/texture_codec.py'
+      - 'forge/score/image.py'
+      - 'tests/test_texture_codec.py'
+      - '.github/workflows/texture-codec.yml'
+  pull_request:
+    paths:
+      - 'forge/texture_codec.py'
+      - 'forge/score/image.py'
+      - 'tests/test_texture_codec.py'
+      - '.github/workflows/texture-codec.yml'
+jobs:
+  codec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy pytest Pillow
+      - run: python -m pytest -q tests/test_texture_codec.py
