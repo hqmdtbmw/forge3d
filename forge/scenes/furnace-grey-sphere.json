@@ -1,0 +1,15 @@
+{
+  "id": "furnace-grey-sphere",
+  "kind": "render",
+  "description": "Albedo-0.5 sphere alone in uniform radiance 1. Exact answer: 0.5 on the sphere, 1.0 elsewhere. Checks the BRDF normalisation and sampling pdf.",
+  "scene": {
+    "camera": {"position": [0.0, 0.0, 3.0], "look_at": [0.0, 0.0, 0.0], "fov_deg": 40, "width": 64, "height": 48},
+    "materials": [{"albedo": [0.5, 0.5, 0.5]}],
+    "spheres": [{"center": [0.0, 0.0, 0.0], "radius": 0.7}],
+    "environment": [1.0, 1.0, 1.0]
+  },
+  "reference": {"type": "analytic-furnace"},
+  "baseline": {"spp": 8, "seed": 2},
+  "score": {"gates": {"psnr_min": 40.0, "delta_e_max": 1.0}},
+  "budget_seconds": 5.0
+}

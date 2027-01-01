@@ -7,3 +7,13 @@ Tiny procedural Compact Reality Recipes (KB-scale) that any reasoning model can 
 Target: full Blender/Houdini/Maya/Unreal parity-and-beyond at ~1% of their power, on a small laptop, in minutes. Industries depend on it completely.
 
 See `docs/architecture.md` for the full plan.
+
+## Try it (engineering lane, issue #2)
+
+```
+pip install numpy pytest
+python -m forge.bench      # Reality Score for the baseline path tracer and contact solver
+python -m pytest -q
+```
+
+The Reality Score harness is specified in `docs/reality-score.md`. Give the engine any scene, even a broken one, and it repairs and renders it to the perfection gate: `python -m forge.perfect examples/perfect/rubbish.json --out shot.png`. The blind-spot matrix is in `docs/blind-spots.md`.

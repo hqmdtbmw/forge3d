@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forge3d"
+version = "0.1.0"
+description = "FORGE: agent-native hyperreal 3D engine (engineering lane: Reality Score, path tracer, contact physics)"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+include = ["forge*"]
+
+[tool.setuptools.package-data]
+forge = ["scenes/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

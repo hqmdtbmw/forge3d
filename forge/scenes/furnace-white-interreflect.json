@@ -1,0 +1,16 @@
+{
+  "id": "furnace-white-interreflect",
+  "kind": "render",
+  "description": "White furnace: two albedo-1 spheres on an albedo-1 ground plane in uniform radiance 1. Exact answer is radiance 1 at every pixel; any energy loss or gain in interreflection shows up.",
+  "scene": {
+    "camera": {"position": [0.0, 1.2, 4.0], "look_at": [0.2, 0.4, 0.0], "fov_deg": 40, "width": 64, "height": 48},
+    "materials": [{"albedo": [1.0, 1.0, 1.0]}],
+    "spheres": [{"center": [0.0, 0.5, 0.0], "radius": 0.5}, {"center": [0.9, 0.3, 0.4], "radius": 0.3}],
+    "planes": [{"point": [0, 0, 0], "normal": [0, 1, 0]}],
+    "environment": [1.0, 1.0, 1.0]
+  },
+  "reference": {"type": "analytic-furnace"},
+  "baseline": {"spp": 64, "seed": 1},
+  "score": {"gates": {"psnr_min": 30.0}},
+  "budget_seconds": 10.0
+}
