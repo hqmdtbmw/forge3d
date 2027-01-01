@@ -1,0 +1,374 @@
+{
+  "protocol": "forge.flighthelmet-texture-fit/0",
+  "source_revision": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "source_inventory_sha256": "e8ed4a082a54bcc45df66dc3e1147c42bf10d59b3fb21a45aeb0fc8ae9f8018f",
+  "profile": {
+    "os": "Linux",
+    "machine": "x86_64",
+    "numpy": "2.3.5"
+  },
+  "scope": "three source textures only; no material/mesh reconstruction or rendered fidelity",
+  "textures": [
+    {
+      "protocol": "forge.texture-fit/0",
+      "role": "base_color",
+      "shape": [
+        2048,
+        2048,
+        3
+      ],
+      "color_space": "srgb",
+      "selected_mode": "raw",
+      "encoded_bytes": 2105482,
+      "encoded_sha256": "367439973bab4ea2e28ff0e6d81fbeab77a3a438da137765465215aba12990c9",
+      "source_bytes": 2306649,
+      "size_improved": true,
+      "metadata_locked": false,
+      "policy": {
+        "ssim_min": 0.98,
+        "delta_e_mean_max": 1.0,
+        "delta_e_p95_max": 2.0,
+        "delta_e_max": 8.0
+      },
+      "candidates": [
+        {
+          "mode": "source",
+          "bytes": 2306761,
+          "quality": {
+            "ssim": 1.0,
+            "delta_e_mean": 0.0,
+            "delta_e_p95": 0.0,
+            "delta_e_max": 0.0,
+            "alpha_exact": true,
+            "passed": true
+          }
+        },
+        {
+          "mode": "raw",
+          "bytes": 2105482,
+          "quality": {
+            "ssim": 1.0,
+            "delta_e_mean": 0.0,
+            "delta_e_p95": 0.0,
+            "delta_e_max": 0.0,
+            "alpha_exact": true,
+            "passed": true
+          }
+        },
+        {
+          "mode": "dct",
+          "bytes": 649460,
+          "quality": {
+            "ssim": 0.9585094853232764,
+            "delta_e_mean": 0.658299664252926,
+            "delta_e_p95": 2.087095022201538,
+            "delta_e_max": 45.00944137573242,
+            "alpha_exact": true,
+            "passed": false
+          },
+          "parameters": {
+            "keep": 10,
+            "step": 0.02,
+            "base": [
+              116,
+              106,
+              94
+            ]
+          }
+        },
+        {
+          "mode": "dct",
+          "bytes": 1985428,
+          "quality": {
+            "ssim": 0.9811485239722437,
+            "delta_e_mean": 0.443958455988037,
+            "delta_e_p95": 1.4756853580474854,
+            "delta_e_max": 26.506772994995117,
+            "alpha_exact": true,
+            "passed": false
+          },
+          "parameters": {
+            "keep": 28,
+            "step": 0.008,
+            "base": [
+              116,
+              106,
+              94
+            ]
+          }
+        },
+        {
+          "mode": "dct",
+          "bytes": 4820430,
+          "quality": {
+            "ssim": 0.9995910724784322,
+            "delta_e_mean": 0.08768254487193237,
+            "delta_e_p95": 0.6691516041755676,
+            "delta_e_max": 2.3768064975738525,
+            "alpha_exact": true,
+            "passed": true
+          },
+          "parameters": {
+            "keep": 64,
+            "step": 0.004,
+            "base": [
+              116,
+              106,
+              94
+            ]
+          }
+        }
+      ],
+      "quality": {
+        "ssim": 1.0,
+        "delta_e_mean": 0.0,
+        "delta_e_p95": 0.0,
+        "delta_e_max": 0.0,
+        "alpha_exact": true,
+        "passed": true
+      },
+      "full_material_verified": false,
+      "source_sha256": "0914544aabe161046f417274051e34ecc85163cfce6698581b3e1e18c96fe4f1",
+      "elapsed_seconds": 45.794800958999986,
+      "source_path": "FlightHelmet_Materials_GlassPlasticMat_BaseColor.png"
+    },
+    {
+      "protocol": "forge.texture-fit/0",
+      "role": "normal",
+      "shape": [
+        2048,
+        2048,
+        3
+      ],
+      "color_space": "linear-data",
+      "selected_mode": "source",
+      "encoded_bytes": 2648923,
+      "encoded_sha256": "850cab19d3e68ecc38a8c562287fc30f255af650e3b61158382782dbbbbeaa55",
+      "source_bytes": 2648815,
+      "size_improved": false,
+      "metadata_locked": false,
+      "policy": {
+        "angle_mean_max": 0.5,
+        "angle_p95_max": 2.0,
+        "angle_max": 10.0
+      },
+      "candidates": [
+        {
+          "mode": "source",
+          "bytes": 2648923,
+          "quality": {
+            "angle_mean": 0.0,
+            "angle_p95": 0.0,
+            "angle_max": 0.0,
+            "invalid_normals": false,
+            "alpha_exact": true,
+            "passed": true
+          }
+        },
+        {
+          "mode": "raw",
+          "bytes": 2988810,
+          "quality": {
+            "angle_mean": 0.0,
+            "angle_p95": 0.0,
+            "angle_max": 0.0,
+            "invalid_normals": false,
+            "alpha_exact": true,
+            "passed": true
+          }
+        },
+        {
+          "mode": "dct",
+          "bytes": 646818,
+          "quality": {
+            "angle_mean": 1.3305206298828125,
+            "angle_p95": 5.119444370269775,
+            "angle_max": 72.26692199707031,
+            "invalid_normals": false,
+            "alpha_exact": true,
+            "passed": false
+          },
+          "parameters": {
+            "keep": 10,
+            "step": 0.02,
+            "base": [
+              128,
+              127,
+              254
+            ]
+          }
+        },
+        {
+          "mode": "dct",
+          "bytes": 1997963,
+          "quality": {
+            "angle_mean": 0.707245409488678,
+            "angle_p95": 2.6699047088623047,
+            "angle_max": 60.487648010253906,
+            "invalid_normals": false,
+            "alpha_exact": true,
+            "passed": false
+          },
+          "parameters": {
+            "keep": 28,
+            "step": 0.008,
+            "base": [
+              128,
+              127,
+              254
+            ]
+          }
+        },
+        {
+          "mode": "dct",
+          "bytes": 4617460,
+          "quality": {
+            "angle_mean": 0.05624540150165558,
+            "angle_p95": 0.4489338994026184,
+            "angle_max": 1.270877718925476,
+            "invalid_normals": false,
+            "alpha_exact": true,
+            "passed": true
+          },
+          "parameters": {
+            "keep": 64,
+            "step": 0.004,
+            "base": [
+              128,
+              127,
+              254
+            ]
+          }
+        }
+      ],
+      "quality": {
+        "angle_mean": 0.0,
+        "angle_p95": 0.0,
+        "angle_max": 0.0,
+        "invalid_normals": false,
+        "alpha_exact": true,
+        "passed": true
+      },
+      "full_material_verified": false,
+      "source_sha256": "c297f18f3b4259fc8b411cdc843a4a44b8cef3e3a53b21cec7b53574e5ef6872",
+      "elapsed_seconds": 29.936367803000394,
+      "source_path": "FlightHelmet_Materials_GlassPlasticMat_Normal.png"
+    },
+    {
+      "protocol": "forge.texture-fit/0",
+      "role": "metal_rough",
+      "shape": [
+        2048,
+        2048,
+        3
+      ],
+      "color_space": "linear-data",
+      "selected_mode": "source",
+      "encoded_bytes": 3696296,
+      "encoded_sha256": "eaf625ee935039fd4e452c29378260d3a6c2777daf64a30b5c4ae21d0d8d1e0d",
+      "source_bytes": 3696183,
+      "size_improved": false,
+      "metadata_locked": false,
+      "policy": {
+        "mae_max": 0.00392156862745098,
+        "p95_max": 0.011764705882352941,
+        "absolute_max": 0.047058823529411764
+      },
+      "candidates": [
+        {
+          "mode": "source",
+          "bytes": 3696296,
+          "quality": {
+            "mae": 0.0,
+            "p95": 0.0,
+            "absolute_max": 0.0,
+            "alpha_exact": true,
+            "passed": true
+          }
+        },
+        {
+          "mode": "raw",
+          "bytes": 5197612,
+          "quality": {
+            "mae": 0.0,
+            "p95": 0.0,
+            "absolute_max": 0.0,
+            "alpha_exact": true,
+            "passed": true
+          }
+        },
+        {
+          "mode": "dct",
+          "bytes": 765330,
+          "quality": {
+            "mae": 0.005633864683263442,
+            "p95": 0.023529411764705882,
+            "absolute_max": 0.803921568627451,
+            "alpha_exact": true,
+            "passed": false
+          },
+          "parameters": {
+            "keep": 10,
+            "step": 0.02,
+            "base": [
+              170,
+              110,
+              0
+            ]
+          }
+        },
+        {
+          "mode": "dct",
+          "bytes": 2085723,
+          "quality": {
+            "mae": 0.003788000617931092,
+            "p95": 0.0196078431372549,
+            "absolute_max": 0.7568627450980392,
+            "alpha_exact": true,
+            "passed": false
+          },
+          "parameters": {
+            "keep": 28,
+            "step": 0.008,
+            "base": [
+              170,
+              110,
+              0
+            ]
+          }
+        },
+        {
+          "mode": "dct",
+          "bytes": 4927897,
+          "quality": {
+            "mae": 0.00017114340090284162,
+            "p95": 0.0,
+            "absolute_max": 0.00784313725490196,
+            "alpha_exact": true,
+            "passed": true
+          },
+          "parameters": {
+            "keep": 64,
+            "step": 0.004,
+            "base": [
+              170,
+              110,
+              0
+            ]
+          }
+        }
+      ],
+      "quality": {
+        "mae": 0.0,
+        "p95": 0.0,
+        "absolute_max": 0.0,
+        "alpha_exact": true,
+        "passed": true
+      },
+      "full_material_verified": false,
+      "source_sha256": "d4519704f15395c7138421a5814b478df549a2411bc6fa97dd6d02ba62dc6c54",
+      "elapsed_seconds": 24.116427538000153,
+      "source_path": "FlightHelmet_Materials_GlassPlasticMat_OcclusionRoughMetal.png"
+    }
+  ]
+}
