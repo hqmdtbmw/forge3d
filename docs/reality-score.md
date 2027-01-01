@@ -72,3 +72,16 @@ must reject it. FORGE's "no sinking" promise is a gate, not a hope.
 4. Small-model action compiler: intent → validated CRR edit ops, scored by the
    same harness, so a 7B and a 1T model are compared on identical numbers.
 5. Blender parity matrix: one row per Blender feature, each with a scored scene.
+
+## Perfection gate (v0.1)
+
+`python -m forge.perfect SCENE.json --out shot.png` takes any scene, however
+broken, and repairs it until nothing the protocol can see is wrong: it adds a
+ground if there is none, drops every object to where gravity would rest it (no
+floating, sinking, overlap or impossible balance), clamps materials to physically
+possible albedos, searches three-quarter views until every object is visible and
+well framed, sets exposure to photographic mid-grey without blown highlights, and
+renders until noise is under 2%. It then re-runs every detector on the finished
+shot. The shot scores 100 only when every check passes, and the report lists every
+defect found and every repair made. See `docs/blind-spots.md` for what the
+protocol does not measure yet.
