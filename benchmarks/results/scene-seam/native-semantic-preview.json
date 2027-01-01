@@ -1,0 +1,89 @@
+{
+  "protocol": "forge.native-semantic-preview/1",
+  "source_hash": "f44401050a710cc386747f2d1a9b193a3225cbce0398c0a589e79892ed82a5ee",
+  "library_sha256": "f7588081021aa170594df207316de48b48ad34972322e614f9073fa0276f286e",
+  "resolution": [
+    64,
+    48
+  ],
+  "instances": 2,
+  "runs": 20,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "scope": "warm CPU direct-light preview, not screen presentation",
+  "hit_id_mismatches": 0,
+  "max_distance_error": 4.440892098500626e-15,
+  "max_linear_error": 2.220446049250313e-16,
+  "timings": {
+    "reference": {
+      "min_ms": 72.698822,
+      "median_ms": 86.897257,
+      "p95_ms": 102.330351,
+      "p99_ms": 112.512737,
+      "max_ms": 112.512737,
+      "samples_ms": [
+        86.557656,
+        76.748095,
+        84.649846,
+        78.377413,
+        88.504898,
+        102.330351,
+        89.403507,
+        99.430901,
+        94.408566,
+        91.647508,
+        77.610791,
+        87.236858,
+        112.512737,
+        97.673266,
+        80.185259,
+        72.698822,
+        83.738016,
+        83.109982,
+        72.994487,
+        90.321381
+      ]
+    },
+    "native": {
+      "min_ms": 20.674819,
+      "median_ms": 31.068132,
+      "p95_ms": 55.271182,
+      "p99_ms": 65.579212,
+      "max_ms": 65.579212,
+      "samples_ms": [
+        30.678186,
+        31.523647,
+        26.270965,
+        20.674819,
+        27.163326,
+        31.015132,
+        28.228526,
+        31.121132,
+        28.205452,
+        29.493947,
+        26.704376,
+        34.807229,
+        34.071674,
+        35.376063,
+        25.492486,
+        36.352561,
+        65.579212,
+        42.470762,
+        55.271182,
+        31.472248
+      ]
+    }
+  },
+  "gates": {
+    "visible_geometry": true,
+    "hit_ids": true,
+    "distance": true,
+    "linear_preview": true
+  },
+  "passed": true,
+  "physical_device": false,
+  "frontier_comparison": null,
+  "model_calls": 0,
+  "tokens": 0,
+  "api_cost_usd": 0,
+  "energy_joules": null
+}
