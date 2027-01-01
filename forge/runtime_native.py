@@ -45,7 +45,10 @@ def load():
     tag = hashlib.sha256(src + cc.encode()).hexdigest()[:16]
     out = _cache_dir() / f"forge_runtime_{tag}.so"
     if not out.exists():
-        out.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            out.parent.mkdir(parents=True, exist_ok=True)
+        except OSError:        # unwritable cache: build in a temporary folder for this process
+            out = Path(tempfile.mkdtemp(prefix="forge_native_")) / out.name
         with tempfile.TemporaryDirectory() as d:
             tmp = Path(d) / out.name
             for flags in (["-fopenmp"], []):   # OpenMP if the compiler has it, else single thread
@@ -55,7 +58,10 @@ def load():
                 except (OSError, subprocess.TimeoutExpired):
                     return None
                 if r.returncode == 0:
-                    shutil.move(str(tmp), out)
+                    try:
+                        shutil.move(str(tmp), out)
+                    except OSError:
+                        return None
                     break
             else:
                 return None
@@ -68,7 +74,7 @@ def load():
     f.argtypes = [ctypes.c_int, ctypes.c_int, P, P, P, P, ctypes.c_float, ctypes.c_float,
                   ctypes.c_int, P, P, P, P, P, P, P,
                   ctypes.c_int, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int,
-                  P, P, P, P, P]
+                  P, P, P, P, P, ctypes.c_int]
     f.restype = None
     _LIB = lib
     return lib
@@ -77,11 +83,12 @@ def load():
 class NativeRuntime:
     """Drop-in for FastRuntime.render_srgb8, backed by the C kernel."""
 
-    def __init__(self, fast):
+    def __init__(self, fast, threads: int | None = None):
         lib = load()
         if lib is None:
             raise RuntimeError("no C compiler available for the native runtime")
         self.fast, self.f = fast, lib.forge_render
+        self.threads = int(threads or os.cpu_count() or 1)
         sc = fast.scene
         f32 = lambda a: np.ascontiguousarray(a, dtype=np.float32)
         self.centers = f32([s.center for s in sc.spheres] or np.zeros((0, 3)))
@@ -125,5 +132,5 @@ class NativeRuntime:
                self.grids.ctypes.data, self.nt.ctypes.data, self.nphi.ctypes.data, self.goff.ctypes.data,
                self.has_ground, self.gy, self.gcx, self.gcz, self.ghalf, self.gn,
                self.ggrid.ctypes.data, self.galb.ctypes.data, self.sky.ctypes.data,
-               self.lut.ctypes.data, out.ctypes.data)
+               self.lut.ctypes.data, out.ctypes.data, self.threads)
         return out

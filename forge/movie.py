@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from collections import deque
 import shutil
 import subprocess
 import sys
@@ -38,11 +39,15 @@ def _init(scene_dict, bake_state):
     _W["rt"] = FastRuntime(sc, bake_state)
 
 
-def _frame(args):
+BATCH = 4   # frames per task; at most BATCH * 2 * workers frames are ever held in memory
+
+
+def _frames(args):
+    """Render frames [i0, i1) of n; one task per small batch keeps task overhead low."""
     from .compile import orbit_camera
-    i, n = args
+    i0, i1, n = args
     sc = _W["scene"]
-    return i, _W["rt"].render_srgb8(orbit_camera(sc, 360.0 * i / n)).tobytes()
+    return b"".join(_W["rt"].render_srgb8(orbit_camera(sc, 360.0 * i / n)).tobytes() for i in range(i0, i1))
 
 
 # Colour: convert RGB to YUV with the BT.709 matrix, exact rounding and full
@@ -79,18 +84,30 @@ def export_movie(scene, bake_state, out: Path, seconds: float = 10.0, fps: int =
         try:
             from .runtime_native import NativeRuntime
             from .runtime import FastRuntime
-            native = NativeRuntime(FastRuntime(scene, bake_state))
+            native = NativeRuntime(FastRuntime(scene, bake_state), threads=workers)
             renderer = "native"
-        except RuntimeError:
+        except (RuntimeError, OSError):
             native = None
-    if native is not None:   # the C kernel already uses every core for each frame
+    if native is not None:   # the C kernel spreads each frame over `workers` threads
         from .compile import orbit_camera
         for i in range(n):
             enc.stdin.write(native.render_srgb8(orbit_camera(scene, 360.0 * i / n)).tobytes())
     else:
-        with ProcessPoolExecutor(workers, initializer=_init, initargs=(_scene_to_dict(scene), bake_state)) as pool:
-            for _, data in pool.map(_frame, [(i, n) for i in range(n)], chunksize=max(1, n // (workers * 4))):
-                enc.stdin.write(data)
+        import multiprocessing as mp
+        # forkserver, not fork: forking a process that has threads running (OpenMP, say) can deadlock
+        ctx = mp.get_context("forkserver") if "forkserver" in mp.get_all_start_methods() else None
+        with ProcessPoolExecutor(workers, mp_context=ctx, initializer=_init,
+                                 initargs=(_scene_to_dict(scene), bake_state)) as pool:
+            # stream: at most a few frames per worker in flight, written in order, so memory
+            # stays the same for a 10-second clip and a 10-hour film
+            batch, window = BATCH, workers * 2
+            pending = deque()
+            for i0 in range(0, n, batch):
+                pending.append(pool.submit(_frames, (i0, min(n, i0 + batch), n)))
+                if len(pending) >= window:
+                    enc.stdin.write(pending.popleft().result())
+            while pending:
+                enc.stdin.write(pending.popleft().result())
     enc.stdin.close()
     if enc.wait() != 0:
         raise RuntimeError("ffmpeg failed")

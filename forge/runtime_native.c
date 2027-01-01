@@ -29,8 +29,9 @@ void forge_render(int w, int h, const float *eye, const float *fwd, const float 
                   const float *grids, const int *nt, const int *nphi, const long *goff,
                   int has_ground, float gy, float gcx, float gcz, float ghalf, int gn,
                   const float *ggrid, const float *galb, const float *sky,
-                  const uint8_t *lut, uint8_t *out) {
-    #pragma omp parallel for schedule(dynamic, 4)
+                  const uint8_t *lut, uint8_t *out, int threads) {
+    if (threads < 1) threads = 1;
+    #pragma omp parallel for schedule(dynamic, 4) num_threads(threads)
     for (int i = 0; i < h; i++) {
         float v = (1.0f - (i + 0.5f) / h * 2.0f) * half;
         for (int j = 0; j < w; j++) {
@@ -46,7 +47,9 @@ void forge_render(int w, int h, const float *eye, const float *fwd, const float 
                 float cq = oc[0] * oc[0] + oc[1] * oc[1] + oc[2] * oc[2] - radii[k] * radii[k];
                 float disc = b * b - cq;
                 if (disc < 0) continue;
-                float t = -b - sqrtf(disc);
+                float sq = sqrtf(disc);
+                float t = -b - sq;
+                if (t <= 1e-6f) t = -b + sq;   /* camera inside the sphere: the exit hit */
                 if (t > 1e-6f && t < tbest) { tbest = t; hit = k; }
             }
             if (has_ground && d[1] < 0) {
