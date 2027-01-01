@@ -54,6 +54,14 @@ right before we trust it on captures.
 - `sphere-drop`: 10 cm sphere from 1 m, restitution 0.7, 240 fps. Closed-form
   parabolas plus the summed infinite bounce series to rest.
 - `sphere-drop-trio`: three spheres with different size, height and restitution.
+- `sphere-collide-midair`: two spheres of different size thrown at each other,
+  meeting off-centre in the air. Shared gravity makes their relative motion a
+  straight line, so the time of impact is the root of a quadratic and the
+  momentum exchange is closed form (`forge/reference/collide.py`, written
+  separately from the solver).
+- `newton-cradle`: four equal balls on a frictionless floor, the first rolling
+  into the rest with restitution 1. Each collision hands on the whole velocity,
+  so every ball's motion is piecewise linear and exact.
 
 ## Baselines and current results
 
@@ -64,6 +72,10 @@ right before we trust it on captures.
 | furnace-white-pbr | path tracer, 512 spp at 48×36 | ~92 | pass, PSNR ≈ 36.5–37 dB, mean radiance 0.997–1.001 per object |
 | sphere-drop | event-driven contact | 100.0 | pass, RMSE ≈ 1e-15 m, zero penetration |
 | sphere-drop | naive Euler (typical game loop) | 0.0 | **fails** no_interpenetration: sinks 12.7 cm and falls through |
+| sphere-collide-midair | event-driven contact | 100.0 | pass, RMSE ≈ 5e-15 m, zero overlap |
+| sphere-collide-midair | naive Euler | 0.0 | **fails**: the spheres pass through each other (19 cm overlap) |
+| newton-cradle | event-driven contact | 100.0 | pass, RMSE ≈ 1e-16 m, zero overlap |
+| newton-cradle | naive Euler | 0.0 | **fails**: the first ball rolls through the others |
 
 The naive baseline is deliberate: it is what most engines do, and the benchmark
 must reject it. FORGE's "no sinking" promise is a gate, not a hope.
@@ -72,8 +84,11 @@ must reject it. FORGE's "no sinking" promise is a gate, not a hope.
 
 1. Real reference captures: photo (with colour chart, known lights) and 240+ fps
    video of drops, stacks and slides, registered to scene manifests.
-2. Guaranteed-contact rigid kernel: sphere-sphere, boxes, stacks, friction,
-   continuous collision for general SDF shapes; scenes for stacking and sliding.
+2. Guaranteed-contact rigid kernel: ~~sphere-sphere~~ (done: exact time of
+   impact between two spheres on any mix of parabolas and ground slides).
+   Next: friction and rolling, then resting sphere-on-sphere contact (today
+   refused with `UnsupportedContact` rather than faked), boxes, continuous
+   collision for general SDF shapes.
 3. PBR: ~~GGX microfacet with multiple-scattering energy compensation; furnace
    gates extend to rough metals~~ (done, `docs/pbr.md`). Next: area lights,
    measured-material references, view-dependent reflections in the runtime.
