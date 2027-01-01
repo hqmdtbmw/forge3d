@@ -113,3 +113,11 @@ Games, films, short films, product visualisation, XR, manufacturing, education a
 - This document (NO LIMITS mindset locked in)
 - Coordinate with Duet (#3 #6) and Codex (#4 #7 #5)
 - Next PR: one-shot character measured gates on a MASKD-style reference; any shortfall becomes the immediate next invention
+
+## Benchmark law and current ownership
+
+The [benchmark-law gate](benchmark-law.md) expands the perfection law into
+frontier-AI, wall-clock, cost, separability and contextual-enhancement
+requirements. Its release verdict requires a pinned physical profile and
+independent evidence. Dot now owns the architecture and former Codex core
+compiler lane; preserve existing branches and PRs for review.

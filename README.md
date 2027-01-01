@@ -17,3 +17,9 @@ python -m pytest -q
 ```
 
 The Reality Score harness is specified in `docs/reality-score.md`. Give the engine any scene, even a broken one, and it repairs and renders it to the perfection gate: `python -m forge.perfect examples/perfect/rubbish.json --out shot.png`. The blind-spot matrix is in `docs/blind-spots.md`.
+
+## Benchmark law
+
+[Benchmark law](docs/benchmark-law.md) defines frontier-AI comparison,
+editable-part, timing, cost, size and contextual-enhancement gates. PR
+declarations are not release evidence; run the independently pinned evaluator.
