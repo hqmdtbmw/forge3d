@@ -3,6 +3,7 @@
  * and the fallback); tests compare the two frame by frame. */
 #include <math.h>
 #include <stdint.h>
+#include <stdlib.h>
 
 static inline float clampf(float x, float lo, float hi) { return x < lo ? lo : (x > hi ? hi : x); }
 
@@ -106,16 +107,26 @@ void forge_render_live(int w, int h, const float *eye, const float *fwd, const f
         cqs[k] = ocs[3 * k] * ocs[3 * k] + ocs[3 * k + 1] * ocs[3 * k + 1] + ocs[3 * k + 2] * ocs[3 * k + 2]
                  - radii[k] * radii[k];
     }
-    #pragma omp parallel for schedule(dynamic, 4) num_threads(threads)
-    for (int i = 0; i < h; i++) {
-        float v = (1.0f - (i + 0.5f) / h * 2.0f) * half;
-        for (int j = 0; j < w; j++) {
-            float u = ((j + 0.5f) / w * 2.0f - 1.0f) * half * aspect;
-            float d[3];
-            for (int c = 0; c < 3; c++) d[c] = fwd[c] + u * right[c] + v * up[c];
-            float inv = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-            d[0] *= inv; d[1] *= inv; d[2] *= inv;
-            float tbest = INFINITY; int hit = -1;
+    #pragma omp parallel num_threads(threads)
+    {
+        /* one row at a time, structure of arrays, so the compiler can vectorise the
+           ray set-up and the sphere tests across pixels */
+        float *dx = malloc(sizeof(float) * w), *dy = malloc(sizeof(float) * w), *dz = malloc(sizeof(float) * w);
+        float *tb = malloc(sizeof(float) * w);
+        int *hb = malloc(sizeof(int) * w);
+        #pragma omp for schedule(dynamic, 4)
+        for (int i = 0; i < h; i++) {
+            float v = (1.0f - (i + 0.5f) / h * 2.0f) * half;
+            #pragma omp simd
+            for (int j = 0; j < w; j++) {
+                float u = ((j + 0.5f) / w * 2.0f - 1.0f) * half * aspect;
+                float a0 = fwd[0] + u * right[0] + v * up[0];
+                float a1 = fwd[1] + u * right[1] + v * up[1];
+                float a2 = fwd[2] + u * right[2] + v * up[2];
+                float inv = 1.0f / sqrtf(a0 * a0 + a1 * a1 + a2 * a2);
+                dx[j] = a0 * inv; dy[j] = a1 * inv; dz[j] = a2 * inv;
+                tb[j] = INFINITY; hb[j] = -1;
+            }
             for (int k = 0; k < ns; k++) {
                 float oc0, oc1, oc2, cq;
                 if (k < 64) { oc0 = ocs[3 * k]; oc1 = ocs[3 * k + 1]; oc2 = ocs[3 * k + 2]; cq = cqs[k]; }
@@ -123,53 +134,69 @@ void forge_render_live(int w, int h, const float *eye, const float *fwd, const f
                     oc0 = eye[0] - centers[3 * k]; oc1 = eye[1] - centers[3 * k + 1]; oc2 = eye[2] - centers[3 * k + 2];
                     cq = oc0 * oc0 + oc1 * oc1 + oc2 * oc2 - radii[k] * radii[k];
                 }
-                float b = oc0 * d[0] + oc1 * d[1] + oc2 * d[2];
-                float disc = b * b - cq;
-                if (disc < 0) continue;
-                float sq = sqrtf(disc);
-                float t = -b - sq;
-                if (t <= 1e-6f) t = -b + sq;
-                if (t > 1e-6f && t < tbest) { tbest = t; hit = k; }
-            }
-            if (has_ground && d[1] < 0) {
-                float t = (gy - eye[1]) / d[1];
-                if (t > 1e-6f && t < tbest) { tbest = t; hit = ns; }
-            }
-            float L[3] = {sky[0], sky[1], sky[2]};
-            if (hit >= 0) {
-                float x[3], n[3], alb[3];
-                for (int c = 0; c < 3; c++) x[c] = eye[c] + tbest * d[c];
-                if (hit < ns) {
-                    for (int c = 0; c < 3; c++) { n[c] = (x[c] - centers[3 * hit + c]) / radii[hit]; alb[c] = salb[3 * hit + c]; }
-                    float dn = n[0] * d[0] + n[1] * d[1] + n[2] * d[2];
-                    if (dn > 0) { n[0] = -n[0]; n[1] = -n[1]; n[2] = -n[2]; }
-                } else {
-                    n[0] = 0; n[1] = 1; n[2] = 0;
-                    for (int c = 0; c < 3; c++) alb[c] = galb[c];
+                #pragma omp simd
+                for (int j = 0; j < w; j++) {
+                    float b = oc0 * dx[j] + oc1 * dy[j] + oc2 * dz[j];
+                    float disc = b * b - cq;
+                    float sq = sqrtf(fmaxf(disc, 0.0f));
+                    float t = -b - sq;
+                    t = (t <= 1e-6f) ? -b + sq : t;
+                    int better = (disc >= 0.0f) & (t > 1e-6f) & (t < tb[j]);
+                    tb[j] = better ? t : tb[j];
+                    hb[j] = better ? k : hb[j];
                 }
-                float E[3] = {sky[0], sky[1], sky[2]};
-                if (has_ground && x[1] > gy + 1e-9f) {
-                    float down = (1.0f - n[1]) * 0.5f;
-                    for (int c = 0; c < 3; c++) E[c] += down * (galb[c] * sky[c] * ground_light - sky[c]);
+            }
+            if (has_ground) {
+                #pragma omp simd
+                for (int j = 0; j < w; j++) {
+                    float t = (gy - eye[1]) / dy[j];
+                    int better = (dy[j] < 0.0f) & (t > 1e-6f) & (t < tb[j]);
+                    tb[j] = better ? t : tb[j];
+                    hb[j] = better ? ns : hb[j];
                 }
-                for (int k = 0; k < ns; k++) {
-                    if (k == hit) continue;
-                    float dd[3] = {centers[3 * k] - x[0], centers[3 * k + 1] - x[1], centers[3 * k + 2] - x[2]};
-                    float il = 1.0f / fmaxf(sqrtf(dd[0] * dd[0] + dd[1] * dd[1] + dd[2] * dd[2]), 1e-12f);
-                    float sa = fminf(radii[k] * il, 1.0f);
-                    float hh = (n[0] * dd[0] + n[1] * dd[1] + n[2] * dd[2]) * il;
-                    float sh = cap_share(hh, sa);
-                    float uy = -dd[1] * il;                       /* blocker side facing this point */
-                    float up_share = 0.5f * (1.0f + uy), down_share = 0.5f * (1.0f - uy);
-                    for (int c = 0; c < 3; c++) {
-                        float lit = up_share + down_share * (has_ground ? galb[c] * occ_light : 0.0f);
-                        E[c] += sh * (salb[3 * k + c] * sky[c] * lit - sky[c]);
+            }
+            for (int j = 0; j < w; j++) {
+                float d[3] = {dx[j], dy[j], dz[j]};
+                int hit = hb[j];
+                float tbest = tb[j];
+                float L[3] = {sky[0], sky[1], sky[2]};
+                if (hit >= 0) {
+                    float x[3], n[3], alb[3];
+                    for (int c = 0; c < 3; c++) x[c] = eye[c] + tbest * d[c];
+                    if (hit < ns) {
+                        for (int c = 0; c < 3; c++) { n[c] = (x[c] - centers[3 * hit + c]) / radii[hit]; alb[c] = salb[3 * hit + c]; }
+                        float dn = n[0] * d[0] + n[1] * d[1] + n[2] * d[2];
+                        if (dn > 0) { n[0] = -n[0]; n[1] = -n[1]; n[2] = -n[2]; }
+                    } else {
+                        n[0] = 0; n[1] = 1; n[2] = 0;
+                        for (int c = 0; c < 3; c++) alb[c] = galb[c];
                     }
+                    float E[3] = {sky[0], sky[1], sky[2]};
+                    if (has_ground && x[1] > gy + 1e-9f) {
+                        float down = (1.0f - n[1]) * 0.5f;
+                        for (int c = 0; c < 3; c++) E[c] += down * (galb[c] * sky[c] * ground_light - sky[c]);
+                    }
+                    for (int k = 0; k < ns; k++) {
+                        if (k == hit) continue;
+                        float dd[3] = {centers[3 * k] - x[0], centers[3 * k + 1] - x[1], centers[3 * k + 2] - x[2]};
+                        float il = 1.0f / fmaxf(sqrtf(dd[0] * dd[0] + dd[1] * dd[1] + dd[2] * dd[2]), 1e-12f);
+                        float sa = fminf(radii[k] * il, 1.0f);
+                        float hh = (n[0] * dd[0] + n[1] * dd[1] + n[2] * dd[2]) * il;
+                        float sh = cap_share(hh, sa);
+                        if (sh == 0.0f) continue;
+                        float uy = -dd[1] * il;                       /* blocker side facing this point */
+                        float up_share = 0.5f * (1.0f + uy), down_share = 0.5f * (1.0f - uy);
+                        for (int c = 0; c < 3; c++) {
+                            float lit = up_share + down_share * (has_ground ? galb[c] * occ_light : 0.0f);
+                            E[c] += sh * (salb[3 * k + c] * sky[c] * lit - sky[c]);
+                        }
+                    }
+                    for (int c = 0; c < 3; c++) L[c] = alb[c] * fmaxf(E[c], 0.0f);
                 }
-                for (int c = 0; c < 3; c++) L[c] = alb[c] * fmaxf(E[c], 0.0f);
+                uint8_t *o = out + (i * w + j) * 3;
+                for (int c = 0; c < 3; c++) o[c] = lut[(int)(clampf(L[c], 0.0f, 1.0f) * 4095.0f)];
             }
-            uint8_t *o = out + (i * w + j) * 3;
-            for (int c = 0; c < 3; c++) o[c] = lut[(int)(clampf(L[c], 0.0f, 1.0f) * 4095.0f)];
         }
+        free(dx); free(dy); free(dz); free(tb); free(hb);
     }
 }
