@@ -98,3 +98,9 @@ new work goes on separate draft branches until reviewed. The benchmark
 contract applies across film, games, XR, science, products, buildings, digital
 twins and procedural worlds, with task-specific profiles rather than a single
 universal tolerance.
+
+## Attestation extension
+
+The unsigned evaluator is diagnostic and cannot authorize release. Use
+[attested benchmark runs](benchmark-attestation.md) for the signed,
+challenge-bound release path and real process-capture receipts.

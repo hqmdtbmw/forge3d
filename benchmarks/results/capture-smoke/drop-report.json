@@ -1,0 +1,70 @@
+[
+  {
+    "scene": "sphere-drop",
+    "reality_score": 100.0,
+    "passed": true,
+    "axes": [
+      {
+        "axis": "physics",
+        "score": 0.9999999999999841,
+        "metrics": {
+          "rmse_m": 3.1764378356835933e-15,
+          "rest_error_m": 0.0,
+          "max_penetration_m": 0.0
+        },
+        "gates": {
+          "no_interpenetration": true
+        },
+        "passed": true
+      },
+      {
+        "axis": "cost",
+        "score": 1.0,
+        "metrics": {
+          "seconds": 0.0324804370000038,
+          "budget_seconds": 1.0
+        },
+        "gates": {
+          "timing_verified": true,
+          "within_budget": true
+        },
+        "passed": true
+      }
+    ],
+    "solver": "event-driven"
+  },
+  {
+    "scene": "sphere-drop",
+    "reality_score": 0.0,
+    "passed": false,
+    "axes": [
+      {
+        "axis": "physics",
+        "score": 0.38368562624888713,
+        "metrics": {
+          "rmse_m": 0.0718269120025424,
+          "rest_error_m": 0.1273766863667816,
+          "max_penetration_m": 0.1273766863667816
+        },
+        "gates": {
+          "no_interpenetration": false
+        },
+        "passed": false
+      },
+      {
+        "axis": "cost",
+        "score": 1.0,
+        "metrics": {
+          "seconds": 0.0037280290000580862,
+          "budget_seconds": 1.0
+        },
+        "gates": {
+          "timing_verified": true,
+          "within_budget": true
+        },
+        "passed": true
+      }
+    ],
+    "solver": "naive-euler"
+  }
+]

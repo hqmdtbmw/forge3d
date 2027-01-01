@@ -371,8 +371,12 @@ def main(argv=None):
         p = load(a.policy, a.policy_sha256)
         r = load(a.record, a.record_sha256)
         result = evaluate(p, r, a.policy_sha256)
+        # This unsigned evaluator is diagnostic only. Release requires the
+        # trusted signature and fresh challenge enforced by forge.release_gate.
+        result["release_authorized"] = False
+        result["next"] = "use forge.release_gate with a trusted collector attestation"
         print(json.dumps(result, indent=2, allow_nan=False))
-        return 0 if result["passed"] else 1
+        return 1
     except (Invalid, OSError) as exc:
         print(json.dumps({"passed": False, "error": str(exc)}))
         return 2
