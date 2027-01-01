@@ -86,7 +86,8 @@ def to_animated_glb(bound: list[BoundPart], motions: list[Motion], colours: dict
         pos = add(V, 5126, "VEC3", 34962, minmax=True)
         nrm = add(N, 5126, "VEC3", 34962)
         idx = add(part.faces.astype(np.uint32).reshape(-1), 5125, "SCALAR", 34963)
-        materials.append({"name": part.name, "pbrMetallicRoughness": {
+        materials.append({"name": part.name, "doubleSided": bool(part.garment),   # an open garment shows both sides
+                          "pbrMetallicRoughness": {
             "baseColorFactor": [*colours.get(part.name, (0.7, 0.62, 0.55)), 1.0],
             "metallicFactor": 0.0, "roughnessFactor": 1.0}})
         meshes.append({"name": part.name, "primitives": [{"attributes": {"POSITION": pos, "NORMAL": nrm},

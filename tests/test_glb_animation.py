@@ -64,3 +64,19 @@ def test_khronos_validator_finds_no_issues(setup, tmp_path):
         pytest.skip("validator did not run: " + out.stderr[:200])
     issues = json.loads(out.stdout)
     assert issues["numErrors"] == 0 and issues["numWarnings"] == 0
+
+
+def test_garments_face_outward_and_show_both_sides(setup):
+    b, bd, ms, glb = setup
+    gltf, acc = _read(glb)
+    shirt = next(n for n in gltf["nodes"] if n.get("name") == "shirt")
+    prim = gltf["meshes"][shirt["mesh"]]["primitives"][0]
+    assert gltf["materials"][prim["material"]]["doubleSided"] is True
+    V = acc(prim["attributes"]["POSITION"]).astype(float)
+    F = acc(prim["indices"]).reshape(-1, 3)
+    n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    c = V[F].mean(axis=1)
+    axis_pt = V.mean(axis=0)
+    radial = c - axis_pt
+    radial[:, 1] = 0
+    assert np.mean(np.sum(n * radial, axis=1) > 0) > 0.95     # faces point away from the body

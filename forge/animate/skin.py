@@ -321,7 +321,7 @@ def _tube(a, c, r0, r1, nu=32, nv=12):
     for i in range(nv):
         for k in range(nu):
             p, q = i * nu + k, i * nu + (k + 1) % nu
-            F += [[p, p + nu, q], [q, p + nu, q + nu]]
+            F += [[p, q, p + nu], [q, q + nu, p + nu]]     # counter-clockwise from outside
     return V, np.array(F)
 
 
