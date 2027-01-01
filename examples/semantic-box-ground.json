@@ -1,0 +1,13 @@
+{
+  "version":1,
+  "nodes":[
+    {"id":"ball","kind":"sphere","params":{"center":[0,0,0],"radius":0.5},"inputs":[]},
+    {"id":"box","kind":"box","params":{"center":[0,0,0],"size":[1,1,1]},"inputs":[]},
+    {"id":"floor","kind":"plane","params":{"point":[0,0,0],"normal":[0,1,0]},"inputs":[]},
+    {"id":"mat","kind":"material","params":{"albedo":[0.5,0.5,0.5]},"inputs":[]},
+    {"id":"ball.i","kind":"instance","params":{"translation":[-2,0.5,0]},"inputs":["ball","mat"]},
+    {"id":"floor.i","kind":"instance","params":{"translation":[0,0,0]},"inputs":["floor","mat"]},
+    {"id":"box.i","kind":"instance","params":{"translation":[2,2,0]},"inputs":["box","mat"]},
+    {"id":"root","kind":"group","params":{},"inputs":["ball.i","floor.i","box.i"]}
+  ],"outputs":["root"]
+}

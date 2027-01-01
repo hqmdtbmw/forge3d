@@ -1,10 +1,10 @@
-"""Bind engine diagnostics and sphere repairs to stable semantic identities.
+"""Bind engine diagnostics and primitive repairs to stable semantic identities.
 
 The engine owns detection/repair. This adapter does not infer IDs from human
 messages or silently discard unsupported camera, lighting or ground changes.
 """
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 from numbers import Integral
 import copy
 
@@ -26,6 +26,7 @@ class SceneBinding:
     material_ids: tuple[str, ...]
     source_hash: str
     snapshot_hash: str
+    root: str | None = None
 
 
 def _snapshot(scene):
@@ -64,7 +65,7 @@ def bind_scene(graph, root=None, *, native_only=False):
         mats[slot]=material
     if any(x is None for x in mats):
         raise UnsupportedScene("unbound material slot")
-    return SceneBinding(scene,tuple(ids),tuple(mats),graph.source_hash,_snapshot(scene))
+    return SceneBinding(scene,tuple(ids),tuple(mats),graph.source_hash,_snapshot(scene),root)
 
 
 def _index(value, ids, domain):
@@ -108,8 +109,46 @@ def map_defects(binding, defects, *, related_indices=None):
     return out
 
 
+def _verify_native_result(expected, actual):
+    """Verify ordered primitive geometry, effective materials and settings.
+
+    Native repair APIs must retain order within each primitive type. Structural
+    identity changes require explicit graph patches, not positional inference.
+    """
+    import math
+    def equal(a,b):
+        if isinstance(a,dict) and isinstance(b,dict):
+            return a.keys()==b.keys() and all(equal(a[k],b[k]) for k in a)
+        if isinstance(a,(tuple,list)) and isinstance(b,(tuple,list)):
+            return len(a)==len(b) and all(equal(x,y) for x,y in zip(a,b))
+        if isinstance(a,(int,float)) and isinstance(b,(int,float)):
+            return math.isclose(a,b,rel_tol=1e-12,abs_tol=1e-12)
+        return a==b
+    if not equal(asdict(expected.camera),asdict(actual.camera)) or not equal(
+            list(expected.environment),list(actual.environment)):
+        raise ValueError("reconciled scene settings differ from engine result")
+    for kind,fields in (("spheres",("center","radius")),
+                        ("planes",("point","normal")),
+                        ("boxes",("center","half"))):
+        left,right=getattr(expected,kind,[]),getattr(actual,kind,[])
+        if len(left)!=len(right):
+            raise ValueError("reconciled "+kind+" count differs")
+        for i,(a,b) in enumerate(zip(left,right)):
+            for field in fields:
+                x,y=getattr(a,field),getattr(b,field)
+                if not equal(list(x) if hasattr(x,"__iter__") else x,
+                             list(y) if hasattr(y,"__iter__") else y):
+                    raise ValueError(f"reconciled {kind}[{i}].{field} differs")
+            if not (0<=int(a.material)<len(expected.materials) and
+                    0<=int(b.material)<len(actual.materials)):
+                raise ValueError("invalid material index")
+            if not equal(list(expected.materials[a.material].albedo),
+                         list(actual.materials[b.material].albedo)):
+                raise ValueError(f"reconciled {kind}[{i}] material differs")
+
+
 def reconcile_engine_repair(graph, binding, repaired, *, expected_source_hash):
-    """Convert a real sphere/plane repair to patches; reject unrepresentable changes.
+    """Convert a real sphere/plane/box repair to patches; reject unrepresentable changes.
 
     A repair can move multiple dependent spheres. The returned patch includes
     all observed changes, not just the initially edited node.
@@ -120,22 +159,28 @@ def reconcile_engine_repair(graph, binding, repaired, *, expected_source_hash):
     if getattr(binding.scene,"geometry_mode",None)!="native":
         raise UnsupportedScene("analytic repairs need an exact backend implementation")
     before=binding.scene
-    if getattr(before,"boxes",[]) or getattr(before,"meshes",[]) or getattr(repaired,"boxes",[]) or getattr(repaired,"meshes",[]):
-        raise UnsupportedScene("this repair bridge supports spheres and planes")
+    if getattr(before,"meshes",[]) or getattr(repaired,"meshes",[]):
+        raise UnsupportedScene("mesh repairs require a mesh-specific semantic contract")
+    old_boxes,new_boxes=getattr(before,"boxes",[]),getattr(repaired,"boxes",[])
+    if len(old_boxes)!=len(new_boxes):
+        raise UnsupportedScene("box insertion/removal requires explicit structural patches")
     if len(repaired.planes)<len(before.planes):
         raise UnsupportedScene("plane removal requires an explicit structural patch")
-    used={int(s.material) for s in repaired.spheres+repaired.planes}
+    used={int(s.material) for s in repaired.spheres+repaired.planes+new_boxes}
     for i,m in enumerate(repaired.materials):
         if i not in used and (i>=len(before.materials)
                               or tuple(m.albedo)!=tuple(before.materials[i].albedo)):
             raise UnsupportedScene("unused material repair cannot be mapped to an instance")
     # The sphere delta is evaluated with the original plane list; plane edits
     # are handled separately below, with their own stable identities.
+    sphere_before=copy.copy(before)
+    sphere_before.boxes=[]
     sphere_result=copy.copy(repaired)
+    sphere_result.boxes=[]
     sphere_result.planes=list(before.planes)
     sphere_result.camera,sphere_result.environment=before.camera,before.environment
     patches=settings_patches(before,repaired)
-    patches+=scene_delta(graph,before,sphere_result,binding.object_ids[:len(before.spheres)])
+    patches+=scene_delta(graph,sphere_before,sphere_result,binding.object_ids[:len(before.spheres)])
     reserved={k:n.spec() for k,n in graph.nodes.items()}
     reserved.update({p["node"]:p["value"] for p in patches if p["op"]=="add" and not p["path"]})
     def material_id(slot):
@@ -155,6 +200,24 @@ def reconcile_engine_repair(graph, binding, repaired, *, expected_source_hash):
         if tuple(old.point)!=tuple(new.point) or tuple(old.normal)!=tuple(new.normal):
             geom=plane_geometry(new)
             patches.append({"op":"set","node":ident,"path":["params","translation"],"value":[0.,0.,0.]})
+        if tuple(before.materials[old.material].albedo)!=tuple(repaired.materials[new.material].albedo):
+            mat=material_id(new.material)
+        if [geom,mat]!=inst["inputs"]:
+            patches.append({"op":"set","node":ident,"path":["inputs"],"value":[geom,mat]})
+    for i,(old,new) in enumerate(zip(old_boxes,new_boxes)):
+        ident=binding.object_ids[len(before.spheres)+len(before.planes)+i]
+        inst=graph.nodes[ident].spec()
+        geom,mat=inst["inputs"]
+        spec=graph.nodes[geom].spec()
+        if spec["kind"]!="box":
+            raise UnsupportedScene("native box has no box geometry node")
+        if tuple(old.half)!=tuple(new.half):
+            geom=_add_content_node(graph,patches,reserved,"box",{
+                "center":spec["params"]["center"],"size":[float(2*x) for x in new.half]})
+        if tuple(old.center)!=tuple(new.center):
+            center=spec["params"]["center"]
+            patches.append({"op":"set","node":ident,"path":["params","translation"],
+                            "value":[float(new.center[k]-center[k]) for k in range(3)]})
         if tuple(before.materials[old.material].albedo)!=tuple(repaired.materials[new.material].albedo):
             mat=material_id(new.material)
         if [geom,mat]!=inst["inputs"]:
@@ -184,6 +247,19 @@ def reconcile_engine_repair(graph, binding, repaired, *, expected_source_hash):
     if result.graph.source_hash!=clean.source_hash or any(
             result.graph.nodes[k].content_hash!=clean.nodes[k].content_hash for k in clean.nodes):
         raise ValueError("repair differs from clean reconstruction")
+    rebound=bind_scene(result.graph,root=binding.root,native_only=True)
+    # An implicit fitted camera can change when geometry moves. Pin the actual
+    # engine camera rather than silently accepting a different shot.
+    if rebound.scene.camera != repaired.camera:
+        import json
+        camera=json.loads(json.dumps(asdict(repaired.camera),allow_nan=False))
+        patches=[p for p in patches if not (p["node"]=="$scene" and p["path"]==["camera"])]
+        patches.append({"op":"set","node":"$scene","path":["camera"],"value":camera})
+        result=apply_patches(graph,patches,expected_source_hash=expected_source_hash)
+        rebound=bind_scene(result.graph,root=binding.root,native_only=True)
+        if result.graph.source_hash!=compile_graph(result.document).source_hash:
+            raise ValueError("camera lock differs from clean reconstruction")
+    _verify_native_result(repaired,rebound.scene)
     return result
 
 
