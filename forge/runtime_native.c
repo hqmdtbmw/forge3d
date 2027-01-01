@@ -159,7 +159,12 @@ void forge_render_live(int w, int h, const float *eye, const float *fwd, const f
                     float sa = fminf(radii[k] * il, 1.0f);
                     float hh = (n[0] * dd[0] + n[1] * dd[1] + n[2] * dd[2]) * il;
                     float sh = cap_share(hh, sa);
-                    for (int c = 0; c < 3; c++) E[c] += sh * (salb[3 * k + c] * sky[c] * occ_light - sky[c]);
+                    float uy = -dd[1] * il;                       /* blocker side facing this point */
+                    float up_share = 0.5f * (1.0f + uy), down_share = 0.5f * (1.0f - uy);
+                    for (int c = 0; c < 3; c++) {
+                        float lit = up_share + down_share * (has_ground ? galb[c] * occ_light : 0.0f);
+                        E[c] += sh * (salb[3 * k + c] * sky[c] * lit - sky[c]);
+                    }
                 }
                 for (int c = 0; c < 3; c++) L[c] = alb[c] * fmaxf(E[c], 0.0f);
             }

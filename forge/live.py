@@ -16,8 +16,9 @@ Lighting (live shading): uniform sky light of radiance L. At each visible point
 the sky is blocked by other spheres (the cosine-weighted share of each sphere's
 solid angle, exact when the sphere is above the horizon, horizon-clipped in
 closed form otherwise) and, for points above the ground, by the ground in the
-lower hemisphere. Blocked directions don't go dark: they see the blocker,
-lit by the sky (one bounce). It is an approximation of the path-traced film,
+lower hemisphere. Blocked directions don't go dark: they see the blocker's
+facing side, lit by the sky as much as that side faces up and by the ground
+for the rest (one bounce). It is an approximation of the path-traced film,
 measured against it in tests and in the PR.
 """
 
@@ -28,8 +29,8 @@ import numpy as np
 from .render.camera import primary_rays
 from .render.scene import Scene
 
-OCCLUDER_LIGHT = 0.7    # a blocking sphere's own share of sky light, seen from nearby (one bounce)
 GROUND_LIGHT = 0.9      # the ground's share of sky light as seen from above it
+OCCLUDER_LIGHT = GROUND_LIGHT   # kept for the native call: the ground-bounce share on a blocker's underside
 
 
 def _cap_share(h, sin_a):
@@ -58,8 +59,12 @@ def irradiance(scene: Scene, x: np.ndarray, n: np.ndarray, own: np.ndarray) -> n
         sin_a = np.clip(s.radius / np.maximum(l, 1e-12), 0, 1)
         h = np.sum(n * d, axis=1) / np.maximum(l, 1e-12)
         share = np.where(own == k, 0.0, _cap_share(h, sin_a))
-        occ = alb[s.material] * L * OCCLUDER_LIGHT
-        E += share[:, None] * (occ - L)
+        # the blocker's side that faces this point is lit by the sky in proportion to how
+        # much it faces up, and by the ground for the rest (one bounce)
+        uy = -d[:, 1] / np.maximum(l, 1e-12)
+        ga = alb[scene.planes[0].material] if scene.planes else np.zeros(3)
+        lit = (1 + uy)[:, None] / 2 + (1 - uy)[:, None] / 2 * ga * GROUND_LIGHT
+        E += share[:, None] * (alb[s.material] * L * lit - L)
     return np.maximum(E, 0.0)
 
 
