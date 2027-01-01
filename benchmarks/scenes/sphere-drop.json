@@ -1,0 +1,12 @@
+{
+  "id": "sphere-drop",
+  "kind": "trajectory",
+  "description": "10 cm sphere dropped from 1 m (centre height), restitution 0.7, sampled at 240 fps like high-speed video. Closed-form reference including the infinite bounce series to rest.",
+  "bodies": [{"position": [0.0, 1.0, 0.0], "radius": 0.1, "restitution": 0.7}],
+  "duration": 3.0,
+  "rate_hz": 240.0,
+  "g": 9.81,
+  "reference": {"type": "analytic-bounce"},
+  "score": {"length_scale": 0.1, "gates": {"penetration_max": 1e-6}},
+  "budget_seconds": 1.0
+}
