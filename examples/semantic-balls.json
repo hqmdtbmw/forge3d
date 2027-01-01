@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "nodes": [
+    {"id":"ball.shape","kind":"sphere","params":{"center":[0,0,0],"radius":0.3},"inputs":[]},
+    {"id":"ball.red","kind":"material","params":{"albedo":[0.75,0.12,0.1]},"inputs":[]},
+    {"id":"ball.left","kind":"instance","params":{"translation":[-0.5,0,0]},"inputs":["ball.shape","ball.red"]},
+    {"id":"ball.right","kind":"instance","params":{"translation":[0.5,0,0]},"inputs":["ball.shape","ball.red"]},
+    {"id":"assembly","kind":"group","params":{},"inputs":["ball.left","ball.right"]}
+  ],
+  "outputs":["assembly"]
+}
