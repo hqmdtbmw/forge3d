@@ -50,7 +50,13 @@ class GraphScene:
     """Adapter for the path tracer's camera/intersect/normal/material contract."""
     def __init__(self, graph: CompiledGraph, camera=None, environment=None, *, evaluate=True):
         self.evaluation = None
-        if graph.world_ids() and evaluate:
+        world=graph.world_ids()
+        if world and graph.nodes[world["stage"]].kind=="layer_set":
+            raise ValueError("content-addressed world layers require a compatible world backend")
+        if world and ("lens_mm" in graph.scene_settings()["camera"] or
+                      isinstance(graph.scene_settings()["environment"],dict)):
+            raise ValueError("physical Z-up camera/sky requires a compatible world backend")
+        if world and evaluate:
             from .world_runtime import evaluate_world
             self.evaluation = evaluate_world(graph)
             graph = self.evaluation.projection

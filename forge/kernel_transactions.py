@@ -83,8 +83,9 @@ def camera_cut(graph, camera, *, parent_receipt=None):
     ids=graph.world_ids()
     if not ids:
         raise ValueError("expected canonical world")
-    if not isinstance(camera,dict) or set(camera)!={"position","look_at","up","fov_deg","width","height"}:
-        raise ValueError("camera cut needs a complete camera")
+    current=graph.nodes[ids["camera"]].spec()["params"]
+    if not isinstance(camera,dict) or set(camera)!=set(current):
+        raise ValueError("camera cut needs a complete camera in the same projection")
     patches=[{"op":"set","node":ids["camera"],"path":["params",k],"value":v}
              for k,v in camera.items()]
     return commit(graph,patches,expected_source_hash=graph.source_hash,parent_receipt=parent_receipt)
@@ -97,5 +98,8 @@ def zoom(graph, factor, *, parent_receipt=None):
     if not ids or not number(factor) or factor <= 0:
         raise ValueError("expected canonical world and positive finite zoom factor")
     camera=graph.nodes[ids["camera"]].spec()["params"]
-    camera["fov_deg"]=math.degrees(2*math.atan(math.tan(math.radians(camera["fov_deg"])/2)/factor))
+    if "lens_mm" in camera:
+        camera["lens_mm"] = float(camera["lens_mm"])*float(factor)
+    else:
+        camera["fov_deg"]=math.degrees(2*math.atan(math.tan(math.radians(camera["fov_deg"])/2)/factor))
     return camera_cut(graph,camera,parent_receipt=parent_receipt)

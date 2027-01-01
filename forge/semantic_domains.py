@@ -8,9 +8,17 @@ import math
 import re
 
 KINDS = frozenset({"world", "camera", "environment", "rig", "motion", "body",
-                   "garment", "hair", "accessory", "character", "physics", "intelligence"})
+                   "garment", "hair", "accessory", "character", "physics", "intelligence", "layer", "layer_set"})
 PARTS = frozenset({"body", "garment", "hair", "accessory"})
 EXTRAS = frozenset({"character", "motion", "physics", "intelligence"})
+LAYER_PAYLOAD = {
+    "source-closure": (), "pbr-material-bindings": (), "heightfield": ("height","original_height"),
+    "indexed-water-surface": ("water","water_vertices","water_faces"), "land-cover": ("forest",),
+    "vegetation-instances": ("trees",), "rock-instances": ("rocks",),
+}
+SKY_FIELDS = {"model","altitude_m","sun_elevation_deg","sun_rotation_deg",
+              "sun_angular_diameter_deg","sun_strength","sky_strength",
+              "air_density","dust_density","ozone_density"}
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_.:/-]{0,127}\Z")
 
 
@@ -52,12 +60,26 @@ def quat(x, where):
 def validate_spec(n, validate_camera):
     kind, p, key = n["kind"], n["params"], n["id"]
     if kind == "camera":
-        validate_camera({"camera": p})
+        if "lens_mm" in p:
+            fields(p, {"position","look_at","lens_mm"}, key)
+            vec(p["position"],3,key); vec(p["look_at"],3,key)
+            if p["position"]==p["look_at"] or not number(p["lens_mm"]) or not 1<=p["lens_mm"]<=2000:
+                raise ValueError(f"{key}: invalid Z-up lens camera")
+        else:
+            validate_camera({"camera": p})
     elif kind == "environment":
-        fields(p, {"radiance"}, key)
-        vec(p["radiance"], 3, key)
-        if min(p["radiance"]) < 0:
-            raise ValueError(f"{key}: negative radiance")
+        if p.get("model")=="nishita":
+            fields(p,SKY_FIELDS,key)
+            if any(not number(p[k]) for k in SKY_FIELDS-{"model"}):
+                raise ValueError(f"{key}: invalid physical sky")
+            if not -90<=p["sun_elevation_deg"]<=90 or any(p[k]<0 for k in
+                ("sun_angular_diameter_deg","sun_strength","sky_strength","air_density","dust_density","ozone_density")):
+                raise ValueError(f"{key}: invalid physical sky parameters")
+        else:
+            fields(p, {"radiance"}, key)
+            vec(p["radiance"], 3, key)
+            if min(p["radiance"]) < 0:
+                raise ValueError(f"{key}: negative radiance")
     elif kind == "rig":
         fields(p, {"joints"}, key)
         if not isinstance(p["joints"], list) or not p["joints"]:
@@ -97,9 +119,41 @@ def validate_spec(n, validate_camera):
                 quat(frame["rotation"], key)
                 last = t
     elif kind == "world":
-        fields(p, {"time_seconds"}, key)
+        fields(p, {"time_seconds","legacy_attributes"} if "legacy_attributes" in p else {"time_seconds"}, key)
+        if "legacy_attributes" in p:
+            a=p["legacy_attributes"]
+            fields(a,{"name","seed","coordinate_system","instance_columns"},key)
+            if not isinstance(a["name"],str) or type(a["seed"]) is not int or not isinstance(a["coordinate_system"],str) or not isinstance(a["instance_columns"],list) or any(not isinstance(x,str) for x in a["instance_columns"]):
+                raise ValueError(f"{key}: invalid imported world metadata")
         if not number(p["time_seconds"]) or p["time_seconds"] < 0:
             raise ValueError(f"{key}: time_seconds must be nonnegative")
+    elif kind == "layer":
+        fields(p,{"type","payload","attributes"},key)
+        if p["type"] not in LAYER_PAYLOAD or not isinstance(p["payload"],dict):
+            raise ValueError(f"{key}: invalid typed layer payload")
+        expected=set(LAYER_PAYLOAD[p["type"]])
+        if p["type"]=="vegetation-instances":
+            choices={"trees","grass","ferns","young","broadleaf"}
+            if len(p["payload"])!=1 or not set(p["payload"])<=choices:
+                raise ValueError(f"{key}: invalid vegetation payload")
+        elif set(p["payload"])!=expected:
+            raise ValueError(f"{key}: invalid typed layer payload")
+        if not isinstance(p["attributes"],dict):
+            raise ValueError(f"{key}: invalid layer attributes")
+        import json
+        json.dumps(p["attributes"],allow_nan=False)
+        for desc in p["payload"].values():
+            fields(desc,{"object","bytes","dtype","shape"},key)
+            if (not isinstance(desc["object"],str) or not re.fullmatch(r"[0-9a-f]{64}",desc["object"])
+                or type(desc["bytes"]) is not int or desc["bytes"]<=0
+                or not isinstance(desc["dtype"],str) or not re.fullmatch(r"[<|>][fiu b][0-9]+".replace(" ",""),desc["dtype"])
+                or not isinstance(desc["shape"],list) or not desc["shape"]
+                or any(type(x) is not int or x<0 for x in desc["shape"])):
+                raise ValueError(f"{key}: invalid content-addressed array descriptor")
+    elif kind == "layer_set":
+        fields(p,{"format"},key)
+        if p["format"]!="forge.world-graph/1":
+            raise ValueError(f"{key}: unsupported layer format")
     elif kind == "physics":
         fields(p, {"solver", "gravity", "step_seconds", "bodies"}, key)
         name(p["solver"], key)
@@ -129,8 +183,16 @@ def validate_edges(n, specs):
     kinds = [specs[r]["kind"] for r in refs]
     if len(refs) != len(set(refs)):
         raise ValueError(f"{key}: duplicate domain input")
-    if kind in {"camera", "environment", "rig"}:
+    if kind == "camera":
+        ok = kinds == ["layer"] if "lens_mm" in n["params"] else not refs
+    elif kind == "environment":
+        ok = kinds == ["layer"] if n["params"].get("model")=="nishita" else not refs
+    elif kind == "rig":
         ok = not refs
+    elif kind == "layer":
+        ok = all(k=="layer" for k in kinds)
+    elif kind == "layer_set":
+        ok = bool(kinds) and all(k=="layer" for k in kinds)
     elif kind == "motion":
         ok = kinds == ["rig"]
         if ok:
@@ -165,7 +227,7 @@ def validate_edges(n, specs):
     elif kind == "intelligence":
         ok = all(k != "world" for k in kinds)
     elif kind == "world":
-        ok = (len(kinds) >= 3 and kinds[0] in {"group", "instance"} and
+        ok = (len(kinds) >= 3 and kinds[0] in {"group", "instance", "layer_set"} and
               kinds[1:3] == ["camera", "environment"] and all(k in EXTRAS for k in kinds[3:]))
     else:
         ok = False

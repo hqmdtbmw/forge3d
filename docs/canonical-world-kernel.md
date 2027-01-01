@@ -68,8 +68,8 @@ physical presentation evidence. The candidate must never hold the collector's
 private key. Paired frontier-model, smallest-model cost, full-quality realism,
 energy and export comparisons remain unverified.
 
-The #25 real-world package and #26 capture are separate draft interfaces until
-a verified import/export adapter maps their content-addressed layers into this
-kernel. Do not treat the synthetic example as that integration. The next work is
-that adapter and a physical capture bridge. Existing renderer/physics ownership
-stays with Duet; this change consumes the existing solver.
+The #25 real-world package can now be imported/exported through
+`forge.world_kernel_bridge` when #25 is integrated; see
+[the bridge contract](world-kernel-bridge.md). #26 signed capture integration,
+scale-aware LOD and physical proof remain outstanding. Existing renderer and
+physics ownership stays with Duet; this kernel consumes the existing solver.

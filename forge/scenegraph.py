@@ -271,8 +271,9 @@ class CompiledGraph:
         """Effective settings: world nodes are authoritative, legacy v1 otherwise."""
         world = self.world_ids()
         if world:
+            env=self.nodes[world["environment"]].spec()["params"]
             return {"camera": self.nodes[world["camera"]].spec()["params"],
-                    "environment": self.nodes[world["environment"]].spec()["params"]["radiance"]}
+                    "environment": env["radiance"] if "radiance" in env else env}
         return self.settings()
 
     def reachable(self) -> frozenset[str]:
