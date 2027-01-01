@@ -62,3 +62,36 @@ review in the signed #21/#26 bundle. The analyzer's
 cohort. If any quality or timing gate fails, retain the failed evidence,
 repair the actual cause and capture fresh runs. Do not sign a self-generated
 claim or reuse a recording as a new run.
+
+## Linux acquisition candidate (unverified hardware path)
+
+The recorder can acquire original MJPEG frames from an explicitly selected
+single-plane V4L2 camera. It requires exact negotiated dimensions and frame
+rate, monotonic driver timestamps, continuous sequence numbers and no corrupt
+buffers. It retains raw bytes, per-frame flags/timestamps/offsets and capture
+metadata. It refuses to overwrite an existing output directory. Failed or
+interrupted captures may leave partial files; absence of valid `capture.json`
+means they cannot be packaged.
+
+```sh
+make -C tools/capture
+# Select the actual camera and a NEW private directory; values are examples,
+# not a hardware capability claim.
+tools/capture/v4l2_record /dev/video2 /capture/run-001 3840 2160 120 240
+python -m forge.capture_ingest --capture /capture/run-001 --out /capture/pack-001
+```
+
+The package retains the original MJPEG and driver CSV, checks frame boundaries
+and sequence continuity, and stream-copies into Matroska. The remux timestamps
+are for playback only. Neither the V4L2 monotonic clock nor its EOF/SOE flags
+prove the camera's physical exposure end. Do not substitute driver or container
+timestamps for `exposure_end_ns`. Independently measure camera exposure and
+clock offset/drift against the external trigger clock; preserve raw calibration,
+trigger trace, device identity, exact build and original files. An independent
+reviewer must establish that mapping and uncertainty before preparing the CSV
+for `forge.optical_analysis`. If the device cannot provide adequate timing,
+resolution or an unobscured complete display, reject the run, not the gate.
+
+This recorder is **not** a physical proof. It has not been exercised with a
+camera in CI. It does not generate a trigger, calibrate a lens, display the
+scene, score realism or sign an attestation. Those remain independent steps.
