@@ -19,7 +19,7 @@ import time
 
 import numpy as np
 
-from .perfect.repair import rebuild, settle
+from .perfect.repair import rebuild, settle as _settle
 from .render.scene import Material, Scene, Sphere
 
 COLOURS = {"red": (0.75, 0.12, 0.10), "green": (0.15, 0.55, 0.20), "blue": (0.10, 0.25, 0.70),
@@ -60,8 +60,11 @@ def _target(scene: Scene, words: str) -> list[int]:
     raise ActionError("which object? say 'ball 2', 'the big ball', 'the red ball' or 'all'")
 
 
-def apply(scene: Scene, text: str) -> tuple[Scene, str]:
-    """Apply one typed adjustment. Returns (new scene, what was done)."""
+def apply(scene: Scene, text: str, settle_edits: bool = True) -> tuple[Scene, str]:
+    """Apply one typed adjustment. Returns (new scene, what was done).
+    settle_edits=False leaves positions as edited (a live world simulates the rest)."""
+    def settle(sc):
+        return _settle(sc) if settle_edits else (sc, [])
     words = " " + text.lower().strip() + " "
     spheres = list(scene.spheres)
     mats = list(scene.materials)

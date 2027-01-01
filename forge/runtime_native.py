@@ -51,9 +51,10 @@ def load():
             out = Path(tempfile.mkdtemp(prefix="forge_native_")) / out.name
         with tempfile.TemporaryDirectory() as d:
             tmp = Path(d) / out.name
-            for flags in (["-fopenmp"], []):   # OpenMP if the compiler has it, else single thread
+            # tuned for this machine with OpenMP if possible, then plain OpenMP, then single thread
+            for flags in (["-fopenmp", "-march=native"], ["-fopenmp"], []):
                 try:
-                    r = subprocess.run([cc, "-O3", "-fPIC", "-shared", *flags, str(_SRC), "-o", str(tmp), "-lm"],
+                    r = subprocess.run([cc, "-O3", "-fPIC", "-shared", "-ffp-contract=fast", "-fno-math-errno", *flags, str(_SRC), "-o", str(tmp), "-lm"],
                                        capture_output=True, timeout=120)
                 except (OSError, subprocess.TimeoutExpired):
                     return None
@@ -76,6 +77,11 @@ def load():
                   ctypes.c_int, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int,
                   P, P, P, P, P, ctypes.c_int]
     f.restype = None
+    g = lib.forge_render_live
+    g.argtypes = [ctypes.c_int, ctypes.c_int, P, P, P, P, ctypes.c_float, ctypes.c_float,
+                  ctypes.c_int, P, P, P, ctypes.c_int, ctypes.c_float, P, P, ctypes.c_float, ctypes.c_float,
+                  P, P, ctypes.c_int]
+    g.restype = None
     _LIB = lib
     return lib
 
