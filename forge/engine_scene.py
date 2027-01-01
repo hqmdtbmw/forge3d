@@ -64,7 +64,7 @@ class AnalyticEngineScene(GraphScene, engine.Scene):
 
 
 def to_engine_scene(graph, root=None, *, camera=None, environment=None,
-                    native_only=False):
+                    native_only=False, authoring=False):
     """Return (Scene, hit-index -> stable instance ID).
 
     Root selects one output subtree. Native Scene order is spheres, planes,
@@ -73,10 +73,12 @@ def to_engine_scene(graph, root=None, *, camera=None, environment=None,
     native_only requires a hard rejection.
     """
     if root is not None:
+        if graph.world_ids() and root != graph.outputs[0]:
+            raise UnsupportedScene("select the canonical world root, not an unevaluated subtree")
         if root not in graph.nodes:
             raise ValueError(f"unknown scene root {root!r}")
         graph = replace(graph, outputs=(root,))
-    view = GraphScene(graph, camera, environment)
+    view = GraphScene(graph, camera, environment, evaluate=not authoring)
     spheres, planes, boxes, unsupported = [], [], [], []
     for i, inst in enumerate(view.instances):
         spec = graph.nodes[inst.geometry_id].spec()

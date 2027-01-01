@@ -53,7 +53,7 @@ def _check_binding(binding):
 
 
 def bind_scene(graph, root=None, *, native_only=False):
-    scene, ids=to_engine_scene(graph,root,native_only=native_only)
+    scene, ids=to_engine_scene(graph,root,native_only=native_only,authoring=True)
     if len(scene.object_material)!=len(ids):
         raise UnsupportedScene("scene hit indices do not match semantic instances")
     mats=[None]*len(scene.materials)
@@ -179,7 +179,7 @@ def reconcile_engine_repair(graph, binding, repaired, *, expected_source_hash):
     sphere_result.boxes=[]
     sphere_result.planes=list(before.planes)
     sphere_result.camera,sphere_result.environment=before.camera,before.environment
-    patches=settings_patches(before,repaired)
+    patches=settings_patches(before,repaired,graph)
     patches+=scene_delta(graph,sphere_before,sphere_result,binding.object_ids[:len(before.spheres)])
     reserved={k:n.spec() for k,n in graph.nodes.items()}
     reserved.update({p["node"]:p["value"] for p in patches if p["op"]=="add" and not p["path"]})
@@ -227,7 +227,7 @@ def reconcile_engine_repair(graph, binding, repaired, *, expected_source_hash):
             raise UnsupportedScene("adding a plane requires a single output group")
         root=graph.outputs[0]
         # A subtree binding must not add ground to a different graph root.
-        _,full_ids=to_engine_scene(graph,native_only=True)
+        _,full_ids=to_engine_scene(graph,native_only=True,authoring=True)
         if tuple(full_ids)!=binding.object_ids:
             raise UnsupportedScene("cannot add ground through a subtree binding")
         inputs=graph.nodes[root].spec()["inputs"]
@@ -251,6 +251,8 @@ def reconcile_engine_repair(graph, binding, repaired, *, expected_source_hash):
     # An implicit fitted camera can change when geometry moves. Pin the actual
     # engine camera rather than silently accepting a different shot.
     if rebound.scene.camera != repaired.camera:
+        if graph.world_ids():
+            raise ValueError("canonical world camera differs from engine result")
         import json
         camera=json.loads(json.dumps(asdict(repaired.camera),allow_nan=False))
         patches=[p for p in patches if not (p["node"]=="$scene" and p["path"]==["camera"])]

@@ -1,0 +1,277 @@
+"""Typed world domains for the *same* executable scene DAG.
+
+These are declarative semantic bindings, not alternate simulation/render stores.
+A runtime must explicitly advertise which bindings it can execute.
+"""
+from dataclasses import dataclass
+import math
+import re
+
+KINDS = frozenset({"world", "camera", "environment", "rig", "motion", "body",
+                   "garment", "hair", "accessory", "character", "physics", "intelligence"})
+PARTS = frozenset({"body", "garment", "hair", "accessory"})
+EXTRAS = frozenset({"character", "motion", "physics", "intelligence"})
+_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_.:/-]{0,127}\Z")
+
+
+@dataclass(frozen=True)
+class DomainArtifact:
+    id: str
+    kind: str
+    inputs: tuple[str, ...]
+
+
+def fields(x, keys, where):
+    if not isinstance(x, dict) or set(x) != set(keys):
+        raise ValueError(f"{where}: expected fields {sorted(keys)}")
+
+
+def number(x):
+    try:
+        return type(x) in (int, float) and math.isfinite(x)
+    except OverflowError:
+        return False
+
+
+def name(x, where):
+    if not isinstance(x, str) or not _NAME.fullmatch(x):
+        raise ValueError(f"{where}: invalid identifier")
+
+
+def vec(x, n, where):
+    if not isinstance(x, list) or len(x) != n or not all(number(v) for v in x):
+        raise ValueError(f"{where}: expected {n} finite numbers")
+
+
+def quat(x, where):
+    vec(x, 4, where)
+    if abs(sum(v*v for v in x) - 1.) > 1e-6:
+        raise ValueError(f"{where}: rotation must be a unit quaternion [x,y,z,w]")
+
+
+def validate_spec(n, validate_camera):
+    kind, p, key = n["kind"], n["params"], n["id"]
+    if kind == "camera":
+        validate_camera({"camera": p})
+    elif kind == "environment":
+        fields(p, {"radiance"}, key)
+        vec(p["radiance"], 3, key)
+        if min(p["radiance"]) < 0:
+            raise ValueError(f"{key}: negative radiance")
+    elif kind == "rig":
+        fields(p, {"joints"}, key)
+        if not isinstance(p["joints"], list) or not p["joints"]:
+            raise ValueError(f"{key}: rig needs joints")
+        seen = set()
+        for joint in p["joints"]:
+            fields(joint, {"id", "parent", "translation", "rotation"}, key)
+            name(joint["id"], key)
+            if joint["id"] in seen or (joint["parent"] is not None and
+                    (not isinstance(joint["parent"],str) or joint["parent"] not in seen)):
+                raise ValueError(f"{key}: joints must be unique and parent-first")
+            vec(joint["translation"], 3, key)
+            quat(joint["rotation"], key)
+            seen.add(joint["id"])
+    elif kind == "motion":
+        fields(p, {"duration", "tracks"}, key)
+        if not number(p["duration"]) or p["duration"] <= 0:
+            raise ValueError(f"{key}: duration must be positive")
+        if not isinstance(p["tracks"], list) or not p["tracks"]:
+            raise ValueError(f"{key}: motion needs tracks")
+        seen = set()
+        for track in p["tracks"]:
+            fields(track, {"joint", "keys"}, key)
+            name(track["joint"], key)
+            if track["joint"] in seen:
+                raise ValueError(f"{key}: duplicate joint track")
+            seen.add(track["joint"])
+            if not isinstance(track["keys"], list) or not track["keys"]:
+                raise ValueError(f"{key}: track needs keys")
+            last = -1.
+            for frame in track["keys"]:
+                fields(frame, {"time", "translation", "rotation"}, key)
+                t = frame["time"]
+                if not number(t) or not 0 <= t <= p["duration"] or t <= last:
+                    raise ValueError(f"{key}: keys must be strictly ordered within duration")
+                vec(frame["translation"], 3, key)
+                quat(frame["rotation"], key)
+                last = t
+    elif kind == "world":
+        fields(p, {"time_seconds"}, key)
+        if not number(p["time_seconds"]) or p["time_seconds"] < 0:
+            raise ValueError(f"{key}: time_seconds must be nonnegative")
+    elif kind == "physics":
+        fields(p, {"solver", "gravity", "step_seconds", "bodies"}, key)
+        name(p["solver"], key)
+        vec(p["gravity"], 3, key)
+        if not number(p["step_seconds"]) or p["step_seconds"] <= 0:
+            raise ValueError(f"{key}: step_seconds must be positive")
+        if not isinstance(p["bodies"],dict) or not p["bodies"]:
+            raise ValueError(f"{key}: bodies must map instance IDs to initial conditions")
+        for ident,body in p["bodies"].items():
+            name(ident,key)
+            fields(body,{"velocity","restitution"},key)
+            vec(body["velocity"],3,key)
+            if not number(body["restitution"]) or not 0 <= body["restitution"] < 1:
+                raise ValueError(f"{key}: restitution must be in [0,1)")
+    elif kind == "intelligence":
+        fields(p, {"role", "objectives"}, key)
+        name(p["role"], key)
+        if (not isinstance(p["objectives"], list) or not p["objectives"] or
+            any(not isinstance(x, str) or not x.strip() for x in p["objectives"])):
+            raise ValueError(f"{key}: expected nonempty objective strings")
+    else:
+        fields(p, set(), key)
+
+
+def validate_edges(n, specs):
+    kind, refs, key = n["kind"], n["inputs"], n["id"]
+    kinds = [specs[r]["kind"] for r in refs]
+    if len(refs) != len(set(refs)):
+        raise ValueError(f"{key}: duplicate domain input")
+    if kind in {"camera", "environment", "rig"}:
+        ok = not refs
+    elif kind == "motion":
+        ok = kinds == ["rig"]
+        if ok:
+            joints = {j["id"] for j in specs[refs[0]]["params"]["joints"]}
+            if any(t["joint"] not in joints for t in n["params"]["tracks"]):
+                raise ValueError(f"{key}: motion references an unknown rig joint")
+    elif kind in PARTS:
+        ok = kinds == ["instance", "rig"]
+    elif kind == "character":
+        ok = bool(kinds) and kinds[0] == "body" and all(
+            k in (PARTS - {"body"}) | {"motion"} for k in kinds[1:])
+        if ok:
+            if any(len(specs[r]["inputs"]) != (2 if k in PARTS else 1)
+                   for r,k in zip(refs,kinds)):
+                raise ValueError(f"{key}: invalid part or motion binding")
+            rig = specs[refs[0]]["inputs"][1]
+            pieces = []
+            for ref, k in zip(refs, kinds):
+                child = specs[ref]
+                if k in PARTS:
+                    pieces.append(child["inputs"][0])
+                    if child["inputs"][1] != rig:
+                        raise ValueError(f"{key}: part uses a different rig")
+                elif child["inputs"] != [rig]:
+                    raise ValueError(f"{key}: motion uses a different rig")
+            if len(set(pieces)) != len(pieces):
+                raise ValueError(f"{key}: body and garments must be separate instances")
+    elif kind == "physics":
+        ok = bool(kinds) and all(k == "instance" for k in kinds)
+        if ok and not set(n["params"]["bodies"]) <= set(refs):
+            raise ValueError(f"{key}: body conditions must refer to physics inputs")
+    elif kind == "intelligence":
+        ok = all(k != "world" for k in kinds)
+    elif kind == "world":
+        ok = (len(kinds) >= 3 and kinds[0] in {"group", "instance"} and
+              kinds[1:3] == ["camera", "environment"] and all(k in EXTRAS for k in kinds[3:]))
+    else:
+        ok = False
+    if not ok:
+        raise ValueError(f"{key}: invalid {kind} inputs {kinds}")
+
+
+def validate_worlds(specs, outputs, settings):
+    worlds = [key for key, n in specs.items() if n["kind"] == "world"]
+    if not worlds:
+        if any(n["kind"] in KINDS for n in specs.values()):
+            raise ValueError("domain nodes require a canonical world output")
+        return
+    if len(worlds) != 1 or outputs != worlds or settings:
+        raise ValueError("a world must be the sole output and cannot duplicate legacy settings")
+    world = specs[worlds[0]]
+    reachable, todo = set(), list(worlds)
+    while todo:
+        key = todo.pop()
+        if key not in reachable:
+            reachable.add(key)
+            todo.extend(specs[key]["inputs"])
+    orphan_domains = [k for k,n in specs.items() if n["kind"] in KINDS and k not in reachable]
+    if orphan_domains:
+        raise ValueError(f"unbound domain nodes: {sorted(orphan_domains)[:8]}")
+    pending = [world["inputs"][0]]
+    seen, instances = set(), set()
+    while pending:
+        key = pending.pop()
+        if key in seen:
+            continue
+        seen.add(key)
+        n = specs[key]
+        if n["kind"] == "instance":
+            instances.add(key)
+        elif n["kind"] == "group":
+            pending.extend(n["inputs"])
+    owned, rigs, simulated = set(), set(), set()
+    extras = world["inputs"][3:]
+    for key in reachable:
+        if specs[key]["kind"] in {"character","physics"} and key not in extras:
+            raise ValueError(f"{key}: character and physics must be direct world bindings")
+    for key in extras:
+        n = specs[key]
+        if n["kind"] == "character":
+            for part_id in n["inputs"]:
+                part = specs[part_id]
+                if part["kind"] in PARTS:
+                    instance, rig = part["inputs"]
+                    if instance not in instances or instance in owned:
+                        raise ValueError(f"{key}: missing or multiply owned stage instance {instance}")
+                    owned.add(instance)
+                    rigs.add(rig)
+        elif n["kind"] == "physics":
+            if not set(n["inputs"]) <= instances:
+                raise ValueError(f"{key}: physics references an instance outside the stage")
+            bodies = set(n["params"]["bodies"])
+            if bodies & simulated:
+                raise ValueError(f"{key}: multiple physics owners for an instance")
+            simulated.update(bodies)
+    for key in extras:
+        n = specs[key]
+        if n["kind"] == "character":
+            parts=[specs[p]["inputs"][0] for p in n["inputs"] if specs[p]["kind"] in PARTS]
+            if parts and parts[0] in simulated and any(p in simulated for p in parts[1:]):
+                raise ValueError(f"{key}: attached parts cannot have independent physics owners")
+        if n["kind"] == "motion" and n["inputs"][0] not in rigs:
+            raise ValueError(f"{key}: world motion has no character rig")
+
+
+def sample_motion(graph, motion_id, time):
+    """Sample local joint poses; does not claim skin deformation or simulation."""
+    node = graph.nodes[motion_id]
+    if node.kind != "motion" or not number(time):
+        raise ValueError("expected a motion node and finite time")
+    spec = node.spec()
+    p = spec["params"]
+    rig = graph.nodes[node.inputs[0]].spec()["params"]["joints"]
+    t = min(max(time, 0.), p["duration"])
+    pose = {j["id"]: {"translation": list(j["translation"]), "rotation": list(j["rotation"])}
+            for j in rig}
+    def slerp(a, b, u):
+        dot = sum(x*y for x,y in zip(a,b))
+        if dot < 0:
+            b, dot = [-v for v in b], -dot
+        dot = min(1., max(-1., dot))
+        if dot > .9995:
+            q = [x+u*(y-x) for x,y in zip(a,b)]
+        else:
+            theta = math.acos(dot)
+            q = [(math.sin((1-u)*theta)*x + math.sin(u*theta)*y)/math.sin(theta)
+                 for x,y in zip(a,b)]
+        norm = math.sqrt(sum(v*v for v in q))
+        return [v/norm for v in q]
+    for track in p["tracks"]:
+        keys = track["keys"]
+        if t <= keys[0]["time"]:
+            a = b = keys[0]; u = 0.
+        elif t >= keys[-1]["time"]:
+            a = b = keys[-1]; u = 0.
+        else:
+            for a,b in zip(keys,keys[1:]):
+                if a["time"] <= t <= b["time"]:
+                    break
+            u = (t-a["time"])/(b["time"]-a["time"])
+        pose[track["joint"]] = {
+            "translation": [x+u*(y-x) for x,y in zip(a["translation"],b["translation"])],
+            "rotation": slerp(a["rotation"],b["rotation"],u)}
+    return pose
