@@ -3,7 +3,8 @@
   "run_id": "synthetic-example-001",
   "execution": {
     "mode": "cold",
-    "seed": 0
+    "seed": 0,
+    "evaluator_revision": "synthetic-byte-counter/1"
   },
   "candidate": {
     "source_sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
@@ -17,7 +18,7 @@
   },
   "suite": {
     "id": "fixture-size-v0",
-    "sha256": "e241f079d815b708002a47abadb52d5c333f938c6e2d4ceff35badeed4c65338"
+    "sha256": "44652855084ff2baab22b65e64ebbdc8f4df6d13221b0ee7efa7040b7cd6e92a"
   },
   "results": [
     {

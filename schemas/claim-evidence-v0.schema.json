@@ -26,11 +26,16 @@
         "seed": {
           "type": "integer",
           "minimum": 0
+        },
+        "evaluator_revision": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
         "mode",
-        "seed"
+        "seed",
+        "evaluator_revision"
       ]
     },
     "candidate": {

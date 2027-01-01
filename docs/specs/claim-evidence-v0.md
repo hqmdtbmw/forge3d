@@ -31,12 +31,12 @@ A `pass` string in a candidate-authored JSON document is not proof. The verifier
 
 See [the JSON Schema](../../schemas/claim-evidence-v0.schema.json). Each envelope names:
 
-1. Protocol, unique run ID and execution mode (cold, warm or replay), including seed.
+1. Protocol, unique run ID and execution mode (cold, warm or replay), including seed and evaluator revision.
 2. Candidate source digest, engine revision, delivered artifact digest and total artifact bytes. The suite specifies exactly what is included.
 3. Profile ID and descriptor digest; suite ID and suite digest.
 4. Results keyed by unique claim ID, with typed measurements and evidence files addressed by relative path plus SHA-256. Evidence origins distinguish candidate-produced, evaluator-produced and independently collected data.
 
-The runner MUST validate JSON shape, reject unknown protocol versions, duplicate claim IDs, unsafe paths, missing files or digest mismatches, and check the candidate/profile/suite identities against the invocation. It MUST evaluate required claims from the pinned suite rather than trusting the candidate's list. Reject non-finite or out-of-domain measurements. Unit conversion must be explicit. A missing hard-gate result becomes blocked; a failed hard gate makes the suite fail. For optional claims, report coverage without promoting them to passes.
+The runner MUST validate JSON shape, reject unknown protocol versions, duplicate claim IDs, unsafe paths, missing files or digest mismatches, and check the candidate/profile/suite identities against the invocation and the evaluator revision against the pinned suite. It MUST evaluate required claims from the pinned suite rather than trusting the candidate's list. Reject non-finite or out-of-domain measurements. Unit conversion must be explicit. A missing hard-gate result becomes blocked; a failed hard gate makes the suite fail. For optional claims, report coverage without promoting them to passes.
 
 Suggested evaluator algorithm (proposed, not yet implemented):
 
