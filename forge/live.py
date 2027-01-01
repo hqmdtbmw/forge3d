@@ -177,6 +177,19 @@ class World:
     def _ground(self):
         return float(self.scene.planes[0].point[1]) if self.scene.planes else -np.inf
 
+    def _resolve_ground(self, pos, vel, rad, gy):
+        """Bounce or settle every ball touching the ground and not moving away
+        (including balls that start on it, or that an edit put on or into it)."""
+        if not np.isfinite(gy):
+            return
+        below = pos[:, 1] < gy + rad
+        pos[below, 1] = gy + rad[below]          # an edit can push a ball into the floor: lift it out
+        touch = (~self.resting) & (pos[:, 1] - (gy + rad) <= 1e-9) & (vel[:, 1] <= 0)
+        vel[touch, 1] *= -self.e
+        settle = touch & (vel[:, 1] < self.rest_speed)
+        vel[settle, 1] = 0.0
+        self.resting |= settle
+
     def step(self, dt: float):
         """Advance the simulation by dt, exactly (impacts at their true times)."""
         from .physics.contact import _time_of_impact
@@ -184,6 +197,7 @@ class World:
         rad = np.array([s.radius for s in self.scene.spheres])
         gy = self._ground()
         left = dt
+        self._resolve_ground(pos, vel, rad, gy)
         for _ in range(10_000):
             if left <= 0:
                 break
@@ -196,24 +210,28 @@ class World:
             vel[moving, 1] -= self.g * s
             left -= s
             if len(toi) and toi.min() <= s + 1e-15:
-                hit = moving & (pos[:, 1] - (gy + rad) <= 1e-9) & (vel[:, 1] <= 0)
-                pos[hit, 1] = gy + rad[hit]
-                vel[hit, 1] *= -self.e
-                settle = hit & (vel[:, 1] < self.rest_speed)
-                vel[settle, 1] = 0.0
-                self.resting |= settle
+                self._resolve_ground(pos, vel, rad, gy)
         self.t += dt
         self._set_pos(pos)
 
     def edit(self, text: str) -> str:
-        """A typed edit on the one state (forge.act); bodies keep their motion."""
+        """A typed edit on the one state (forge.act). Positions stay as edited (no
+        still-scene settling: the simulation carries on from them), and every surviving
+        ball keeps its own motion, matched by identity, not by list position."""
         from .act import apply
-        n0 = len(self.scene.spheres)
-        new, msg = apply(self.scene, text)
+        old = list(self.scene.spheres)
+        new, msg = apply(self.scene, text, settle_edits=False)
         n1 = len(new.spheres)
         vel = np.zeros((n1, 3)); rest = np.zeros(n1, dtype=bool)
-        k = min(n0, n1)
-        vel[:k], rest[:k] = self.vel[:k], self.resting[:k]
+        same_count = len(old) == n1
+        for k, s in enumerate(new.spheres):
+            i = next((i for i, o in enumerate(old) if o is s), None)
+            if i is None and same_count:
+                i = k                      # edited in place (moved, resized, recoloured)
+            if i is not None:
+                vel[k], rest[k] = self.vel[i], self.resting[i]
+                if rest[k] and abs(s.center[1] - old[i].center[1]) > 1e-12:
+                    rest[k] = False        # moved off its resting height: let it fall or be lifted
         self.scene, self.vel, self.resting = new, vel, rest
         self.edits.append((self.t, text))
         return msg

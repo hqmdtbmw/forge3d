@@ -64,3 +64,33 @@ def test_an_edit_shows_on_the_next_frame():
 def test_live_shading_is_invisible_against_the_film():
     g = L.gate_quality_vs_film(spp=256)
     assert g["delta_e2000"] < 1.0 and g["ssim"] > 0.98, g
+
+
+def test_a_ball_starting_on_the_ground_stays_on_it():
+    sc = Scene(materials=[Material((0.5, 0.5, 0.5))], spheres=[Sphere((0, 0.2, 0), 0.2, 0)], planes=[Plane(material=0)])
+    w = L.World(sc)
+    for _ in range(120):
+        w.step(1 / 60)
+    assert w.scene.spheres[0].center[1] == pytest.approx(0.2, abs=1e-12)
+
+
+def test_removing_a_ball_keeps_each_survivor_its_own_motion():
+    sc = Scene(materials=[Material((0.5, 0.5, 0.5)), Material((0.6, 0.2, 0.2))],
+               spheres=[Sphere((-1, 0.3, 0), 0.3, 1), Sphere((1, 2.0, 0), 0.2, 0), Sphere((0, 0.25, 1), 0.25, 0)],
+               planes=[Plane(material=0)])
+    w = L.World(sc)
+    w.step(0.2)                              # ball 2 is falling, balls 1 and 3 rest
+    v2 = w.vel[1].copy()
+    w.edit("remove ball 1")
+    assert np.allclose(w.vel[0], v2) and not w.resting[0]      # the falling ball is still falling
+    assert w.resting[1]
+
+
+def test_a_geometry_edit_does_not_teleport_other_falling_balls():
+    sc = Scene(materials=[Material((0.5, 0.5, 0.5))],
+               spheres=[Sphere((0, 0.3, 0), 0.3, 0), Sphere((1.5, 3.0, 0), 0.2, 0)], planes=[Plane(material=0)])
+    w = L.World(sc)
+    w.step(0.1)
+    y = w.scene.spheres[1].center[1]
+    w.edit("move ball 1 right 0.3")
+    assert w.scene.spheres[1].center[1] == pytest.approx(y)      # still in the air, where it was
