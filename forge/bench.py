@@ -27,6 +27,7 @@ import numpy as np
 
 from .physics import Body, simulate_event_driven, simulate_naive_euler
 from .reference import furnace_reference
+from .reference.collide import cradle_reference, midair_collision_reference
 from .reference.drop import bouncing_sphere_reference
 from .render import Scene, render
 from .score import combine, score_cost, score_image, score_trajectory
@@ -62,6 +63,10 @@ def reference_for(m: dict) -> np.ndarray:
             cols[0] = tr[:, :1]
             cols.append(tr[:, 1:])
         return np.hstack(cols)
+    if ref["type"] == "analytic-midair-collision":
+        return midair_collision_reference(m["bodies"][0], m["bodies"][1], m["g"], m["duration"], m["rate_hz"])
+    if ref["type"] == "analytic-cradle":
+        return cradle_reference(m["bodies"], m["duration"], m["rate_hz"])
     if ref["type"] == "file":
         return load_candidate(Path(ref["path"]))
     raise ValueError(f"unknown reference type {ref['type']!r}")
