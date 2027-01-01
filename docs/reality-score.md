@@ -45,6 +45,12 @@ right before we trust it on captures.
   energy loss or gain in light transport (e.g. truncated paths score < 0.9 mean).
 - `furnace-grey-sphere`: one albedo-0.5 sphere; exact 0.5 on the sphere. Checks
   BRDF normalisation and the sampling pdf.
+- `furnace-white-pbr`: a mirror, a rough metal and a glossy dielectric sphere on
+  a fully rough metal ground, all base colour 1 (metallic-roughness materials).
+  Energy-conserving PBR reflects everything at every angle, so the answer is
+  still 1.0 everywhere. Single-scattering GGX alone loses up to ~40% on rough
+  metal and fails this scene; `forge.render.pbr` adds the multiple-scattering
+  lobe that restores it (`docs/pbr.md`).
 - `sphere-drop`: 10 cm sphere from 1 m, restitution 0.7, 240 fps. Closed-form
   parabolas plus the summed infinite bounce series to rest.
 - `sphere-drop-trio`: three spheres with different size, height and restitution.
@@ -55,6 +61,7 @@ right before we trust it on captures.
 |---|---|---|---|
 | furnace-grey-sphere | path tracer, 8 spp | 100.0 | pass, exact |
 | furnace-white-interreflect | path tracer, 64 spp | ~95 | pass, PSNR ≈ 41.6 dB, mean radiance 1.000 |
+| furnace-white-pbr | path tracer, 256 spp | ~88 | pass, PSNR ≈ 32–33 dB (36 dB at 512 spp), mean radiance 0.997–1.001 per object |
 | sphere-drop | event-driven contact | 100.0 | pass, RMSE ≈ 1e-15 m, zero penetration |
 | sphere-drop | naive Euler (typical game loop) | 0.0 | **fails** no_interpenetration: sinks 12.7 cm and falls through |
 
@@ -67,8 +74,9 @@ must reject it. FORGE's "no sinking" promise is a gate, not a hope.
    video of drops, stacks and slides, registered to scene manifests.
 2. Guaranteed-contact rigid kernel: sphere-sphere, boxes, stacks, friction,
    continuous collision for general SDF shapes; scenes for stacking and sliding.
-3. PBR: GGX microfacet with multiple-scattering energy compensation, area lights,
-   measured-material references; furnace gates extend to rough metals.
+3. PBR: ~~GGX microfacet with multiple-scattering energy compensation; furnace
+   gates extend to rough metals~~ (done, `docs/pbr.md`). Next: area lights,
+   measured-material references, view-dependent reflections in the runtime.
 4. Small-model action compiler: intent → validated CRR edit ops, scored by the
    same harness, so a 7B and a 1T model are compared on identical numbers.
 5. Blender parity matrix: one row per Blender feature, each with a scored scene.

@@ -25,6 +25,26 @@ from .render.scene import Camera, Material, Mesh, Scene
 GLB_MAGIC, JSON_CHUNK, BIN_CHUNK = 0x46546C67, 0x4E4F534A, 0x004E4942
 
 
+
+def _gltf_material(m) -> dict:
+    """glTF metallic-roughness material. A Lambertian FORGE material is written as
+    metallic 0, roughness 1 (what other viewers show) and marked in extras, so
+    FORGE reads it back as exactly the material it was."""
+    g = {"pbrMetallicRoughness": {"baseColorFactor": [*map(float, m.albedo), 1.0],
+                                  "metallicFactor": float(m.metallic or 0.0),
+                                  "roughnessFactor": float(1.0 if m.roughness is None else m.roughness)}}
+    if not m.is_pbr:
+        g["extras"] = {"forge_lambertian": True}
+    return g
+
+
+def material_from_gltf(g: dict):
+    pmr = g.get("pbrMetallicRoughness", {})
+    base = tuple(pmr.get("baseColorFactor", [1, 1, 1, 1])[:3])
+    if g.get("extras", {}).get("forge_lambertian"):
+        return Material(base)
+    return Material(base, float(pmr.get("metallicFactor", 1.0)), float(pmr.get("roughnessFactor", 1.0)))
+
 def _uv_sphere(c, r, nu=96, nv=48):
     th = np.linspace(0, np.pi, nv + 1)
     ph = np.linspace(0, 2 * np.pi, nu + 1)
@@ -115,9 +135,7 @@ def to_glb(scene: Scene, sphere_segments: int = 96) -> bytes:
     gltf = {
         "asset": {"version": "2.0", "generator": "FORGE forge.export"},
         "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes,
-        "materials": [{"pbrMetallicRoughness": {"baseColorFactor": [*map(float, m.albedo), 1.0],
-                                                "metallicFactor": 0.0, "roughnessFactor": 1.0}}
-                      for m in scene.materials],
+        "materials": [_gltf_material(m) for m in scene.materials],
         "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(binbuf)}],
     }
     js = json.dumps(gltf, separators=(",", ":")).encode()
@@ -166,7 +184,7 @@ def round_trip(scene: Scene, glb: bytes, width=96, height=72) -> dict:
     from .render.preview import shade
     from .score import delta_e2000, psnr, ssim
     gltf, prims = read_glb(glb)
-    mats = [Material(tuple(m["pbrMetallicRoughness"]["baseColorFactor"][:3])) for m in gltf["materials"]]
+    mats = [material_from_gltf(m) for m in gltf["materials"]]
     back = Scene(materials=mats, meshes=[Mesh(V, F, mi) for V, F, mi in prims])
     cam = scene.camera
     cam2 = Camera(cam.position, cam.look_at, cam.up, cam.fov_deg, width, height)

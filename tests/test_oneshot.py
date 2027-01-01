@@ -45,6 +45,9 @@ def test_glb_keeps_boxes_and_colours():
     ("add a yellow ball", lambda s: len(s.spheres) == 3),
     ("remove the small ball", lambda s: len(s.spheres) == 1),
     ("brighter", lambda s: s.environment[0] == pytest.approx(0.56)),
+    ("make the big ball gold", lambda s: s.materials[s.spheres[0].material].metallic == 1.0),
+    ("make the small ball shiny", lambda s: s.materials[s.spheres[1].material].roughness == pytest.approx(0.12)),
+    ("make the big ball matte", lambda s: not s.materials[s.spheres[0].material].is_pbr),
 ])
 def test_typed_adjustments_apply_and_stay_physically_valid(cmd, check):
     out, msg = apply(scene(), cmd)

@@ -26,6 +26,12 @@ COLOURS = {"red": (0.75, 0.12, 0.10), "green": (0.15, 0.55, 0.20), "blue": (0.10
            "yellow": (0.85, 0.75, 0.15), "orange": (0.85, 0.40, 0.10), "white": (0.85, 0.85, 0.85),
            "black": (0.04, 0.04, 0.04), "grey": (0.45, 0.45, 0.45), "gray": (0.45, 0.45, 0.45),
            "purple": (0.45, 0.15, 0.60), "pink": (0.85, 0.45, 0.60), "brown": (0.40, 0.25, 0.12)}
+# finishes: (metallic, roughness, base colour or None to keep it); "matte" is the exact Lambertian
+FINISHES = {"chrome": (1.0, 0.05, (0.95, 0.95, 0.95)), "gold": (1.0, 0.25, (0.98, 0.78, 0.34)),
+            "silver": (1.0, 0.15, (0.97, 0.96, 0.91)), "copper": (1.0, 0.3, (0.95, 0.64, 0.54)),
+            "metal": (1.0, 0.3, None), "metallic": (1.0, 0.3, None),
+            "shiny": (None, 0.12, None), "glossy": (None, 0.2, None), "polished": (None, 0.08, None),
+            "rough": (None, 0.8, None), "matte": ("lambert", None, None)}
 DIRS = {"left": (-1, 0, 0), "right": (1, 0, 0), "forward": (0, 0, 1), "back": (0, 0, -1),
         "backward": (0, 0, -1), "up": (0, 1, 0), "down": (0, -1, 0)}
 
@@ -90,11 +96,29 @@ def apply(scene: Scene, text: str) -> tuple[Scene, str]:
         out, _ = settle(rebuild(scene, spheres=keep))
         return out, f"removed object(s) {[t + 1 for t in targets]}"
 
+    for name, (metal, rough, rgb) in FINISHES.items():
+        if re.search(rf"\b(?:make|turn)\b.*\b{name}\b", words) or re.search(rf"\b{name}\s*$", words.strip()):
+            for t in targets:
+                old = mats[spheres[t].material]
+                base = rgb or old.albedo
+                if metal == "lambert":
+                    new = Material(base)
+                else:
+                    new = Material(base, old.metallic if metal is None else metal,
+                                   rough if rough is not None else old.roughness)
+                    if new.metallic is None:
+                        new = Material(base, 0.0, new.roughness)
+                mats.append(new)
+                s = spheres[t]
+                spheres[t] = Sphere(s.center, s.radius, len(mats) - 1)
+            return rebuild(scene, materials=mats, spheres=spheres), f"object(s) {[t + 1 for t in targets]} -> {name}"
+
     for name, rgb in COLOURS.items():
         if re.search(rf"\b(?:make|paint|colou?r|turn)\b.*\b{name}\b", words) or \
                 re.search(rf"\b{name}\s*$", words.strip()):
             for t in targets:
-                mats.append(Material(rgb))
+                old = mats[spheres[t].material]
+                mats.append(Material(rgb, old.metallic, old.roughness))   # a new colour keeps the finish
                 s = spheres[t]
                 spheres[t] = Sphere(s.center, s.radius, len(mats) - 1)
             return rebuild(scene, materials=mats, spheres=spheres), f"object(s) {[t + 1 for t in targets]} -> {name}"
