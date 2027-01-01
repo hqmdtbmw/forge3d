@@ -203,3 +203,13 @@ def test_clothes_off_body_and_garment_swap_leave_the_body_untouched(tmp_path):
     sep = separability(tmp_path)
     assert sep["passed"], sep["checks"]
     assert sep["unverified"]          # rig and motion aren't claimed yet
+
+
+def test_adding_a_part_keeps_implicit_default_materials():
+    from forge.parts import add_part, untouched
+    recipe = {"spheres": [{"name": "a", "center": [0, 0.5, 0], "radius": 0.5}]}
+    out = add_part(recipe, "spheres", {"name": "b", "center": [2, 0.3, 0], "radius": 0.3}, (0.9, 0.1, 0.1))
+    sc = Scene.from_dict(out)
+    assert sc.materials[sc.spheres[0].material].albedo == tuple(Scene().materials[0].albedo) or \
+        list(sc.materials[sc.spheres[0].material].albedo) == [0.8, 0.8, 0.8]
+    assert list(sc.materials[sc.spheres[1].material].albedo) == [0.9, 0.1, 0.1]

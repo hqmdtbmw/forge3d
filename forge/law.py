@@ -105,9 +105,12 @@ def measure(width=160, height=120) -> dict:
         small = perfect(rebuild(src, camera=type(src.camera)(**{**src.camera.__dict__, "width": 64, "height": 36})))
         big = rebuild(small.scene, camera=type(src.camera)(**{**small.scene.camera.__dict__, "width": 640, "height": 360}))
         b = bake(big, samples=64)
+        from .imageio import write_png
+        fdir = Path(d) / "frames640"
+        fdir.mkdir()
         t = time.perf_counter()
-        for i in range(12):
-            render_baked(big, b, camera=orbit_camera(big, 30.0 * i))
+        for i in range(12):   # the same export path as the video target: render and write each frame
+            write_png(fdir / f"{i:04d}.png", render_baked(big, b, camera=orbit_camera(big, 30.0 * i)))
         rf_640 = (12 / 24.0) / (time.perf_counter() - t)
 
         t = time.perf_counter()
@@ -160,7 +163,15 @@ def measure(width=160, height=120) -> dict:
         "enhancement_proofs": enh,
         "runtime_package_bytes": rt["package_bytes"],
     }
-    measured_ok = (sep["passed"] and all(e["passed"] for e in enh) and report["ai_cost"]["model_calls"] == 0)
+    og = one["gates"]
+    report["measured_gates"] = {
+        "time_to_alive": og["time_to_alive"]["passed"], "typing_latency": og["typing_latency"]["passed"],
+        "export_fidelity": og["export_fidelity"]["passed"],
+        "video_unseen_view_invisible": bool(vid["new_view_check"]["invisible"]),
+        "runtime_invisible_vs_film": bool(rt["quality_vs_film"]["invisible"]),
+        "separability": sep["passed"], "enhancement_proofs": all(e["passed"] for e in enh),
+        "no_model_calls": report["ai_cost"]["model_calls"] == 0}
+    measured_ok = all(report["measured_gates"].values())
     unverified = sep["unverified"] + ["weak-model driving harness"] + \
         ([] if report["movie_export"]["passed_at_640x360"] else ["movie export at 2x real time above 640x360"])
     report["law_gate"] = {"passed_measured": measured_ok, "unverified": unverified,
@@ -195,6 +206,8 @@ def main(argv=None) -> int:
     for e in r["enhancement_proofs"]:
         print(f"enhancement proof: {e['apparent_downgrade']} -> {'PASS' if e['passed'] else 'FAIL'}")
     g = r["law_gate"]
+    for k, ok in r["measured_gates"].items():
+        print(f"  {'ok ' if ok else 'FAIL'} {k}")
     print(f"law gate: measured {'PASS' if g['passed_measured'] else 'FAIL'}; unverified: {'; '.join(g['unverified'])}")
     if a.json:
         a.json.write_text(json.dumps(r, indent=2, default=float))

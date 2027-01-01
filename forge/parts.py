@@ -63,7 +63,11 @@ def take_part(recipe: dict, name: str) -> tuple[str, dict, tuple]:
 
 def add_part(recipe: dict, kind: str, entry: dict, albedo) -> dict:
     out = copy.deepcopy(recipe)
-    out.setdefault("materials", []).append({"albedo": list(albedo)})
+    if not out.get("materials"):
+        # a recipe without materials renders with Scene's default grey at index 0;
+        # keep that default so existing parts don't pick up the new part's colour
+        out["materials"] = [{"albedo": [0.8, 0.8, 0.8]}]
+    out["materials"].append({"albedo": list(albedo)})
     e = copy.deepcopy(entry)
     e["material"] = len(out["materials"]) - 1
     out.setdefault(kind, []).append(e)
