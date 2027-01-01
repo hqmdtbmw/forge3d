@@ -46,7 +46,7 @@ def test_movie_export_is_encoded_invisibly(tmp_path):
 
 
 def test_native_runtime_matches_python_runtime():
-    from forge.native import NativeRuntime, load
+    from forge.runtime_native import NativeRuntime, load
     if load() is None:
         pytest.skip("no C compiler on this machine")
     sc = scene(160, 90)

@@ -62,7 +62,7 @@ def export_movie(scene, bake_state, out: Path, seconds: float = 10.0, fps: int =
     native = None
     if use_native:
         try:
-            from .native import NativeRuntime
+            from .runtime_native import NativeRuntime
             from .runtime import FastRuntime
             native = NativeRuntime(FastRuntime(scene, bake_state))
             renderer = "native"

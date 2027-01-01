@@ -43,7 +43,7 @@ never for release. The PR template carries the same fields.
 ## Next challenges and what solves them
 
 - **Movie export at full HD in ×2 real time.** 720p now reaches ×2 with a
-  native C kernel (`forge/native/runtime.c`, built on first use with the
+  native C kernel (`forge/runtime_native.c`, built on first use with the
   system compiler, OpenMP across cores) that does what the Python runtime does
   per pixel; the Python runtime stays the reference it is tested against and
   the fallback when no compiler exists. At 1080p rendering takes ~27 ms a

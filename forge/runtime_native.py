@@ -1,10 +1,11 @@
 """Native (C) runtime for the movie and game targets, built on first use.
 
-The kernel in runtime.c does what forge.runtime.FastRuntime does, one pixel
+The kernel in runtime_native.c does what forge.runtime.FastRuntime does, one pixel
 at a time, across every core (OpenMP). It compiles with the system C compiler
 into a per-user cache the first time it's needed. If there's no compiler, or
 the build fails, callers get None and fall back to the Python runtime, which
-stays the reference the native output is tested against.
+stays the reference the native output is tested against. Set FORGE_NATIVE=0 to
+turn it off.
 """
 
 from __future__ import annotations
@@ -19,14 +20,14 @@ from pathlib import Path
 
 import numpy as np
 
-_SRC = Path(__file__).with_name("runtime.c")
+_SRC = Path(__file__).with_name("runtime_native.c")
 _LIB = None
 _TRIED = False
 
 
 def _cache_dir() -> Path:
     base = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
-    return Path(base) / "forge" / "native"
+    return Path(base) / "forge" / "runtime_native"
 
 
 def load():
@@ -35,6 +36,8 @@ def load():
     if _LIB is not None or _TRIED:
         return _LIB
     _TRIED = True
+    if os.environ.get("FORGE_NATIVE", "1") == "0":   # opt out: always use the Python runtime
+        return None
     cc = os.environ.get("CC") or shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
     if not cc:
         return None
