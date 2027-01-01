@@ -16,4 +16,4 @@ python -m forge.bench      # Reality Score for the baseline path tracer and cont
 python -m pytest -q
 ```
 
-The Reality Score harness is specified in `docs/reality-score.md`.
+The Reality Score harness is specified in `docs/reality-score.md`. Give the engine any scene, even a broken one, and it repairs and renders it to the perfection gate: `python -m forge.perfect examples/perfect/rubbish.json --out shot.png`. The blind-spot matrix is in `docs/blind-spots.md`.

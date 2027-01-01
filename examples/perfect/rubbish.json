@@ -1,0 +1,12 @@
+{
+  "_note": "Deliberately broken shot: no ground, spheres overlapping and sinking, one floating, one balanced where it would roll off, impossible albedos, camera pointed at nothing, lights too dim. python -m forge.perfect examples/perfect/rubbish.json --out shot.png",
+  "camera": {"position": [5.0, -2.0, 0.0], "look_at": [10.0, -2.0, 0.0], "fov_deg": 40, "width": 96, "height": 72},
+  "materials": [{"albedo": [1.0, 0.2, 0.1]}, {"albedo": [0.0, 0.0, 0.0]}, {"albedo": [0.9, 0.9, 0.95]}],
+  "spheres": [
+    {"center": [0.0, -0.2, 0.0], "radius": 0.5, "material": 0},
+    {"center": [0.3, 0.2, 0.1], "radius": 0.3, "material": 1},
+    {"center": [-1.2, 2.5, 0.4], "radius": 0.25, "material": 2},
+    {"center": [0.1, 1.4, 0.0], "radius": 0.2, "material": 2}
+  ],
+  "environment": [0.05, 0.05, 0.06]
+}
