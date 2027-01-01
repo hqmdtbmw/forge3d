@@ -61,6 +61,21 @@ def _target(scene: Scene, words: str) -> list[int]:
         if re.search(rf"\bthe {name}\b", words):
             alb = np.array([scene.materials[s.material].albedo for s in scene.spheres])
             return [int(np.argmin(np.linalg.norm(alb - np.array(rgb), axis=1)))]
+    mats = [scene.materials[s.material] for s in scene.spheres]
+    rough = np.array([1.0 if m.roughness is None else m.roughness for m in mats])
+    metal = np.array([m.metallic or 0.0 for m in mats])
+    for name, (fm, fr, rgb) in FINISHES.items():
+        if not re.search(rf"\bthe {name}\b", words):
+            continue
+        if rgb is not None:      # gold, silver, copper, chrome: nearest such metal
+            alb = np.array([m.albedo for m in mats])
+            cost = np.linalg.norm(alb - np.array(rgb), axis=1) + (1 - metal)
+            return [int(np.argmin(cost))]
+        if fm == 1.0:            # "the metal ball"
+            return [int(np.argmax(metal))]
+        if fm == "lambert" or name == "rough":
+            return [int(np.argmax(rough))]
+        return [int(np.argmin(rough))]   # shiny, glossy, polished
     if n == 1:
         return [0]
     raise ActionError("which object? say 'ball 2', 'the big ball', 'the red ball' or 'all'")
@@ -96,10 +111,18 @@ def apply(scene: Scene, text: str) -> tuple[Scene, str]:
         out, _ = settle(rebuild(scene, spheres=keep))
         return out, f"removed object(s) {[t + 1 for t in targets]}"
 
-    for name, (metal, rough, rgb) in FINISHES.items():
-        if re.search(rf"\b(?:make|turn)\b.*\b{name}\b", words) or re.search(rf"\b{name}\s*$", words.strip()):
-            for t in targets:
-                old = mats[spheres[t].material]
+    # the property asked for is the last colour or finish word ("make the gold ball red" -> red);
+    # earlier ones describe which object is meant
+    words_only = words.strip()
+    props = [(mm.start(), name) for name in list(FINISHES) + list(COLOURS)
+             for mm in re.finditer(rf"\b{name}\b", words_only)]
+    asks = re.search(r"\b(?:make|paint|colou?r|turn)\b", words_only)
+    if props and (asks or words_only.endswith(max(props)[1])):
+        _, name = max(props)
+        for t in targets:
+            old = mats[spheres[t].material]
+            if name in FINISHES:
+                metal, rough, rgb = FINISHES[name]
                 base = rgb or old.albedo
                 if metal == "lambert":
                     new = Material(base)
@@ -108,20 +131,12 @@ def apply(scene: Scene, text: str) -> tuple[Scene, str]:
                                    rough if rough is not None else old.roughness)
                     if new.metallic is None:
                         new = Material(base, 0.0, new.roughness)
-                mats.append(new)
-                s = spheres[t]
-                spheres[t] = Sphere(s.center, s.radius, len(mats) - 1)
-            return rebuild(scene, materials=mats, spheres=spheres), f"object(s) {[t + 1 for t in targets]} -> {name}"
-
-    for name, rgb in COLOURS.items():
-        if re.search(rf"\b(?:make|paint|colou?r|turn)\b.*\b{name}\b", words) or \
-                re.search(rf"\b{name}\s*$", words.strip()):
-            for t in targets:
-                old = mats[spheres[t].material]
-                mats.append(Material(rgb, old.metallic, old.roughness))   # a new colour keeps the finish
-                s = spheres[t]
-                spheres[t] = Sphere(s.center, s.radius, len(mats) - 1)
-            return rebuild(scene, materials=mats, spheres=spheres), f"object(s) {[t + 1 for t in targets]} -> {name}"
+            else:
+                new = Material(COLOURS[name], old.metallic, old.roughness)   # a new colour keeps the finish
+            mats.append(new)
+            s = spheres[t]
+            spheres[t] = Sphere(s.center, s.radius, len(mats) - 1)
+        return rebuild(scene, materials=mats, spheres=spheres), f"object(s) {[t + 1 for t in targets]} -> {name}"
 
     m = re.search(r"\b(bigger|larger|smaller)\b(?:\s+by\s+(\d*\.?\d+))?", words)
     if m:

@@ -86,3 +86,22 @@ def test_oneshot_report_measures_what_exists_and_fails_closed_on_the_rest(tmp_pa
     for k in ("identity_vs_reference", "animation_defects", "weak_model_one_shot"):
         assert g[k]["status"] == "UNVERIFIED" and not g[k]["passed"]
     assert rep["one_shot_passed"] is False
+
+
+def test_the_last_colour_or_finish_word_is_the_one_asked_for():
+    s = scene()
+    s, _ = apply(s, "make the big ball gold")
+    s, msg = apply(s, "make the gold ball red")            # 'gold' names the ball, 'red' is the ask
+    m = s.materials[s.spheres[0].material]
+    assert m.albedo == (0.75, 0.12, 0.10) and m.metallic == 1.0, msg   # colour changed, finish kept
+    s, _ = apply(s, "make the small ball shiny")
+    s, msg = apply(s, "make the shiny ball matte")
+    assert not s.materials[s.spheres[1].material].is_pbr, msg
+
+
+def test_bake_ignores_materials_no_object_uses():
+    from forge.runtime import bake
+    s = scene()
+    s, _ = apply(s, "make the big ball gold")
+    s, _ = apply(s, "make the big ball matte")             # the gold material is left unused
+    bake(s, samples=4)                                     # must not refuse the scene
