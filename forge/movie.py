@@ -45,6 +45,21 @@ def _frame(args):
     return i, _W["rt"].render_srgb8(orbit_camera(sc, 360.0 * i / n)).tobytes()
 
 
+# Colour: convert RGB to YUV with the BT.709 matrix, exact rounding and full
+# chroma interpolation, and tag the file so players convert back with the same
+# matrix. ffmpeg's default (BT.601, fast rounding, untagged) alone costs about
+# dE 0.9-1.0 before any compression; this brings that floor to ~0.7.
+COLOUR_IN = ["-vf", "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int"]
+COLOUR_TAGS = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "iec61966-2-1",
+               "-color_range", "tv"]
+
+
+# H.264 quality. With the colour conversion above, CRF 18 keeps every checked
+# frame invisible (dE < 0.9, measured at 320x180 up to 1920x1080) at about half
+# the bytes of CRF 14.
+CRF = 18
+
+
 def export_movie(scene, bake_state, out: Path, seconds: float = 10.0, fps: int = 24,
                  workers: int | None = None, use_native: bool = True) -> dict:
     """Render a turntable of `seconds` at `fps` and encode it. Returns timings."""
@@ -56,8 +71,8 @@ def export_movie(scene, bake_state, out: Path, seconds: float = 10.0, fps: int =
     workers = workers or os.cpu_count() or 1
     t0 = time.perf_counter()
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                            "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "14",
-                            "-pix_fmt", "yuv420p", str(out)], stdin=subprocess.PIPE)
+                            "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", *COLOUR_IN, "-c:v", "libx264", "-preset", "ultrafast",
+                            "-crf", str(CRF), "-pix_fmt", "yuv420p", *COLOUR_TAGS, str(out)], stdin=subprocess.PIPE)
     renderer = "python"
     native = None
     if use_native:
@@ -80,7 +95,11 @@ def export_movie(scene, bake_state, out: Path, seconds: float = 10.0, fps: int =
     if enc.wait() != 0:
         raise RuntimeError("ffmpeg failed")
     wall = time.perf_counter() - t0
-    check = encode_check(scene, bake_state, out, n, w, h, frame=n // 3)
+    # first, a middle and the last frame: the worst of the three is the result
+    checks = [encode_check(scene, bake_state, out, n, w, h, frame=f) for f in sorted({0, n // 3, n - 1})]
+    check = max(checks, key=lambda q: q["delta_e2000"])
+    check = {**check, "ssim": min(q["ssim"] for q in checks), "frames_checked": [q["frame"] for q in checks],
+             "invisible": all(q["invisible"] for q in checks)}
     return {"renderer": renderer, "encode_check": check, "frames": n, "fps": fps, "video_seconds": seconds, "wall_seconds": round(wall, 3),
             "realtime_factor": round(seconds / wall, 2), "workers": workers, "resolution": [w, h],
             "one_hour_video_minutes": round(60 / (seconds / wall), 1), "bytes": out.stat().st_size}
@@ -98,7 +117,9 @@ def encode_check(scene, bake_state, path: Path, n: int, w: int, h: int, frame: i
     from .compile import orbit_camera
     from .runtime import FastRuntime
     from .score import delta_e2000, ssim
-    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(path), "-vf", f"select=eq(n\\,{frame})",
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(path),
+                          "-vf", f"select=eq(n\\,{frame}),scale=in_color_matrix=bt709:in_range=tv:"
+                                 "flags=accurate_rnd+full_chroma_int",
                           "-vframes", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                          capture_output=True, check=True).stdout
     decoded = np.frombuffer(raw, dtype=np.uint8).reshape(h, w, 3)
@@ -119,6 +140,7 @@ def main(argv=None) -> int:
     ap.add_argument("--height", type=int, default=360)
     ap.add_argument("--workers", type=int)
     ap.add_argument("--python", action="store_true", help="use the Python runtime instead of the native one")
+    ap.add_argument("--json", type=Path, help="write the measured report here")
     a = ap.parse_args(argv)
     from .perfect import perfect
     from .perfect.repair import rebuild
@@ -138,7 +160,11 @@ def main(argv=None) -> int:
     c = r["encode_check"]
     print(f"encoded frame {c['frame']} vs rendered: SSIM {c['ssim']}, Delta E {c['delta_e2000']} -> "
           f"{'invisible' if c['invisible'] else 'VISIBLE'}")
-    return 0 if r["realtime_factor"] >= 2.0 and c["invisible"] else 1
+    passed = r["realtime_factor"] >= 2.0 and c["invisible"]
+    if a.json:
+        a.json.write_text(json.dumps({**r, "bake_seconds": round(bake_s, 3), "resolution": [a.width, a.height],
+                                      "out": str(a.out), "passed": passed}, indent=2, default=float))
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":

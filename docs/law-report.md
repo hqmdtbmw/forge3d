@@ -33,7 +33,7 @@ never for release. The PR template carries the same fields.
 | Typed edit → visible, physically valid | ~11–16 ms |
 | GLB export | 0.03 s |
 | vs comparator | **UNVERIFIED.** Build ratio ×1,300+ and preview ratio ×15,000+ compare different briefs (a full character build vs the repo's test assets), so they are not a measured frontier win; they become evidence only when the same brief runs on both |
-| Movie export (`python -m forge.movie`, native C renderer on every core, raw frames piped to H.264, timed to the finished file) | **×2.3–2.8 real time at 1280×720** on 4 cores, so a 1-hour 720p video takes about 21–26 min (the Python path was ×0.46 at 720p). 640×360 is ×5.9. Encoded frames are invisible vs the render (SSIM 0.998, ΔE ≈0.91, H.264 ultrafast at CRF 14). 1080p is ×1.05–1.2: next challenge |
+| Movie export (`python -m forge.movie`, native C renderer on every core, raw frames piped to H.264, timed to the finished file) | **×2.3–2.8 real time at 1280×720** on 4 cores, so a 1-hour 720p video takes about 21–26 min (the Python path was ×0.46 at 720p). 640×360 is ×9, 1080p ×1.0–1.2. The first, a middle and the last frame are decoded and compared with the render: all invisible (worst ΔE 0.66 at 720p, 0.89 at 320×180; SSIM ≥ 0.995) with BT.709 colour conversion and CRF 18. A 10 s 720p clip is 1.8 MB |
 | Model tier | none: the engine is deterministic and typed edits need no model |
 | AI cost | 0 model calls, 0 tokens; a typed edit reuses the built scene (ms) instead of rebuilding it (hundreds of ms) |
 | Separability | PASS: parts kept separate, garment not baked into a solid, clothes off with body untouched, garment swap with body untouched, one-part material edit |
@@ -47,7 +47,7 @@ never for release. The PR template carries the same fields.
   system compiler, OpenMP across cores) that does what the Python runtime does
   per pixel; the Python runtime stays the reference it is tested against and
   the fallback when no compiler exists. At 1080p rendering takes ~27 ms a
-  frame and the encoder most of the rest, so what gets 1080p there: render the
+  frame and the encoder most of the rest (×1.0–1.2 today), so what gets 1080p there: render the
   next frame while the encoder works on this one, skip pixels that didn't
   change between frames, and hardware encoders where the device has one.
 - **Rig and motion as separate parts.** Rig, skin weights and motion clips as

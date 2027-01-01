@@ -16,7 +16,7 @@ jobs:
       - run: python -m forge.perfect examples/perfect/rubbish.json
       - run: python -I examples/distill/make_assets.py build/assets
       - run: python -m forge.distill build/assets/props.obj
-      - run: python -m forge.oneshot build/assets/props.obj
+      - run: python -m forge.oneshot build/assets/props.obj --diagnostic --json build/oneshot.json
       - run: python -m forge.compile examples/perfect/rubbish.json --out build/compile
       - run: python -m forge.law --diagnostic --json build/law.json
       - name: Movie export (where ffmpeg exists)
