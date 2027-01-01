@@ -66,15 +66,24 @@ def scene_delta(graph, before, after, object_ids):
     return patches
 
 
-def settings_patches(before, after):
-    """Camera and linear environment are scene settings, not object indices."""
+def settings_patches(before, after, graph=None):
+    """Route scene settings to canonical world nodes when a world is present."""
     patches=[]
+    world=graph.world_ids() if graph is not None else None
     if before.camera!=after.camera:
         camera=json.loads(json.dumps(asdict(after.camera),allow_nan=False))
-        patches.append({"op":"set","node":"$scene","path":["camera"],"value":camera})
+        if world:
+            for field,value in camera.items():
+                patches.append({"op":"set","node":world["camera"],"path":["params",field],"value":value})
+        else:
+            patches.append({"op":"set","node":"$scene","path":["camera"],"value":camera})
     if tuple(before.environment)!=tuple(after.environment):
-        patches.append({"op":"set","node":"$scene","path":["environment"],
-                        "value":[float(x) for x in after.environment]})
+        if world:
+            patches.append({"op":"set","node":world["environment"],"path":["params","radiance"],
+                            "value":[float(x) for x in after.environment]})
+        else:
+            patches.append({"op":"set","node":"$scene","path":["environment"],
+                            "value":[float(x) for x in after.environment]})
     return patches
 
 
@@ -88,7 +97,7 @@ def apply_graph(graph, text, *, expected_source_hash, action=None):
         raise ValueError("stale action: source hash changed")
     if re.search(r"\b(add|remove|delete)\b", text, re.I):
         raise UnsupportedScene("use typed graph patches for structural edits")
-    scene, ids = to_engine_scene(graph, native_only=True)
+    scene, ids = to_engine_scene(graph, native_only=True, authoring=True)
     if getattr(scene,"boxes",[]) or getattr(scene,"meshes",[]):
         raise UnsupportedScene("legacy action requires spheres and optional planes")
     if action is None:
@@ -96,7 +105,7 @@ def apply_graph(graph, text, *, expected_source_hash, action=None):
     updated, message = action(scene, text)
     normalized=copy.copy(updated)
     normalized.camera,normalized.environment=scene.camera,scene.environment
-    patches = settings_patches(scene,updated)
+    patches = settings_patches(scene,updated,graph)
     patches += scene_delta(graph, scene, normalized, ids[:len(scene.spheres)])
     result = apply_patches(graph, patches, expected_source_hash=expected_source_hash)
     return result, message

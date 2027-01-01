@@ -48,8 +48,13 @@ def fit_camera(graph: CompiledGraph, width=64, height=48, fov_deg=40.) -> Camera
 
 class GraphScene:
     """Adapter for the path tracer's camera/intersect/normal/material contract."""
-    def __init__(self, graph: CompiledGraph, camera=None, environment=None):
-        settings = graph.settings()
+    def __init__(self, graph: CompiledGraph, camera=None, environment=None, *, evaluate=True):
+        self.evaluation = None
+        if graph.world_ids() and evaluate:
+            from .world_runtime import evaluate_world
+            self.evaluation = evaluate_world(graph)
+            graph = self.evaluation.projection
+        settings = graph.scene_settings()
         saved_camera = settings.get("camera")
         if saved_camera is not None:
             saved_camera = Camera(**{k: tuple(v) if k in ("position","look_at","up") else v
@@ -70,7 +75,9 @@ class GraphScene:
                 continue
             seen.add(key)
             artifact = graph.nodes[key].artifact
-            if isinstance(artifact, InstanceArtifact):
+            if graph.nodes[key].kind == "world":
+                pending.append(graph.nodes[key].inputs[0])
+            elif isinstance(artifact, InstanceArtifact):
                 self.instances.append(artifact)
                 instance_bounds.append(bounds[key])
             elif isinstance(artifact, GroupArtifact):

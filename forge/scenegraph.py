@@ -18,6 +18,7 @@ from types import MappingProxyType
 from typing import Mapping
 
 from .crr import Boundary, Solid, combine_solids, compile_recipe
+from . import semantic_domains as domains
 
 _ID = re.compile(r"[A-Za-z][A-Za-z0-9_.:/-]{0,127}\Z")
 _PRIMITIVES = {"sphere", "box", "cylinder"}
@@ -97,7 +98,7 @@ def _validate_spec(node):
     _fields(node, ("id", "kind", "params", "inputs"), "node")
     name, kind, p, inputs = node["id"], node["kind"], node["params"], node["inputs"]
     _id(name)
-    if not isinstance(kind, str) or kind not in _GEOMETRY | {"material", "instance", "group"}:
+    if not isinstance(kind, str) or kind not in _GEOMETRY | {"material", "instance", "group"} | domains.KINDS:
         raise ValueError(f"{name}: unknown kind {kind!r}")
     if not isinstance(inputs, list):
         raise ValueError(f"{name}: inputs must be a list")
@@ -105,7 +106,9 @@ def _validate_spec(node):
         _id(child)
     if not isinstance(p, dict):
         raise ValueError(f"{name}: params must be an object")
-    if kind in _PRIMITIVES:
+    if kind in domains.KINDS:
+        domains.validate_spec(node, _settings)
+    elif kind in _PRIMITIVES:
         if inputs:
             raise ValueError(f"{name}: primitive cannot have inputs")
         # Reuse CRR's strict numeric and field validation; no separate geometry semantics.
@@ -148,6 +151,8 @@ def _validate_edges(node, specs):
         if ref not in specs:
             raise ValueError(f"{node['id']}: missing input {ref}")
     kinds = [specs[ref]["kind"] for ref in refs]
+    if kind in domains.KINDS:
+        domains.validate_edges(node, specs)
     if kind in _CSG and any(k not in _GEOMETRY or k == "plane" for k in kinds):
         raise ValueError(f"{node['id']}: CSG inputs must be finite solid geometry")
     if kind == "instance" and (kinds[0] not in _GEOMETRY or kinds[1] != "material"):
@@ -209,6 +214,8 @@ class GroupArtifact:
 
 def _build_artifact(spec, nodes):
     kind, p, refs = spec["kind"], spec["params"], spec["inputs"]
+    if kind in domains.KINDS:
+        return domains.DomainArtifact(spec["id"], kind, tuple(refs))
     if kind in _PRIMITIVES:
         return compile_recipe(json.dumps({"version": 1, "solid": {"op": kind, **p}},
                                          allow_nan=False))
@@ -253,6 +260,21 @@ class CompiledGraph:
     def settings(self):
         return json.loads(self._settings)
 
+    def world_ids(self):
+        if len(self.outputs) == 1 and self.nodes[self.outputs[0]].kind == "world":
+            refs = self.nodes[self.outputs[0]].inputs
+            return {"stage": refs[0], "camera": refs[1], "environment": refs[2],
+                    "bindings": refs[3:]}
+        return None
+
+    def scene_settings(self):
+        """Effective settings: world nodes are authoritative, legacy v1 otherwise."""
+        world = self.world_ids()
+        if world:
+            return {"camera": self.nodes[world["camera"]].spec()["params"],
+                    "environment": self.nodes[world["environment"]].spec()["params"]["radiance"]}
+        return self.settings()
+
     def reachable(self) -> frozenset[str]:
         seen = set()
         pending = list(self.outputs)
@@ -295,6 +317,8 @@ class CompiledGraph:
                 # None means no finite bound; the renderer handles plane
                 # instances separately from empty finite CSG.
                 b = None
+            elif n.kind == "world":
+                b = boxes[n.inputs[0]]
             elif n.kind == "union" or n.kind == "group":
                 b = union(boxes[i] for i in n.inputs)
             elif n.kind == "difference":
@@ -415,6 +439,8 @@ def compile_graph(source: str | dict, previous: CompiledGraph | None = None) -> 
     if len(order) != len(specs):
         cyclic = sorted(k for k, degree in indegree.items() if degree)
         raise ValueError(f"dependency cycle: {cyclic[:8]}")
+
+    domains.validate_worlds(specs, outputs, settings)
 
     # Bound expanded CSG cost before creating executable closures. A tiny DAG
     # can otherwise expand exponentially when an operand is referenced twice.

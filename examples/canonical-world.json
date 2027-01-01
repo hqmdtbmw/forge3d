@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "nodes": [
+    {"id":"body.geometry","kind":"sphere","params":{"center":[0,0,0],"radius":0.5},"inputs":[]},
+    {"id":"coat.geometry","kind":"box","params":{"center":[0,0,0],"size":[0.8,0.8,0.8]},"inputs":[]},
+    {"id":"floor.geometry","kind":"plane","params":{"point":[0,0,0],"normal":[0,1,0]},"inputs":[]},
+    {"id":"body.material","kind":"material","params":{"albedo":[0.7,0.4,0.2]},"inputs":[]},
+    {"id":"coat.material","kind":"material","params":{"albedo":[0.1,0.2,0.7]},"inputs":[]},
+    {"id":"floor.material","kind":"material","params":{"albedo":[0.5,0.5,0.5]},"inputs":[]},
+    {"id":"body.instance","kind":"instance","params":{"translation":[0,2,0]},"inputs":["body.geometry","body.material"]},
+    {"id":"coat.instance","kind":"instance","params":{"translation":[0,2,0]},"inputs":["coat.geometry","coat.material"]},
+    {"id":"floor.instance","kind":"instance","params":{"translation":[0,0,0]},"inputs":["floor.geometry","floor.material"]},
+    {"id":"stage","kind":"group","params":{},"inputs":["body.instance","coat.instance","floor.instance"]},
+    {"id":"rig","kind":"rig","params":{"joints":[{"id":"root","parent":null,"translation":[0,0,0],"rotation":[0,0,0,1]}]},"inputs":[]},
+    {"id":"body","kind":"body","params":{},"inputs":["body.instance","rig"]},
+    {"id":"coat","kind":"garment","params":{},"inputs":["coat.instance","rig"]},
+    {"id":"character","kind":"character","params":{},"inputs":["body","coat"]},
+    {"id":"camera.main","kind":"camera","params":{"position":[3,2,5],"look_at":[0,1,0],"up":[0,1,0],"fov_deg":40,"width":64,"height":48},"inputs":[]},
+    {"id":"sky","kind":"environment","params":{"radiance":[0.8,0.9,1]},"inputs":[]},
+    {"id":"contact","kind":"physics","params":{"solver":"contact.event-driven.sphere-plane.v1","gravity":[0,-9.81,0],"step_seconds":0.016666666666666666,"bodies":{"body.instance":{"velocity":[0,0,0],"restitution":0.7}}},"inputs":["body.instance","floor.instance"]},
+    {"id":"director","kind":"intelligence","params":{"role":"director","objectives":["Keep the camera and all parts independently editable."]},"inputs":["character"]},
+    {"id":"world","kind":"world","params":{"time_seconds":0},"inputs":["stage","camera.main","sky","character","contact","director"]}
+  ],
+  "outputs":["world"]
+}
