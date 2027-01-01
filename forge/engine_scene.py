@@ -52,7 +52,7 @@ class AnalyticEngineScene(GraphScene, engine.Scene):
     """
     geometry_mode = "analytic"
 
-    def __init__(self, graph, camera=None, environment=(1., 1., 1.)):
+    def __init__(self, graph, camera=None, environment=None):
         GraphScene.__init__(self, graph, camera, environment)
         self.spheres, self.planes, self.boxes, self.meshes = [], [], [], []
         self.mesh_offsets = []
@@ -63,7 +63,7 @@ class AnalyticEngineScene(GraphScene, engine.Scene):
         return False
 
 
-def to_engine_scene(graph, root=None, *, camera=None, environment=(1., 1., 1.),
+def to_engine_scene(graph, root=None, *, camera=None, environment=None,
                     native_only=False):
     """Return (Scene, hit-index -> stable instance ID).
 

@@ -14,8 +14,11 @@ class PatchResult:
 
 
 def graph_document(graph):
-    return {"version": 1, "nodes": [graph.nodes[k].spec() for k in sorted(graph.nodes)],
-            "outputs": list(graph.outputs)}
+    doc = {"version": 1, "nodes": [graph.nodes[k].spec() for k in sorted(graph.nodes)],
+           "outputs": list(graph.outputs)}
+    if graph.settings():
+        doc["settings"] = graph.settings()
+    return doc
 
 
 def apply_patches(graph, patches, *, expected_source_hash):
@@ -37,6 +40,17 @@ def apply_patches(graph, patches, *, expected_source_hash):
             raise ValueError("invalid patch operation")
         if set(p) != ({"op", "node", "path"} if op == "remove" else {"op", "node", "path", "value"}):
             raise ValueError("unexpected or missing patch fields")
+        if key == "$scene":
+            if len(path) != 1 or path[0] not in ("camera","environment"):
+                raise ValueError("unsupported scene setting path")
+            settings = doc.setdefault("settings", {})
+            if op == "set":
+                settings[path[0]] = copy.deepcopy(p["value"])
+            elif op == "remove" and path[0] in settings:
+                del settings[path[0]]
+            else:
+                raise ValueError("invalid scene setting operation")
+            continue
         if not path:
             if op == "add":
                 value = p["value"]

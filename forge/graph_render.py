@@ -48,9 +48,15 @@ def fit_camera(graph: CompiledGraph, width=64, height=48, fov_deg=40.) -> Camera
 
 class GraphScene:
     """Adapter for the path tracer's camera/intersect/normal/material contract."""
-    def __init__(self, graph: CompiledGraph, camera=None, environment=(1., 1., 1.)):
-        self.camera = camera or fit_camera(graph)
-        self.environment = tuple(environment)
+    def __init__(self, graph: CompiledGraph, camera=None, environment=None):
+        settings = graph.settings()
+        saved_camera = settings.get("camera")
+        if saved_camera is not None:
+            saved_camera = Camera(**{k: tuple(v) if k in ("position","look_at","up") else v
+                                     for k,v in saved_camera.items()})
+        self.camera = camera or saved_camera or fit_camera(graph)
+        self.environment = tuple(environment if environment is not None else
+                                 settings.get("environment", (1., 1., 1.)))
         if len(self.environment) != 3 or not all(np.isfinite(v) and v >= 0 for v in self.environment):
             raise ValueError("environment must contain three finite nonnegative radiances")
         self.instances = []

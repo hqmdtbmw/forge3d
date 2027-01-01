@@ -36,8 +36,8 @@ message. It records all sphere changes, including movement from the engine's
 repair step, using stable IDs and copy-on-write geometry/material nodes.
 Structural and environment actions are explicitly rejected by this bridge;
 use typed graph patches for structure. The graph schema does not yet encode
-the legacy scene's environment. Existing planes are preserved; see
-semantic-planes.md for ground repair. No inferred IDs are assigned by
+all structural scene changes. Camera and environment settings are supported
+by $scene patches; see scene-settings.md and semantic-planes.md for ground repair. No inferred IDs are assigned by
 array position after a deletion. The engine owner can expose this bridge
 through `forge.act` when #13 and the engine lane merge.
 

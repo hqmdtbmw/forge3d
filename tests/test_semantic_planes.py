@@ -7,6 +7,7 @@ from forge.scene_evidence import bind_scene,map_defects,reconcile_sphere_repair
 from forge.scenegraph_edits import graph_document
 from forge.graph_actions import apply_graph
 from forge.render import Camera
+from forge.features import inventory_graph, plan_target
 
 
 def n(id,kind,params=None,inputs=()):
@@ -49,6 +50,14 @@ def test_planes_are_surfaces_not_csg_volumes():
     next(x for x in d["nodes"] if x["id"]=="ground")["params"]["normal"]=[0,0,0]
     with pytest.raises(ValueError,match="normal"):
         compile_graph(d)
+
+
+def test_plane_is_in_the_feature_and_loss_inventory():
+    inv=inventory_graph(compile_graph(doc()))
+    assert inv.features["geometry.plane"]==1
+    plan=plan_target(inv,{"id":"finite-only","capabilities":{
+        k:"exact" for k in inv.features if k!="geometry.plane"}})
+    assert "geometry.plane" in plan["blockers"]
 
 
 def test_plane_order_tie_uses_exact_fallback():

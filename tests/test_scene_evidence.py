@@ -49,8 +49,12 @@ def test_repair_all_moved_spheres_and_reject_unrepresentable_change():
     assert set(r.graph.rebuilt)=={"a","b","root"}
     assert r.graph.source_hash==compile_graph(r.document).source_hash
     repaired.camera=type(s.camera)(position=(1,2,3))
-    with pytest.raises(UnsupportedScene,match="camera"):
-        reconcile_sphere_repair(g,b,repaired,expected_source_hash=g.source_hash)
+    repaired.environment=(.4,.5,.6)
+    settings=reconcile_sphere_repair(g,b,repaired,expected_source_hash=g.source_hash)
+    rebound=bind_scene(settings.graph,native_only=True)
+    assert rebound.scene.camera==repaired.camera
+    assert rebound.scene.environment==repaired.environment
+    assert settings.graph.source_hash==compile_graph(settings.document).source_hash
     with pytest.raises(ValueError,match="stale"):
         reconcile_sphere_repair(g,b,repaired,expected_source_hash="0"*64)
 

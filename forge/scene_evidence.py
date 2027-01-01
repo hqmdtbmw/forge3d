@@ -9,7 +9,7 @@ from numbers import Integral
 import copy
 
 from .engine_scene import to_engine_scene, UnsupportedScene
-from .graph_actions import scene_delta, _add_content_node
+from .graph_actions import scene_delta, settings_patches, _add_content_node
 from .scenegraph_edits import apply_patches
 from .scenegraph import compile_graph, digest
 
@@ -120,8 +120,6 @@ def reconcile_engine_repair(graph, binding, repaired, *, expected_source_hash):
     if getattr(binding.scene,"geometry_mode",None)!="native":
         raise UnsupportedScene("analytic repairs need an exact backend implementation")
     before=binding.scene
-    if before.camera!=repaired.camera:
-        raise UnsupportedScene("camera repair is not representable in graph v1")
     if getattr(before,"boxes",[]) or getattr(before,"meshes",[]) or getattr(repaired,"boxes",[]) or getattr(repaired,"meshes",[]):
         raise UnsupportedScene("this repair bridge supports spheres and planes")
     if len(repaired.planes)<len(before.planes):
@@ -135,7 +133,9 @@ def reconcile_engine_repair(graph, binding, repaired, *, expected_source_hash):
     # are handled separately below, with their own stable identities.
     sphere_result=copy.copy(repaired)
     sphere_result.planes=list(before.planes)
-    patches=scene_delta(graph,before,sphere_result,binding.object_ids[:len(before.spheres)])
+    sphere_result.camera,sphere_result.environment=before.camera,before.environment
+    patches=settings_patches(before,repaired)
+    patches+=scene_delta(graph,before,sphere_result,binding.object_ids[:len(before.spheres)])
     reserved={k:n.spec() for k,n in graph.nodes.items()}
     reserved.update({p["node"]:p["value"] for p in patches if p["op"]=="add" and not p["path"]})
     def material_id(slot):
