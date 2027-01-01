@@ -106,8 +106,13 @@ def measure(width=160, height=120) -> dict:
         big = rebuild(small.scene, camera=type(src.camera)(**{**small.scene.camera.__dict__, "width": 640, "height": 360}))
         b = bake(big, samples=64)
         # the real movie-export path: parallel frames piped to the encoder, timed to the finished file
+        import shutil
         from .movie import export_movie
-        mv = export_movie(big, b, Path(d) / "movie640.mp4", seconds=10.0)
+        if shutil.which("ffmpeg"):
+            mv = export_movie(big, b, Path(d) / "movie640.mp4", seconds=10.0)
+        else:   # no encoder on this machine: the movie gates are unmeasured, not passed
+            mv = {"status": "UNVERIFIED: ffmpeg not available on this machine", "realtime_factor": 0.0,
+                  "encode_check": {"invisible": False}}
         rf_640 = mv["realtime_factor"]
 
         t = time.perf_counter()
@@ -152,7 +157,7 @@ def measure(width=160, height=120) -> dict:
                     "the repo's test assets; it becomes evidence only when the same brief runs on both"},
         "movie_export": {"realtime_factor_at_160x120": round(realtime_factor, 2),
                          "realtime_factor_at_640x360": round(rf_640, 2), "encoded_640x360": mv,
-                         "one_hour_video_minutes_at_640x360": round(60 / rf_640, 1),
+                         "one_hour_video_minutes_at_640x360": round(60 / rf_640, 1) if rf_640 else None,
                          "target_realtime_factor": 2.0, "passed_at_640x360": rf_640 >= 2.0},
         "model_tier": {"used": "none: deterministic engine; typed edits need no model (forge.act)",
                        "weak_model_driving": "UNVERIFIED: harness not built yet"},
@@ -168,13 +173,15 @@ def measure(width=160, height=120) -> dict:
         "export_fidelity": og["export_fidelity"]["passed"],
         "video_unseen_view_invisible": bool(vid["new_view_check"]["invisible"]),
         "runtime_invisible_vs_film": bool(rt["quality_vs_film"]["invisible"]),
-        "movie_encode_invisible": bool(report["movie_export"]["encoded_640x360"]["encode_check"]["invisible"]),
+        **({} if "status" in mv else
+           {"movie_encode_invisible": bool(mv["encode_check"]["invisible"])}),
         "separability": sep["passed"], "enhancement_proofs": all(e["passed"] for e in enh),
         "no_model_calls": report["ai_cost"]["model_calls"] == 0}
     measured_ok = all(report["measured_gates"].values())
     unverified = sep["unverified"] + ["weak-model driving harness",
                                       "speed vs the largest AI on the same brief (ratios above compare different briefs)"] + \
-        ([] if report["movie_export"]["passed_at_640x360"] else ["movie export at 2x real time above 640x360"])
+        ([] if report["movie_export"]["passed_at_640x360"] else
+         [mv.get("status", "movie export at 2x real time at 640x360 (this run measured below it)")])
     report["law_gate"] = {"passed_measured": measured_ok, "unverified": unverified,
                           "passed": measured_ok and not unverified}
     report["seconds"] = round(time.perf_counter() - t_all, 2)
