@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "solid": {
+    "op": "difference",
+    "left": {"op": "box", "center": [0,0,0], "size": [0.08,0.02,0.06]},
+    "right": {"op": "cylinder", "center": [0,0,0], "radius": 0.01, "height": 0.04}
+  }
+}
