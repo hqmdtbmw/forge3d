@@ -18,6 +18,7 @@ def reference():
         ((87, 162, 123, 243), "#326080"), ((132, 162, 168, 243), "#326080"),
     ]:
         brush.rounded_rectangle(bounds, radius=6, fill=color)
+    brush.rectangle((104,30,151,43), fill="#152a44")
     return im
 
 

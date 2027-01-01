@@ -17,6 +17,10 @@ for(const [name,width,height,color] of [["head",78,54,0xffa33d],["body",90,83,0x
   assert.ok(Math.abs(size.x-width*1.6/232)<1e-5 && Math.abs(size.y-height*1.6/232)<1e-5 && size.z>0);
   assert.equal(part.material.color.getHex(),color);
 }
+const visor=robot.getObjectByName('headMark0');
+assert.equal(visor.parent.name,'head');
+assert.equal(visor.material.color.getHex(),0x152a44);
+assert.ok(visor.position.z>0);
 const mixer=new T.AnimationMixer(scene);
 let samples=0;
 for(const clip of animations){

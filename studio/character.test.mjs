@@ -34,3 +34,13 @@ test('reject merged limbs, ambiguous textures and missing parts',()=>{
   empty.data.fill(0);
   assert.throws(()=>parts(empty),/six/);
 });
+
+test('preserve a contrasting inset visor as a moving head detail',()=>{
+  const image=sample();
+  image.rect(29,6,6,2,20);
+  const head=compile(image).root.getObjectByName('head');
+  assert.equal(head.children.length,1);
+  const visor=head.children[0];
+  assert.equal(visor.material.color.getHex(),20*65536);
+  assert.ok(visor.position.z>0);
+});

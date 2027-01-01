@@ -39,7 +39,7 @@ async function load(file){
   dirty=true;
   if(asset) {
     scene.remove(asset.root);
-    asset.root.children.forEach(m=>{m.geometry.dispose();m.material.dispose();});
+    asset.root.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose();}});
     asset=mixer=null;
   }
   try{
@@ -86,5 +86,6 @@ function sample(){
     [87,162,37,82,'#326080'],[132,162,37,82,'#326080']]){
     ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,6);ctx.fill();
   }
+  ctx.fillStyle='#152a44';ctx.fillRect(104,30,48,14);
   return c;
 }
