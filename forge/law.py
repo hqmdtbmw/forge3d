@@ -148,9 +148,11 @@ def measure(width=160, height=120) -> dict:
             "video_48_frames": vid["seconds"], "glb_export": round(export_s, 3),
             "typed_edit_p95": round(edit_ms / 1000, 4), "resolution": [width, height]},
         "vs_comparator": {
-            "build_speedup_conservative": round(COMPARATOR["build_seconds"][0] / max(total_s, 1e-9)),
-            "preview_speedup": round(COMPARATOR["preview_render_seconds"] / max(preview_s, 1e-9)),
-            "note": "indicative: comparator is a full character build, FORGE times are the repo's test assets"},
+            "status": "UNVERIFIED",
+            "build_ratio_different_briefs": round(COMPARATOR["build_seconds"][0] / max(total_s, 1e-9)),
+            "preview_ratio_different_briefs": round(COMPARATOR["preview_render_seconds"] / max(preview_s, 1e-9)),
+            "note": "not a measured frontier win: the comparator is a full character build and FORGE's figures are "
+                    "the repo's test assets; it becomes evidence only when the same brief runs on both"},
         "movie_export": {"realtime_factor_at_160x120": round(realtime_factor, 2),
                          "realtime_factor_at_640x360": round(rf_640, 2),
                          "one_hour_video_minutes_at_640x360": round(60 / rf_640, 1),
@@ -172,7 +174,8 @@ def measure(width=160, height=120) -> dict:
         "separability": sep["passed"], "enhancement_proofs": all(e["passed"] for e in enh),
         "no_model_calls": report["ai_cost"]["model_calls"] == 0}
     measured_ok = all(report["measured_gates"].values())
-    unverified = sep["unverified"] + ["weak-model driving harness"] + \
+    unverified = sep["unverified"] + ["weak-model driving harness",
+                                      "speed vs the largest AI on the same brief (ratios above compare different briefs)"] + \
         ([] if report["movie_export"]["passed_at_640x360"] else ["movie export at 2x real time above 640x360"])
     report["law_gate"] = {"passed_measured": measured_ok, "unverified": unverified,
                           "passed": measured_ok and not unverified}
@@ -184,6 +187,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="forge.law", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--json", type=Path)
+    ap.add_argument("--diagnostic", action="store_true",
+                    help="exit 0 when every measured gate passes, even with UNVERIFIED items (for CI diagnostics, "
+                         "never for release); without it, the exit code is the full law gate")
     a = ap.parse_args(argv)
     r = measure()
     w = r["wall_clock_seconds"]
@@ -193,8 +199,8 @@ def main(argv=None) -> int:
           f"film {w['film_render_512spp']} s, bake {w['runtime_bake']} s, 48-frame video {w['video_48_frames']} s, "
           f"GLB {w['glb_export']} s, typed edit {w['typed_edit_p95']} s")
     v = r["vs_comparator"]
-    print(f"vs comparator: build x{v['build_speedup_conservative']:,} faster (conservative), "
-          f"preview x{v['preview_speedup']:,} ({v['note']})")
+    print(f"vs comparator: UNVERIFIED. Different briefs: build ratio x{v['build_ratio_different_briefs']:,}, "
+          f"preview ratio x{v['preview_ratio_different_briefs']:,} ({v['note']})")
     m = r["movie_export"]
     print(f"movie export: x{m['realtime_factor_at_160x120']} real time at 160x120, x{m['realtime_factor_at_640x360']} at "
           f"640x360 (1 h of video in {m['one_hour_video_minutes_at_640x360']} min; target x2)")
@@ -211,7 +217,9 @@ def main(argv=None) -> int:
     print(f"law gate: measured {'PASS' if g['passed_measured'] else 'FAIL'}; unverified: {'; '.join(g['unverified'])}")
     if a.json:
         a.json.write_text(json.dumps(r, indent=2, default=float))
-    return 0 if g["passed_measured"] else 1
+    if a.diagnostic:
+        return 0 if g["passed_measured"] else 1
+    return 0 if g["passed"] else 1
 
 
 if __name__ == "__main__":
