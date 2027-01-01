@@ -1,0 +1,16 @@
+{
+  "id": "sphere-drop-trio",
+  "kind": "trajectory",
+  "description": "Three spheres of different size, height and restitution (rubber, wood, steel-on-stone), spaced so they never touch each other. Tests per-body events in one simulation.",
+  "bodies": [
+    {"position": [-1.0, 2.0, 0.0], "radius": 0.05, "restitution": 0.85},
+    {"position": [0.0, 1.5, 0.0], "radius": 0.15, "restitution": 0.5},
+    {"position": [1.0, 0.8, 0.0], "radius": 0.2, "restitution": 0.3}
+  ],
+  "duration": 4.0,
+  "rate_hz": 240.0,
+  "g": 9.81,
+  "reference": {"type": "analytic-bounce"},
+  "score": {"length_scale": 0.05, "gates": {"penetration_max": 1e-6}},
+  "budget_seconds": 1.0
+}
