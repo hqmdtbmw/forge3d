@@ -14,3 +14,7 @@ jobs:
       - run: python -m pytest -q
       - run: python -m forge.bench
       - run: python -m forge.perfect examples/perfect/rubbish.json
+      - run: python -I examples/distill/make_assets.py build/assets
+      - run: python -m forge.distill build/assets/props.obj
+      - run: python -m forge.oneshot build/assets/props.obj
+      - run: python -m forge.compile examples/perfect/rubbish.json --out build/compile
