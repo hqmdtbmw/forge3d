@@ -105,13 +105,10 @@ def measure(width=160, height=120) -> dict:
         small = perfect(rebuild(src, camera=type(src.camera)(**{**src.camera.__dict__, "width": 64, "height": 36})))
         big = rebuild(small.scene, camera=type(src.camera)(**{**small.scene.camera.__dict__, "width": 640, "height": 360}))
         b = bake(big, samples=64)
-        from .imageio import write_png
-        fdir = Path(d) / "frames640"
-        fdir.mkdir()
-        t = time.perf_counter()
-        for i in range(12):   # the same export path as the video target: render and write each frame
-            write_png(fdir / f"{i:04d}.png", render_baked(big, b, camera=orbit_camera(big, 30.0 * i)))
-        rf_640 = (12 / 24.0) / (time.perf_counter() - t)
+        # the real movie-export path: parallel frames piped to the encoder, timed to the finished file
+        from .movie import export_movie
+        mv = export_movie(big, b, Path(d) / "movie640.mp4", seconds=10.0)
+        rf_640 = mv["realtime_factor"]
 
         t = time.perf_counter()
         glb = to_glb(src)
@@ -154,7 +151,7 @@ def measure(width=160, height=120) -> dict:
             "note": "not a measured frontier win: the comparator is a full character build and FORGE's figures are "
                     "the repo's test assets; it becomes evidence only when the same brief runs on both"},
         "movie_export": {"realtime_factor_at_160x120": round(realtime_factor, 2),
-                         "realtime_factor_at_640x360": round(rf_640, 2),
+                         "realtime_factor_at_640x360": round(rf_640, 2), "encoded_640x360": mv,
                          "one_hour_video_minutes_at_640x360": round(60 / rf_640, 1),
                          "target_realtime_factor": 2.0, "passed_at_640x360": rf_640 >= 2.0},
         "model_tier": {"used": "none: deterministic engine; typed edits need no model (forge.act)",
@@ -171,6 +168,7 @@ def measure(width=160, height=120) -> dict:
         "export_fidelity": og["export_fidelity"]["passed"],
         "video_unseen_view_invisible": bool(vid["new_view_check"]["invisible"]),
         "runtime_invisible_vs_film": bool(rt["quality_vs_film"]["invisible"]),
+        "movie_encode_invisible": bool(report["movie_export"]["encoded_640x360"]["encode_check"]["invisible"]),
         "separability": sep["passed"], "enhancement_proofs": all(e["passed"] for e in enh),
         "no_model_calls": report["ai_cost"]["model_calls"] == 0}
     measured_ok = all(report["measured_gates"].values())
