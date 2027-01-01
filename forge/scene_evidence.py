@@ -6,9 +6,10 @@ messages or silently discard unsupported camera, lighting or ground changes.
 from __future__ import annotations
 from dataclasses import dataclass
 from numbers import Integral
+import copy
 
 from .engine_scene import to_engine_scene, UnsupportedScene
-from .graph_actions import scene_delta
+from .graph_actions import scene_delta, _add_content_node
 from .scenegraph_edits import apply_patches
 from .scenegraph import compile_graph, digest
 
@@ -107,8 +108,8 @@ def map_defects(binding, defects, *, related_indices=None):
     return out
 
 
-def reconcile_sphere_repair(graph, binding, repaired, *, expected_source_hash):
-    """Convert a real engine repair to patches; reject unrepresentable changes.
+def reconcile_engine_repair(graph, binding, repaired, *, expected_source_hash):
+    """Convert a real sphere/plane repair to patches; reject unrepresentable changes.
 
     A repair can move multiple dependent spheres. The returned patch includes
     all observed changes, not just the initially edited node.
@@ -118,17 +119,73 @@ def reconcile_sphere_repair(graph, binding, repaired, *, expected_source_hash):
     _check_binding(binding)
     if getattr(binding.scene,"geometry_mode",None)!="native":
         raise UnsupportedScene("analytic repairs need an exact backend implementation")
-    if binding.scene.camera!=repaired.camera:
+    before=binding.scene
+    if before.camera!=repaired.camera:
         raise UnsupportedScene("camera repair is not representable in graph v1")
-    used={int(s.material) for s in repaired.spheres}
+    if getattr(before,"boxes",[]) or getattr(before,"meshes",[]) or getattr(repaired,"boxes",[]) or getattr(repaired,"meshes",[]):
+        raise UnsupportedScene("this repair bridge supports spheres and planes")
+    if len(repaired.planes)<len(before.planes):
+        raise UnsupportedScene("plane removal requires an explicit structural patch")
+    used={int(s.material) for s in repaired.spheres+repaired.planes}
     for i,m in enumerate(repaired.materials):
-        if i not in used and (i>=len(binding.scene.materials)
-                              or m.albedo!=binding.scene.materials[i].albedo):
+        if i not in used and (i>=len(before.materials)
+                              or tuple(m.albedo)!=tuple(before.materials[i].albedo)):
             raise UnsupportedScene("unused material repair cannot be mapped to an instance")
-    patches=scene_delta(graph,binding.scene,repaired,binding.object_ids)
+    # The sphere delta is evaluated with the original plane list; plane edits
+    # are handled separately below, with their own stable identities.
+    sphere_result=copy.copy(repaired)
+    sphere_result.planes=list(before.planes)
+    patches=scene_delta(graph,before,sphere_result,binding.object_ids[:len(before.spheres)])
+    reserved={k:n.spec() for k,n in graph.nodes.items()}
+    reserved.update({p["node"]:p["value"] for p in patches if p["op"]=="add" and not p["path"]})
+    def material_id(slot):
+        rgb=tuple(repaired.materials[slot].albedo)
+        for i,mid in enumerate(binding.material_ids):
+            if tuple(before.materials[i].albedo)==rgb:
+                return mid
+        return _add_content_node(graph,patches,reserved,"material",{"albedo":list(rgb)})
+    def plane_geometry(p):
+        return _add_content_node(graph,patches,reserved,"plane",{
+            "point":[float(x) for x in p.point],"normal":[float(x) for x in p.normal]})
+    for i,old in enumerate(before.planes):
+        new=repaired.planes[i]
+        ident=binding.object_ids[len(before.spheres)+i]
+        inst=graph.nodes[ident].spec()
+        geom,mat=inst["inputs"]
+        if tuple(old.point)!=tuple(new.point) or tuple(old.normal)!=tuple(new.normal):
+            geom=plane_geometry(new)
+            patches.append({"op":"set","node":ident,"path":["params","translation"],"value":[0.,0.,0.]})
+        if tuple(before.materials[old.material].albedo)!=tuple(repaired.materials[new.material].albedo):
+            mat=material_id(new.material)
+        if [geom,mat]!=inst["inputs"]:
+            patches.append({"op":"set","node":ident,"path":["inputs"],"value":[geom,mat]})
+    if len(repaired.planes)>len(before.planes):
+        if len(graph.outputs)!=1 or graph.nodes[graph.outputs[0]].kind!="group":
+            raise UnsupportedScene("adding a plane requires a single output group")
+        root=graph.outputs[0]
+        # A subtree binding must not add ground to a different graph root.
+        _,full_ids=to_engine_scene(graph,native_only=True)
+        if tuple(full_ids)!=binding.object_ids:
+            raise UnsupportedScene("cannot add ground through a subtree binding")
+        inputs=graph.nodes[root].spec()["inputs"]
+        for i in range(len(before.planes),len(repaired.planes)):
+            plane=repaired.planes[i]
+            geom,mat=plane_geometry(plane),material_id(plane.material)
+            ident="surface."+digest({"root":root,"ordinal":i,"geometry":geom,"material":mat})[:24]
+            spec={"id":ident,"kind":"instance","params":{"translation":[0.,0.,0.]},"inputs":[geom,mat]}
+            if ident in reserved:
+                raise UnsupportedScene("new plane instance ID collision")
+            reserved[ident]=spec
+            patches.append({"op":"add","node":ident,"path":[],"value":spec})
+            patches.append({"op":"add","node":root,"path":["inputs",len(inputs)],"value":ident})
+            inputs.append(ident)
     result=apply_patches(graph,patches,expected_source_hash=expected_source_hash)
     clean=compile_graph(result.document)
     if result.graph.source_hash!=clean.source_hash or any(
             result.graph.nodes[k].content_hash!=clean.nodes[k].content_hash for k in clean.nodes):
         raise ValueError("repair differs from clean reconstruction")
     return result
+
+
+# Backwards-compatible name from the first evidence-binding draft.
+reconcile_sphere_repair = reconcile_engine_repair

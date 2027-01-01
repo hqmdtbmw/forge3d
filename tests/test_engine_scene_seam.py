@@ -45,6 +45,18 @@ def test_native_ids_and_render_match_graph():
     np.testing.assert_allclose(t,ref_t,atol=1e-12)
     with pytest.raises(ValueError):
         scene.intersect(origins,np.zeros_like(directions))
+    # The first surface is > epsilon in ray t but < epsilon in metres.
+    one=compile_graph(dict(version=1,nodes=[
+        n("s","sphere",dict(center=[0,0,0],radius=.2)),
+        n("m","material",dict(albedo=[.5,.5,.5])),
+        n("i","instance",dict(translation=[0,0,0]),["s","m"])],outputs=["i"]))
+    native,_=to_engine_scene(one,native_only=True)
+    o=np.array([[0,0,.2+0.75e-6]])
+    d=np.array([[0,0,-.25]])
+    t,ids=native.intersect(o,d)
+    rt,ri=GraphScene(one).intersect(o,d)
+    np.testing.assert_array_equal(ids,ri)
+    np.testing.assert_allclose(t,rt,atol=1e-12)
 
 
 def test_csg_exact_adapter_and_native_rejection():

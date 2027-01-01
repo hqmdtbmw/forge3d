@@ -74,11 +74,11 @@ def apply_graph(graph, text, *, expected_source_hash, action=None):
     if re.search(r"\b(add|remove|delete|brighter|darker)\b", text, re.I):
         raise UnsupportedScene("use typed graph patches for structural or lighting edits")
     scene, ids = to_engine_scene(graph, native_only=True)
-    if len(scene.spheres) != len(ids):
-        raise UnsupportedScene("legacy action requires sphere-only graph")
+    if getattr(scene,"boxes",[]) or getattr(scene,"meshes",[]):
+        raise UnsupportedScene("legacy action requires spheres and optional planes")
     if action is None:
         from .act import apply as action
     updated, message = action(scene, text)
-    patches = scene_delta(graph, scene, updated, ids)
+    patches = scene_delta(graph, scene, updated, ids[:len(scene.spheres)])
     result = apply_patches(graph, patches, expected_source_hash=expected_source_hash)
     return result, message

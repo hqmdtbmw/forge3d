@@ -15,14 +15,12 @@ Supply the engine's structured related indices by defect ordinal, or the
 record is marked `relations_complete=False`. Ground/contact relationships
 not represented in v1 remain incomplete.
 
-`reconcile_sphere_repair(graph, binding, repaired_scene,
-expected_source_hash=...)` translates all observed sphere moves, radius and
-material changes into copy-on-write graph patches, verifies the clean rebuild,
-and rejects stale bindings. It rejects camera, ground, environment, box,
-mesh, and analytic changes that v1 cannot represent. An engine repair that
-adds ground cannot yet round-trip through graph v1; add an explicit unbounded
-plane schema and a structured relation contract before claiming that gate.
-Do not remove the ground or substitute a large finite box to make it pass.
+`reconcile_engine_repair(graph, binding, repaired_scene,
+expected_source_hash=...)` translates sphere and plane changes into
+copy-on-write graph patches, verifies the clean rebuild, and rejects stale
+bindings. Added ground round-trips as an actual unbounded plane. Camera,
+environment, box/mesh and unsupported analytic changes fail explicitly.
+See semantic-planes.md for structural restrictions.
 
 This adapter does not implement the engine's physics or defect detection.
 Native-only consumers must reject analytic-mode scenes until the engine
