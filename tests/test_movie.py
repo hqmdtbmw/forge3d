@@ -43,3 +43,19 @@ def test_movie_export_is_encoded_invisibly(tmp_path):
     assert r["frames"] == 24 and (tmp_path / "m.mp4").stat().st_size > 0
     assert r["encode_check"]["invisible"], r["encode_check"]
     assert r["realtime_factor"] > 0
+
+
+def test_native_runtime_matches_python_runtime():
+    from forge.native import NativeRuntime, load
+    if load() is None:
+        pytest.skip("no C compiler on this machine")
+    sc = scene(160, 90)
+    b = bake(sc, samples=16)
+    fr = FastRuntime(sc, b)
+    nr = NativeRuntime(fr)
+    for ang in (0, 75, 160, 250):
+        cam = orbit_camera(sc, ang)
+        a = fr.render_srgb8(cam).astype(float) / 255
+        n = nr.render_srgb8(cam).astype(float) / 255
+        assert ssim(a, n) > 0.9999
+        assert np.mean(np.abs(a - n) > 2 / 255) < 1e-3   # a few silhouette pixels may round the other way

@@ -46,7 +46,7 @@ def _frame(args):
 
 
 def export_movie(scene, bake_state, out: Path, seconds: float = 10.0, fps: int = 24,
-                 workers: int | None = None) -> dict:
+                 workers: int | None = None, use_native: bool = True) -> dict:
     """Render a turntable of `seconds` at `fps` and encode it. Returns timings."""
     from .compile import _scene_to_dict
     if not shutil.which("ffmpeg"):
@@ -56,17 +56,32 @@ def export_movie(scene, bake_state, out: Path, seconds: float = 10.0, fps: int =
     workers = workers or os.cpu_count() or 1
     t0 = time.perf_counter()
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                            "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+                            "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "14",
                             "-pix_fmt", "yuv420p", str(out)], stdin=subprocess.PIPE)
-    with ProcessPoolExecutor(workers, initializer=_init, initargs=(_scene_to_dict(scene), bake_state)) as pool:
-        for _, data in pool.map(_frame, [(i, n) for i in range(n)], chunksize=max(1, n // (workers * 4))):
-            enc.stdin.write(data)
+    renderer = "python"
+    native = None
+    if use_native:
+        try:
+            from .native import NativeRuntime
+            from .runtime import FastRuntime
+            native = NativeRuntime(FastRuntime(scene, bake_state))
+            renderer = "native"
+        except RuntimeError:
+            native = None
+    if native is not None:   # the C kernel already uses every core for each frame
+        from .compile import orbit_camera
+        for i in range(n):
+            enc.stdin.write(native.render_srgb8(orbit_camera(scene, 360.0 * i / n)).tobytes())
+    else:
+        with ProcessPoolExecutor(workers, initializer=_init, initargs=(_scene_to_dict(scene), bake_state)) as pool:
+            for _, data in pool.map(_frame, [(i, n) for i in range(n)], chunksize=max(1, n // (workers * 4))):
+                enc.stdin.write(data)
     enc.stdin.close()
     if enc.wait() != 0:
         raise RuntimeError("ffmpeg failed")
     wall = time.perf_counter() - t0
     check = encode_check(scene, bake_state, out, n, w, h, frame=n // 3)
-    return {"encode_check": check, "frames": n, "fps": fps, "video_seconds": seconds, "wall_seconds": round(wall, 3),
+    return {"renderer": renderer, "encode_check": check, "frames": n, "fps": fps, "video_seconds": seconds, "wall_seconds": round(wall, 3),
             "realtime_factor": round(seconds / wall, 2), "workers": workers, "resolution": [w, h],
             "one_hour_video_minutes": round(60 / (seconds / wall), 1), "bytes": out.stat().st_size}
 
@@ -103,6 +118,7 @@ def main(argv=None) -> int:
     ap.add_argument("--width", type=int, default=640)
     ap.add_argument("--height", type=int, default=360)
     ap.add_argument("--workers", type=int)
+    ap.add_argument("--python", action="store_true", help="use the Python runtime instead of the native one")
     a = ap.parse_args(argv)
     from .perfect import perfect
     from .perfect.repair import rebuild
@@ -115,9 +131,9 @@ def main(argv=None) -> int:
     t = time.perf_counter()
     b = bake(sc, samples=128)
     bake_s = time.perf_counter() - t
-    r = export_movie(sc, b, a.out, a.seconds, workers=a.workers)
+    r = export_movie(sc, b, a.out, a.seconds, workers=a.workers, use_native=not a.python)
     print(f"bake {bake_s:.1f} s (once), then {r['frames']} frames at {a.width}x{a.height} encoded in "
-          f"{r['wall_seconds']} s on {r['workers']} cores: x{r['realtime_factor']} real time "
+          f"{r['wall_seconds']} s ({r['renderer']} renderer, {r['workers']} cores): x{r['realtime_factor']} real time "
           f"(1 h of video in {r['one_hour_video_minutes']} min; target x2)")
     c = r["encode_check"]
     print(f"encoded frame {c['frame']} vs rendered: SSIM {c['ssim']}, Delta E {c['delta_e2000']} -> "
