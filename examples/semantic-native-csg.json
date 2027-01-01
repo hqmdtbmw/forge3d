@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "settings": {"camera": {"position":[3,2,5],"look_at":[0,0.5,0],"up":[0,1,0],"fov_deg":40,"width":64,"height":48},"environment":[0.8,0.9,1.0]},
+  "nodes": [
+    {"id":"ball","kind":"sphere","params":{"center":[0,0,0],"radius":1},"inputs":[]},
+    {"id":"box","kind":"box","params":{"center":[0,0,0],"size":[1.6,1.6,1.6]},"inputs":[]},
+    {"id":"tube","kind":"cylinder","params":{"center":[0,0,0],"radius":0.32,"height":2.6},"inputs":[]},
+    {"id":"body","kind":"union","params":{},"inputs":["ball","box"]},
+    {"id":"cut","kind":"difference","params":{},"inputs":["body","tube"]},
+    {"id":"red","kind":"material","params":{"albedo":[0.7,0.2,0.1]},"inputs":[]},
+    {"id":"grey","kind":"material","params":{"albedo":[0.45,0.45,0.45]},"inputs":[]},
+    {"id":"subject","kind":"instance","params":{"translation":[0,1,0]},"inputs":["cut","red"]},
+    {"id":"floor","kind":"plane","params":{"point":[0,0,0],"normal":[0,1,0]},"inputs":[]},
+    {"id":"ground","kind":"instance","params":{"translation":[0,0,0]},"inputs":["floor","grey"]},
+    {"id":"root","kind":"group","params":{},"inputs":["subject","ground"]}
+  ],
+  "outputs":["root"]
+}
