@@ -17,9 +17,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
+import hashlib
+import posixpath
+
+from .assets import AssetRoot, AssetPathError, closure_digest
 
 import numpy as np
 
@@ -36,24 +41,46 @@ GATE_DE_MAX = 1.0          # mean CIEDE2000 below ~1 is not visible
 
 # ---------- input ----------
 
-def _read_mtl(path: Path) -> tuple[dict, list[str]]:
-    """Kd colours per material name, plus features present that v0 can't import."""
-    colours, unsupported, cur = {}, [], None
-    for line in path.read_text().splitlines():
-        tok = line.split()
+def _read_mtl(data: bytes) -> tuple[dict, list[str]]:
+    """Parse only bytes already read through the selected asset root.
+
+    v0 supports diffuse Kd only. Every other authored directive is reported
+    rather than silently claiming a full material match.
+    """
+    import math
+    colours, unsupported, assigned, cur = {}, [], set(), None
+    for line in data.decode("utf-8").splitlines():
+        tok = line.split("#", 1)[0].split()
         if not tok:
             continue
         if tok[0] == "newmtl":
             cur = " ".join(tok[1:])
+            if not cur:
+                raise ValueError("MTL has an empty material name")
+            if cur in colours:
+                unsupported.append(f"duplicate material {cur!r}")
             colours.setdefault(cur, (0.8, 0.8, 0.8))
         elif tok[0] == "Kd" and cur is not None:
-            colours[cur] = tuple(float(np.clip(float(v), 0.0, 1.0)) for v in tok[1:4])
-        elif tok[0].startswith("map_") or tok[0] in ("bump", "disp", "norm", "Ks", "Ke", "Pr", "Pm"):
+            if len(tok) != 4:
+                unsupported.append("non-RGB Kd")
+                continue
+            try:
+                rgb = tuple(float(v) for v in tok[1:])
+            except ValueError as exc:
+                raise ValueError("invalid MTL Kd") from exc
+            if not all(math.isfinite(v) for v in rgb):
+                raise ValueError("non-finite MTL Kd")
+            if not all(0 <= v <= 1 for v in rgb):
+                unsupported.append(f"out-of-range Kd for {cur!r}")
+            colours[cur] = tuple(min(1., max(0., v)) for v in rgb)
+            assigned.add(cur)
+        else:
             unsupported.append(tok[0])
+    unsupported += [f"missing Kd for {name!r}" for name in sorted(set(colours) - assigned)]
     return colours, unsupported
 
 
-def load_obj(path: Path, with_info: bool = False):
+def load_obj(path: Path, with_info: bool = False, asset_root: Path | None = None):
     """Parse OBJ into parts (one per o/g group and material, then per connected
     component). Vectorised: a multi-megabyte OBJ parses in a fraction of a second.
 
@@ -64,9 +91,15 @@ def load_obj(path: Path, with_info: bool = False):
     dropped: a feature that isn't imported is listed, and full-asset fidelity
     can't pass while one is present."""
     path = Path(path)
+    root = AssetRoot(asset_root if asset_root is not None else path.parent)
+    source_name = root.source_name(path)
+    source_hash, source_bytes = hashlib.sha256(), 0
     vlines, groups, cur, mat = [], {}, "default", None
     inv = {"v": 0, "f": 0, "vt": 0, "vn": 0, "s": 0, "mtllib": [], "usemtl": set(), "other": set()}
-    for line in path.read_text().splitlines():
+    for raw in root.lines(source_name):
+        source_hash.update(raw)
+        source_bytes += len(raw)
+        line = raw.decode("utf-8").rstrip("\r\n")
         if line.startswith("v "):
             vlines.append(line[2:])
         elif line.startswith(("o ", "g ")):
@@ -124,18 +157,23 @@ def load_obj(path: Path, with_info: bool = False):
             part_mats.append(mname)
     if not with_info:
         return parts
-    import hashlib
-    h = hashlib.sha256(path.read_bytes())
-    colours, unsupported = {}, []
+    colours, unsupported, dependencies, seen = {}, [], [], set()
+    base = posixpath.dirname(source_name)
     for lib in inv["mtllib"]:
-        mp = path.parent / lib
-        if mp.is_file():
-            h.update(mp.read_bytes())
-            c, u = _read_mtl(mp)
-            colours.update(c)
-            unsupported += u
-        else:
+        relative = root.reference(lib, base)
+        if relative in seen:
+            continue
+        seen.add(relative)
+        try:
+            data, record = root.read_dependency(relative)
+        except FileNotFoundError:
+            dependencies.append({"path": relative, "status": "missing"})
             unsupported.append(f"missing material library {lib}")
+            continue
+        dependencies.append(record)
+        c, u = _read_mtl(data)
+        colours.update(c)
+        unsupported += u
     for m in inv["usemtl"]:
         if m is not None and m not in colours:
             unsupported.append(f"material {m!r} not defined in any .mtl")
@@ -147,8 +185,10 @@ def load_obj(path: Path, with_info: bool = False):
         unsupported.append("smoothing groups (s)")
     for k in sorted(inv["other"] - {"v", "f", "o", "g", "usemtl", "mtllib", "vt", "vn", "s"}):
         unsupported.append(f"unrecognised directive {k!r}")
-    info = {"fingerprint": h.hexdigest(),
-            "part_albedo": [colours.get(m) if m is not None else None for m in part_mats],
+    info = {"fingerprint": closure_digest(source_hash.hexdigest(), source_bytes, dependencies),
+            "fingerprint_protocol": "forge.asset-closure/1", "source_bytes": source_bytes,
+            "source_sha256": source_hash.hexdigest(),
+            "dependencies": dependencies, "part_albedo": [colours.get(m) if m is not None else None for m in part_mats],
             "inventory": {"vertices": inv["v"], "faces": inv["f"], "vt": inv["vt"], "vn": inv["vn"],
                           "materials_used": sorted(m for m in inv["usemtl"] if m is not None),
                           "mtllib": inv["mtllib"]},
@@ -277,15 +317,25 @@ def distill(parts, part_albedo=None):
     return out, records
 
 
-def measure(src: Path, out_path: Path, width: int = 96, height: int = 72, samples: int = 20000) -> dict:
+def _same_path(a, b):
+    a, b = Path(a), Path(b)
+    return a.resolve() == b.resolve() or (a.exists() and b.exists() and os.path.samefile(a, b))
+
+
+def measure(src: Path, out_path: Path, width: int = 96, height: int = 72, samples: int = 20000,
+            asset_root: Path | None = None) -> dict:
     t0 = time.perf_counter()
-    parts, info = load_obj(src, with_info=True)
+    src, out_path = Path(src), Path(out_path)
+    root = AssetRoot(asset_root if asset_root is not None else src.parent)
+    parts, info = load_obj(src, with_info=True, asset_root=root.root)
+    input_paths = {src.resolve(), *(root.root / d["path"] for d in info["dependencies"])}
+    if any(_same_path(out_path, p) for p in input_paths):
+        raise AssetPathError("output would overwrite an input asset")
     scene_dict, records = distill(parts, info["part_albedo"])
     text = json.dumps(scene_dict, separators=(",", ":"))
     out_path.write_text(text)
     seconds = time.perf_counter() - t0
-    bytes_in = src.stat().st_size + sum((src.parent / m).stat().st_size for m in info["inventory"]["mtllib"]
-                                        if (src.parent / m).is_file())
+    bytes_in = info["source_bytes"] + sum(d.get("bytes", 0) for d in info["dependencies"])
     bytes_out = len(text.encode())
 
     rng = np.random.default_rng(0)
@@ -328,7 +378,11 @@ def measure(src: Path, out_path: Path, width: int = 96, height: int = 72, sample
             "status": ("PASS" if geometry_passed and not unsupported else
                        "FAIL" if not geometry_passed else "UNVERIFIED: source has features v0 does not import"),
             "unsupported": unsupported}
-    return {"input": src.name, "source_fingerprint": info["fingerprint"], "inventory": info["inventory"],
+    return {"input": src.name, "source_fingerprint": info["fingerprint"],
+            "source_fingerprint_protocol": info["fingerprint_protocol"],
+            "source_sha256": info["source_sha256"], "source_bytes": info["source_bytes"],
+            "source_dependencies": info["dependencies"], "inventory": info["inventory"],
+            "bytes_in_scope": "OBJ and resolved MTL files only; other resources not counted",
             "geometry_fidelity": {"passed": geometry_passed, "gates": gates},
             "full_asset_fidelity": full,
             "bytes_in": bytes_in, "bytes_out": bytes_out,
@@ -342,9 +396,19 @@ def main(argv=None) -> int:
     ap.add_argument("asset", type=Path)
     ap.add_argument("--out", type=Path, help="distilled FORGE scene (default: ASSET.forge.json)")
     ap.add_argument("--report", type=Path, help="write the measurement report as JSON")
+    ap.add_argument("--asset-root", type=Path, help="allowed root for source and dependencies (default: source directory)")
     a = ap.parse_args(argv)
     out = a.out or a.asset.with_suffix(".forge.json")
-    rep = measure(a.asset, out)
+    try:
+        if a.report and (_same_path(a.report, a.asset) or _same_path(a.report, out)):
+            raise AssetPathError("report would overwrite the source or output")
+        rep = measure(a.asset, out, asset_root=a.asset_root)
+        if a.report:
+            root = AssetRoot(a.asset_root if a.asset_root is not None else a.asset.parent)
+            if any(_same_path(a.report, root.root / d["path"]) for d in rep["source_dependencies"]):
+                raise AssetPathError("report would overwrite a source dependency")
+    except (ValueError, OSError, UnicodeError) as exc:
+        ap.exit(2, f"asset import: {exc}\n")
     full = rep["full_asset_fidelity"]
     print(f"{full['status'].split(':')[0]}  {rep['input']}: {rep['bytes_in']:,} bytes -> "
           f"{rep['bytes_out']:,} bytes  (x{rep['ratio']:,.0f} smaller, {rep['triangles_in']:,} triangles in)")
