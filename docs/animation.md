@@ -90,6 +90,24 @@ Surface defects checked every frame:
 | foot bound to the other leg | torn joint, every frame |
 | blended weights smeared along the thigh | volume change |
 
+## Animated GLB (`forge/animate/glb.py`)
+
+`python -m forge.animate --glb character.glb` writes the mannequin walking and
+jumping as one glTF 2.0 file with two animations. Each bone is a node, each
+part is its own named mesh on its bone's node (the shirt stays a separate
+garment), and the animation moves the bone nodes. That is plain glTF that any
+viewer or engine can play.
+
+| check | result |
+|---|---|
+| every vertex of every part rebuilt from the file at every frame, against FORGE's own deformation | largest error 3.1e-7 m (float32 rounding) |
+| Khronos glTF validator (the official one) | 0 errors, 0 warnings, 0 infos; 2 animations |
+| size | 489 KB for 9 parts, walk (4 s) + jump (3 s) at 120 fps |
+| export time | 0.45 s |
+
+Parts with blended (smooth) weights need a glTF skin, so the exporter refuses
+them rather than flattening them.
+
 ## Not yet (UNVERIFIED)
 
 - **The reference character's own mesh.** Binding works on any separate-part
@@ -103,4 +121,3 @@ Surface defects checked every frame:
 - A true centre of mass from the bound mesh's parts instead of the pelvis.
 - Turns, stairs and uneven ground.
 - Camera checks (clipping into the character) for animated shots.
-- GLB export of the skeleton and its animation.
