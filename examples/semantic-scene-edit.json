@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "plate.blank",
+      "kind": "box",
+      "params": {
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "size": [
+          0.08,
+          0.02,
+          0.06
+        ]
+      },
+      "inputs": []
+    },
+    {
+      "id": "plate.bore",
+      "kind": "cylinder",
+      "params": {
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "radius": 0.012,
+        "height": 0.04
+      },
+      "inputs": []
+    },
+    {
+      "id": "plate.drilled",
+      "kind": "difference",
+      "params": {},
+      "inputs": [
+        "plate.blank",
+        "plate.bore"
+      ]
+    },
+    {
+      "id": "ball",
+      "kind": "sphere",
+      "params": {
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "radius": 0.012
+      },
+      "inputs": []
+    },
+    {
+      "id": "steel",
+      "kind": "material",
+      "params": {
+        "albedo": [
+          0.4,
+          0.45,
+          0.5
+        ]
+      },
+      "inputs": []
+    },
+    {
+      "id": "paint",
+      "kind": "material",
+      "params": {
+        "albedo": [
+          0.8,
+          0.2,
+          0.1
+        ]
+      },
+      "inputs": []
+    },
+    {
+      "id": "plate.instance",
+      "kind": "instance",
+      "params": {
+        "translation": [
+          0,
+          0,
+          0
+        ]
+      },
+      "inputs": [
+        "plate.drilled",
+        "steel"
+      ]
+    },
+    {
+      "id": "ball.instance",
+      "kind": "instance",
+      "params": {
+        "translation": [
+          0.1,
+          0,
+          0
+        ]
+      },
+      "inputs": [
+        "ball",
+        "paint"
+      ]
+    },
+    {
+      "id": "assembly",
+      "kind": "group",
+      "params": {},
+      "inputs": [
+        "plate.instance",
+        "ball.instance"
+      ]
+    }
+  ],
+  "outputs": [
+    "assembly"
+  ]
+}

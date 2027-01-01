@@ -166,3 +166,16 @@ def compile_recipe(source: str) -> Solid:
     if type(recipe["version"]) is not int or recipe["version"] != 1:
         raise ValueError("expected CRR version 1")
     return Solid(_compile(recipe["solid"]))
+
+
+def combine_solids(op: str, left: Solid, right: Solid) -> Solid:
+    """Compose already compiled solids without expanding or reparsing a tree.
+
+    The caller retains the semantic identity of each operand. The same analytic
+    boundary implementation is used by the CRR v1 JSON compiler.
+    """
+    if op not in ("union", "intersection", "difference"):
+        raise ValueError(f"unknown solid operation {op!r}")
+    if not isinstance(left, Solid) or not isinstance(right, Solid):
+        raise TypeError("expected compiled solids")
+    return Solid(_combine(op, left._query, right._query))
