@@ -187,6 +187,34 @@ def inventory_graph(graph: CompiledGraph) -> FeatureInventory:
                 counts["transform.translation"] += 1
         elif node.kind == "group":
             counts["scene.group"] += 1
+        elif node.kind == "layer":
+            layer_type=node.spec()["params"]["type"].replace("-","_")
+            counts["world.layer_"+layer_type] += 1
+        elif node.kind in {"world","layer_set","composition"}:
+            counts["world."+node.kind] += 1
+        elif node.kind in {"body","garment","hair","accessory","character"}:
+            counts["character."+node.kind] += 1
+        elif node.kind == "rig":
+            counts["animation.rig"] += 1
+        elif node.kind == "motion":
+            counts["animation.motion"] += 1
+        elif node.kind == "physics":
+            counts["physics.solver"] += 1
+        elif node.kind == "intelligence":
+            counts["agent.intelligence"] += 1
+        elif node.kind == "camera":
+            counts["scene.camera"] += 1
+        elif node.kind == "environment":
+            counts["scene.environment"] += 1
+            if node.spec()["params"].get("model")=="nishita":
+                counts["light.physical_sky"] += 1
+        elif node.kind == "field":
+            counts["field.procedural_fbm"] += 1
+            counts["field.continuous_filter"] += 1
+        elif node.kind == "detail_layer":
+            counts["terrain.height_detail"] += 1
+        else:
+            raise ValueError("unclassified semantic node: "+node.kind)
     settings=graph.settings()
     if "camera" in settings:
         counts["scene.camera"] += 1

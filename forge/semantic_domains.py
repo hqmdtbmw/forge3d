@@ -8,7 +8,7 @@ import math
 import re
 
 KINDS = frozenset({"world", "camera", "environment", "rig", "motion", "body",
-                   "garment", "hair", "accessory", "character", "physics", "intelligence", "layer", "layer_set", "composition"})
+                   "garment", "hair", "accessory", "character", "physics", "intelligence", "layer", "layer_set", "composition", "field", "detail_layer"})
 PARTS = frozenset({"body", "garment", "hair", "accessory"})
 EXTRAS = frozenset({"character", "motion", "physics", "intelligence"})
 LAYER_PAYLOAD = {
@@ -150,6 +150,13 @@ def validate_spec(n, validate_camera):
                 or not isinstance(desc["shape"],list) or not desc["shape"]
                 or any(type(x) is not int or x<0 for x in desc["shape"])):
                 raise ValueError(f"{key}: invalid content-addressed array descriptor")
+    elif kind == "field":
+        from .multiscale import validate_field_params
+        validate_field_params(p,key)
+    elif kind == "detail_layer":
+        fields(p,{"mode","units"},key)
+        if p!={"mode":"add-height","units":"metres"}:
+            raise ValueError(f"{key}: unsupported detail operation")
     elif kind == "composition":
         fields(p,{"coordinates"},key)
         if p["coordinates"]!="z-up-metres":
@@ -197,10 +204,16 @@ def validate_edges(n, specs):
         ok = all(k=="layer" for k in kinds)
     elif kind == "layer_set":
         ok = bool(kinds) and all(k=="layer" for k in kinds)
+    elif kind == "field":
+        ok = not refs
+    elif kind == "detail_layer":
+        ok = kinds == ["layer","field"]
+        if ok and specs[refs[0]]["params"]["type"]!="heightfield":
+            raise ValueError(f"{key}: height detail requires a heightfield layer")
     elif kind == "composition":
         ok = (len(kinds)>=2 and "layer_set" in kinds and
-              any(k in {"group","instance"} for k in kinds) and
-              all(k in {"layer_set","group","instance"} for k in kinds))
+              any(k in {"group","instance","detail_layer"} for k in kinds) and
+              all(k in {"layer_set","group","instance","detail_layer"} for k in kinds))
     elif kind == "motion":
         ok = kinds == ["rig"]
         if ok:
@@ -275,6 +288,21 @@ def validate_worlds(specs, outputs, settings):
             pending.extend(n["inputs"])
     stage=specs[world["inputs"][0]]
     if stage["kind"]=="composition":
+        layer_nodes=set()
+        for child in stage["inputs"]:
+            if specs[child]["kind"]=="layer_set":
+                pending_layers=[child]
+                while pending_layers:
+                    layer=pending_layers.pop()
+                    if layer not in layer_nodes:
+                        layer_nodes.add(layer);pending_layers.extend(specs[layer]["inputs"])
+        targets=set()
+        for child in stage["inputs"]:
+            if specs[child]["kind"]=="detail_layer":
+                target=specs[child]["inputs"][0]
+                if target not in layer_nodes or target in targets:
+                    raise ValueError("detail layer must target one existing base layer exactly once")
+                targets.add(target)
         if ("lens_mm" not in specs[world["inputs"][1]]["params"] or
             specs[world["inputs"][2]]["params"].get("model")!="nishita"):
             raise ValueError("Z-up composition requires the physical Z-up camera and sky")

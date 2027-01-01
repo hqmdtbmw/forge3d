@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "terrain",
+      "kind": "layer",
+      "params": {
+        "type": "heightfield",
+        "payload": {
+          "height": {
+            "object": "98b3a1098eaa4d1d59a23504865c62f901e0210d0c1b3e678fc327a54fa7f52c",
+            "bytes": 192,
+            "dtype": "<f4",
+            "shape": [
+              4,
+              4
+            ]
+          },
+          "original_height": {
+            "object": "98b3a1098eaa4d1d59a23504865c62f901e0210d0c1b3e678fc327a54fa7f52c",
+            "bytes": 192,
+            "dtype": "<f4",
+            "shape": [
+              4,
+              4
+            ]
+          }
+        },
+        "attributes": {
+          "width_m": 4,
+          "height_m": 4
+        }
+      },
+      "inputs": []
+    },
+    {
+      "id": "layers",
+      "kind": "layer_set",
+      "params": {
+        "format": "forge.world-graph/1"
+      },
+      "inputs": [
+        "terrain"
+      ]
+    },
+    {
+      "id": "camera",
+      "kind": "camera",
+      "params": {
+        "position": [
+          0,
+          0,
+          5
+        ],
+        "look_at": [
+          1,
+          0,
+          0
+        ],
+        "lens_mm": 22
+      },
+      "inputs": [
+        "terrain"
+      ]
+    },
+    {
+      "id": "sky",
+      "kind": "environment",
+      "params": {
+        "model": "nishita",
+        "altitude_m": 1200,
+        "sun_elevation_deg": 30,
+        "sun_rotation_deg": 225,
+        "sun_angular_diameter_deg": 0.65,
+        "sun_strength": 3.4,
+        "sky_strength": 0.6,
+        "air_density": 1,
+        "dust_density": 1.1,
+        "ozone_density": 1
+      },
+      "inputs": [
+        "terrain"
+      ]
+    },
+    {
+      "id": "field",
+      "kind": "field",
+      "params": {
+        "algorithm": "value-noise-fbm/1",
+        "seed": 52,
+        "base_cell_m": "8",
+        "amplitude_m": "2",
+        "hurst": 0.7
+      },
+      "inputs": []
+    },
+    {
+      "id": "detail",
+      "kind": "detail_layer",
+      "params": {
+        "mode": "add-height",
+        "units": "metres"
+      },
+      "inputs": [
+        "terrain",
+        "field"
+      ]
+    },
+    {
+      "id": "stage",
+      "kind": "composition",
+      "params": {
+        "coordinates": "z-up-metres"
+      },
+      "inputs": [
+        "layers",
+        "detail"
+      ]
+    },
+    {
+      "id": "world",
+      "kind": "world",
+      "params": {
+        "time_seconds": 0
+      },
+      "inputs": [
+        "stage",
+        "camera",
+        "sky"
+      ]
+    }
+  ],
+  "outputs": [
+    "world"
+  ]
+}
