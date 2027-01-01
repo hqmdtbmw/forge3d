@@ -6,7 +6,7 @@ Protocol: "the production gate and the optimisation objective".
 
 ## What it does
 
-Every benchmark scene is a JSON manifest in `benchmarks/scenes/`. The harness
+Every benchmark scene is a JSON manifest in `forge/scenes/` (shipped inside the package). The harness
 builds the scene's reference, runs (or loads) a candidate, scores each axis, and
 combines them into one **Reality Score from 0 to 100**. Any hard gate failing
 makes the score 0: a render that looks good but broke a physical law is not real.

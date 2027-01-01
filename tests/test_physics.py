@@ -62,3 +62,16 @@ def test_trajectory_validation():
         trajectory_rmse(ref[:10], ref)                # does not cover the span
     with pytest.raises(ValueError):
         trajectory_rmse(ref[:, :3], ref)              # malformed columns
+
+
+def test_body_starting_at_rest_on_the_ground_stays_there():
+    sim = simulate_event_driven([Body((0, 0.1, 0), 0.1)], 1.0)
+    assert np.allclose(sim[:, 2], 0.1)
+
+
+def test_simultaneous_impacts_all_bounce():
+    bodies = [Body((0, 1, 0), 0.1, restitution=0.7), Body((1, 1, 0), 0.1, restitution=0.7)]
+    sim = simulate_event_driven(bodies, 3.0)
+    ref = bouncing_sphere_reference(x=1.0)
+    assert max_penetration_plane(sim, [0.1, 0.1]) == 0.0
+    assert trajectory_rmse(sim[:, [0, 4, 5, 6]], ref) < 1e-9

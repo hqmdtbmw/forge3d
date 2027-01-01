@@ -42,7 +42,8 @@ def _time_of_impact(y: float, vy: float, r: float, g: float, plane_y: float) -> 
 
 
 def simulate_event_driven(bodies: list[Body], duration: float, rate_hz: float = 240.0,
-                          g: float = 9.81, plane_y: float = 0.0, rest_speed: float = 1e-3) -> np.ndarray:
+                          g: float = 9.81, plane_y: float = 0.0, rest_speed: float = 1e-3,
+                          contact_tol: float = 1e-9) -> np.ndarray:
     """Exact event-driven simulation, sampled at rate_hz. Returns (N, 1+3K)."""
     pos = np.array([b.position for b in bodies], dtype=np.float64)
     vel = np.array([b.velocity for b in bodies], dtype=np.float64)
@@ -63,12 +64,26 @@ def simulate_event_driven(bodies: list[Body], duration: float, rate_hz: float = 
         pos[moving, 1] -= 0.5 * g * dt * dt
         vel[moving, 1] -= g * dt
 
+    def resolve_contacts():
+        """Apply impulses to every body touching the plane and not separating,
+        including bodies resting at t=0 and several bodies hitting at once."""
+        while True:
+            gap = pos[:, 1] - (plane_y + rad)
+            touching = (~resting) & (gap <= contact_tol) & (vel[:, 1] <= 0.0)
+            if not touching.any():
+                return
+            pos[touching, 1] = plane_y + rad[touching]   # exactly in contact, never below
+            vel[touching, 1] = -e[touching] * vel[touching, 1]
+            settle = touching & (vel[:, 1] < rest_speed)
+            vel[settle] = 0.0
+            resting[settle] = True
+
+    resolve_contacts()
     while si < len(samples):
         toi = np.array([np.inf if resting[k] else
                         _time_of_impact(pos[k, 1], vel[k, 1], rad[k], g, plane_y)
                         for k in range(len(bodies))])
-        k_hit = int(np.argmin(toi))
-        t_event = t + toi[k_hit]
+        t_event = t + toi.min()
         t_sample = samples[si]
         if t_sample <= t_event:
             advance(t_sample - t)
@@ -79,11 +94,7 @@ def simulate_event_driven(bodies: list[Body], duration: float, rate_hz: float = 
             continue
         advance(t_event - t)
         t = t_event
-        pos[k_hit, 1] = plane_y + rad[k_hit]        # exactly in contact, never below
-        vel[k_hit, 1] = -e[k_hit] * vel[k_hit, 1]
-        if vel[k_hit, 1] < rest_speed:
-            vel[k_hit] = 0.0
-            resting[k_hit] = True
+        resolve_contacts()
     return out
 
 

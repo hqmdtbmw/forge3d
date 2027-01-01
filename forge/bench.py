@@ -25,7 +25,7 @@ from .reference.drop import bouncing_sphere_reference
 from .render import Scene, render
 from .score import combine, score_cost, score_image, score_trajectory
 
-SCENES_DIR = Path(__file__).resolve().parent.parent / "benchmarks" / "scenes"
+SCENES_DIR = Path(__file__).resolve().parent / "scenes"  # packaged with forge
 
 
 def load_manifests(scenes_dir: Path = SCENES_DIR) -> dict:
@@ -38,6 +38,8 @@ def load_manifests(scenes_dir: Path = SCENES_DIR) -> dict:
         if m["kind"] not in ("render", "trajectory"):
             raise ValueError(f"{p.name}: unknown kind {m['kind']!r}")
         out[m["id"]] = m
+    if not out:
+        raise FileNotFoundError(f"no scene manifests found in {scenes_dir}")
     return out
 
 
@@ -63,8 +65,13 @@ def load_candidate(path: Path) -> np.ndarray:
     if path.suffix == ".npy":
         return np.load(path, allow_pickle=False)
     if path.suffix == ".csv":
-        text = path.read_text().splitlines()
-        skip = 1 if text and any(c.isalpha() for c in text[0]) else 0
+        first = path.read_text().splitlines()[:1]
+        skip = 0
+        if first:
+            try:
+                [float(v) for v in first[0].split(",")]
+            except ValueError:
+                skip = 1  # a header row, e.g. "t,x,y,z"; 1e-05 still parses as data
         return np.loadtxt(path, delimiter=",", skiprows=skip, ndmin=2)
     raise ValueError(f"unsupported candidate file {path.suffix!r} (use .npy or .csv)")
 

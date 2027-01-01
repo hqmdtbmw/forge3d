@@ -44,3 +44,19 @@ def test_over_budget_fails_gate_and_geometric_mean_punishes_weak_axis():
     weak = AxisResult("physics", 0.01)
     rep = combine("x", [strong, weak])
     assert rep.reality_score < 15.0   # arithmetic mean would have given ~50
+
+
+def test_headerless_csv_in_scientific_notation_keeps_first_row(tmp_path):
+    m = bench.load_manifests()["sphere-drop"]
+    ref = bench.reference_for(m)
+    path = tmp_path / "cand.csv"
+    np.savetxt(path, ref, delimiter=",")   # numpy default: 1.000e+00 style, no header
+    cand = bench.load_candidate(path)
+    assert cand.shape == ref.shape
+    assert bench.score_candidate(m, cand, seconds=0.1).passed
+
+
+def test_scenes_ship_inside_the_package():
+    from pathlib import Path
+    import forge
+    assert any((Path(forge.__file__).parent / "scenes").glob("*.json"))
