@@ -19,6 +19,24 @@ class UnsupportedScene(ValueError):
     pass
 
 
+class NativeEngineScene(engine.Scene):
+    """Native primitives with the graph's arbitrary nonzero ray contract."""
+    geometry_mode = "native"
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+    def intersect(self, o, d):
+        o, d = GraphScene._rays(o, d)
+        # Scene's sphere kernel assumes unit directions. Normalization keeps
+        # hit points invariant; convert distance back to the caller's ray t.
+        length = np.linalg.norm(d, axis=1)
+        if not np.isfinite(length).all():
+            raise ValueError("ray direction magnitude overflow")
+        t, ids = super().intersect(o, d / length[:, None])
+        return t / length, ids
+
+
 class AnalyticEngineScene(GraphScene, engine.Scene):
     """Renderer-compatible Scene; analytic instances are NOT native primitives.
 
@@ -102,6 +120,5 @@ def to_engine_scene(graph, root=None, *, camera=None, environment=(1., 1., 1.),
                   planes=[], environment=view.environment)
     if hasattr(engine, "Box"):
         kwargs["boxes"] = native_boxes
-    result = engine.Scene(**kwargs)
-    result.geometry_mode = "native"
+    result = NativeEngineScene(**kwargs)
     return result, tuple(view.instances[i].id for i in order)

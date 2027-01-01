@@ -37,6 +37,14 @@ def test_native_ids_and_render_match_graph():
     exact=GraphScene(g,cam)
     np.testing.assert_allclose(render(scene,spp=2,seed=4,pixel_centres=True),
                                render(exact,spp=2,seed=4,pixel_centres=True),atol=1e-12)
+    origins=np.array([[-.4,2.,0],[.6,2.,0],[10.,2.,0]])
+    directions=np.array([[0.,-2.,0],[0.,-.25,0],[0.,-3.,0]])
+    t,ids=scene.intersect(origins,directions)
+    ref_t,ref_ids=exact.intersect(origins,directions)
+    np.testing.assert_array_equal(ids,ref_ids)
+    np.testing.assert_allclose(t,ref_t,atol=1e-12)
+    with pytest.raises(ValueError):
+        scene.intersect(origins,np.zeros_like(directions))
 
 
 def test_csg_exact_adapter_and_native_rejection():
