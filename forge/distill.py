@@ -119,7 +119,7 @@ def load_obj(path: Path, with_info: bool = False):
         # edges stay hard when the original is rendered for comparison
         for j, comp in enumerate(_components(remap[F], nv)):
             used, invi = np.unique(F[comp], return_inverse=True)
-            label = (name if mname is None else f"{name}/{mname}") + ("" if j == 0 else f".{j}")
+            label = (name if mname in (None, name) else f"{name}/{mname}") + ("" if j == 0 else f".{j}")
             parts.append((label, V[used], invi.reshape(-1, 3)))
             part_mats.append(mname)
     if not with_info:
@@ -167,6 +167,12 @@ def _weld(V: np.ndarray, rel_tol: float = 1e-7):
     return V[first], remap.reshape(-1)
 
 
+def _weld_faces(V: np.ndarray, F: np.ndarray) -> np.ndarray:
+    """Faces re-indexed onto welded vertices (for topology checks only)."""
+    _, remap = _weld(V)
+    return remap[F]
+
+
 def _components(F: np.ndarray, nv: int) -> list[np.ndarray]:
     """Connected components of a triangle list: label propagation with pointer
     jumping, vectorised."""
@@ -187,6 +193,16 @@ def _components(F: np.ndarray, nv: int) -> list[np.ndarray]:
 
 
 # ---------- recognition ----------
+
+def is_closed(F: np.ndarray) -> bool:
+    """Watertight check: every edge is shared by exactly two triangles. Only a
+    closed surface can become a solid primitive; an open shell (a garment, a
+    band, a box missing a side) stays a separate surface, never a solid that
+    would swallow what is inside it."""
+    e = np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1)
+    _, counts = np.unique(e, axis=0, return_counts=True)
+    return bool(len(counts)) and bool((counts == 2).all())
+
 
 def fit_sphere(V: np.ndarray):
     A = np.column_stack([2 * V, np.ones(len(V))])
@@ -260,18 +276,21 @@ def distill(parts, part_albedo=None):
     records = []
     for (name, V, F), alb in zip(parts, part_albedo):
         mi = mat_index(alb)
+        closed = is_closed(_weld_faces(V, F))
         c, r, es = fit_sphere(V)
         bc, bh, eb = fit_box(V)
+        if not closed:
+            es = eb = np.inf   # open surfaces are never solids
         if es <= FIT_TOL and es <= eb:
-            out["spheres"].append({"center": c.round(9).tolist(), "radius": round(r, 9), "material": mi})
+            out["spheres"].append({"name": name, "center": c.round(9).tolist(), "radius": round(r, 9), "material": mi})
             records.append({"part": name, "as": "sphere", "fit_error": es, "prim": ("sphere", (c, r))})
         elif eb <= FIT_TOL:
-            out["boxes"].append({"center": bc.round(9).tolist(), "half": bh.round(9).tolist(), "material": mi})
+            out["boxes"].append({"name": name, "center": bc.round(9).tolist(), "half": bh.round(9).tolist(), "material": mi})
             records.append({"part": name, "as": "box", "fit_error": eb, "prim": ("box", (bc, bh))})
         else:
-            out["meshes"].append(dict(encode(V, F), material=mi))
-            records.append({"part": name, "as": "mesh (not yet recognised)",
-                            "fit_error": min(es, eb), "prim": None})
+            out["meshes"].append(dict(encode(V, F), material=mi, name=name))
+            records.append({"part": name, "as": "mesh (not yet recognised)" if closed else "open surface (kept separate)",
+                            "fit_error": float(min(es, eb)) if np.isfinite(min(es, eb)) else None, "prim": None})
         records[-1]["albedo"] = list(colours[mi])
     out["materials"] = [{"albedo": list(c)} for c in colours] or [{"albedo": list(DEFAULT_ALBEDO)}]
     return out, records
