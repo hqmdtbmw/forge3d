@@ -37,7 +37,7 @@ from .perfect import perfect
 from .perfect.defects import subject_bounds
 from .render import render
 from .render.scene import Camera, Scene
-from .runtime import BakeUnsupported, bake, bake_bytes, render_baked
+from .runtime import BakeUnsupported, bake, bake_bytes, render_baked, save_package
 from .score import delta_e2000, psnr, ssim
 
 INVISIBLE_DE = 1.0
@@ -114,6 +114,7 @@ def compile_scene(scene: Scene, out: Path, targets=("film", "runtime", "video"),
             report["targets"]["runtime"] = {"supported": False, "reason": str(e)}
             b = None
         if b is not None:
+            pkg_bytes = save_package(out / "runtime", scene, b)
             frame = render_baked(scene, b)
             write_png(out / "runtime.png", frame)
             rows = []
@@ -125,7 +126,7 @@ def compile_scene(scene: Scene, out: Path, targets=("film", "runtime", "video"),
             allowed = [r for r in rows if r["invisible"]]
             report["targets"]["runtime"] = {
                 "supported": True, "bake_bytes": bake_bytes(b), "bake_seconds": round(bake_s, 3),
-                "package_bytes": bake_bytes(b) + report["source_bytes"],
+                "package": "runtime/", "package_bytes": pkg_bytes,
                 "quality_vs_film": rows[0], "degradation": rows,
                 "fastest_invisible": max(allowed, key=lambda r: r["fps"]) if allowed else None}
 
@@ -160,7 +161,7 @@ def _with_camera(scene: Scene, cam: Camera) -> Scene:
 
 
 def _scene_to_dict(scene: Scene) -> dict:
-    return {"camera": scene.camera.__dict__, "materials": [{"albedo": list(m.albedo)} for m in scene.materials],
+    return {"camera": dict(scene.camera.__dict__), "materials": [{"albedo": list(m.albedo)} for m in scene.materials],
             "spheres": [{"center": list(s.center), "radius": s.radius, "material": s.material} for s in scene.spheres],
             "planes": [{"point": list(p.point), "normal": list(p.normal), "material": p.material} for p in scene.planes],
             "environment": list(scene.environment)}

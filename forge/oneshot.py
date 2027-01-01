@@ -56,6 +56,9 @@ def build_alive(asset: Path, width=160, height=120):
 
 def run(asset: Path, width=160, height=120) -> dict:
     sc, frame, records, distill_ms, alive_ms = build_alive(asset, width, height)
+    from .perfect.defects import detect_camera, subject_mask
+    visible = bool(subject_mask(sc).any())
+    framing = [d.detail for d in detect_camera(sc)]
     lat, log = [], []
     for e in EDITS:
         try:
@@ -70,7 +73,8 @@ def run(asset: Path, width=160, height=120) -> dict:
     p95 = float(np.percentile(lat, 95)) if lat else float("inf")
     gates = {
         "time_to_alive": {"measured": round(alive_ms, 1), "limit_ms": GATES["time_to_alive_ms"],
-                          "passed": alive_ms <= GATES["time_to_alive_ms"]},
+                          "subject_visible": visible, "framing_defects": framing,
+                          "passed": alive_ms <= GATES["time_to_alive_ms"] and visible and not framing},
         "typing_latency": {"measured_p95": round(p95, 2), "limit_ms": GATES["typing_latency_p95_ms"],
                            "passed": p95 <= GATES["typing_latency_p95_ms"] and len(lat) == len(EDITS)},
         "export_fidelity": {"ssim": round(ex["ssim"], 4), "delta_e2000": round(ex["delta_e2000"], 3),

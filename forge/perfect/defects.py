@@ -98,7 +98,7 @@ def _in_triangle(p, a, b, c) -> bool:
 def detect_geometry(scene: Scene) -> list[Defect]:
     out = []
     gy = ground_y(scene)
-    if gy is None and scene.spheres:
+    if gy is None and has_subject(scene):
         out.append(Defect("no_ground", "nothing for the objects to stand on", 1.0))
     for k, s in enumerate(scene.spheres):
         c = np.asarray(s.center, dtype=np.float64)
@@ -133,16 +133,27 @@ def detect_materials(scene: Scene) -> list[Defect]:
     return out
 
 
+def object_extents(scene: Scene) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Axis-aligned (lo, hi) of every object that isn't a plane."""
+    ext = [(np.asarray(s.center) - s.radius, np.asarray(s.center) + s.radius) for s in scene.spheres]
+    ext += [(np.asarray(b.center) - np.asarray(b.half), np.asarray(b.center) + np.asarray(b.half)) for b in scene.boxes]
+    ext += [(m.vertices.min(0), m.vertices.max(0)) for m in scene.meshes]
+    return ext
+
+
+def has_subject(scene: Scene) -> bool:
+    return bool(scene.spheres or scene.boxes or scene.meshes)
+
+
 def subject_bounds(scene: Scene) -> tuple[np.ndarray, float] | None:
     """Centre and radius of a sphere enclosing every object (planes excluded)."""
-    if not scene.spheres:
+    ext = object_extents(scene)
+    if not ext:
         return None
-    cs = np.array([s.center for s in scene.spheres], dtype=np.float64)
-    rs = np.array([s.radius for s in scene.spheres], dtype=np.float64)
-    lo, hi = (cs - rs[:, None]).min(0), (cs + rs[:, None]).max(0)
+    lo = np.min([e[0] for e in ext], axis=0)
+    hi = np.max([e[1] for e in ext], axis=0)
     centre = (lo + hi) / 2
-    radius = float(np.max(np.linalg.norm(cs - centre, axis=1) + rs))
-    return centre, radius
+    return centre, float(np.linalg.norm(hi - lo) / 2)
 
 
 def subject_mask(scene: Scene) -> np.ndarray:
@@ -162,7 +173,7 @@ def detect_camera(scene: Scene) -> list[Defect]:
     gy = ground_y(scene)
     if gy is not None and eye[1] <= gy:
         out.append(Defect("camera_inside", "camera is below the ground", float(gy - eye[1])))
-    if out or not scene.spheres:
+    if out or not has_subject(scene):
         return out
     mask = subject_mask(scene)
     if not mask.any():

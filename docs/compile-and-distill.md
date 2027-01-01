@@ -55,7 +55,7 @@ The source (816 bytes) is first repaired by the perfection loop, then compiled:
 | Target | Output | Measured |
 |---|---|---|
 | film | converged path tracing, 512 spp | 9.5 s at 160×120; the quality reference |
-| runtime | light baked into the recipe, 1 ray per pixel | **34 KB package, 136 fps at 160×120, 34 fps at 320×240**, vs film SSIM 0.989, ΔE 0.33: invisible |
+| runtime | light baked into the recipe, 1 ray per pixel; a loadable package in `runtime/` (scene.json, meta.json, bake.npz) | **34 KB package, 134–136 fps at 160×120, 34 fps at 320×240**, vs film SSIM 0.989, ΔE 0.33: invisible |
 | video | 48-frame turntable from the runtime, H.264 via ffmpeg | an unseen view vs path tracing: SSIM 0.990, ΔE 0.28: invisible |
 | export | GLB 2.0 (`python -m forge.export`) | round trip SSIM 0.993, ΔE 0.72, colours exact |
 

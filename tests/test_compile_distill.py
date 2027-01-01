@@ -103,3 +103,42 @@ def test_compile_reports_size_quality_fps_and_only_invisible_degradation(tmp_pat
     fi = rt["fastest_invisible"]
     assert fi is None or fi["invisible"]
     assert (tmp_path / "film.png").exists() and (tmp_path / "runtime.png").exists()
+
+
+def test_runtime_package_loads_and_renders_identically(tmp_path):
+    from forge.runtime import load_package, save_package
+    sc = small_scene()
+    b = bake(sc, samples=32)
+    n = save_package(tmp_path / "pkg", sc, b)
+    assert n > 0 and {p.name for p in (tmp_path / "pkg").iterdir()} == {"scene.json", "meta.json", "bake.npz"}
+    sc2, b2 = load_package(tmp_path / "pkg")
+    assert np.allclose(render_baked(sc2, b2), render_baked(sc, b))
+
+
+def test_obj_negative_indices_are_relative_to_their_declaration(tmp_path):
+    p = tmp_path / "neg.obj"
+    p.write_text("o a\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1\no b\nv 5 0 0\nv 6 0 0\nv 5 1 0\nf -3 -2 -1\n")
+    parts = distill.load_obj(p)
+    assert sorted(float(V[:, 0].min()) for _, V, _ in parts) == [0.0, 5.0]
+
+
+def test_box_and_mesh_only_assets_get_a_framed_first_frame(tmp_path):
+    from forge.oneshot import build_alive
+    from forge.perfect.defects import detect_camera, subject_mask
+    ASSETS["write_obj"](tmp_path / "far.obj", [("crate", *ASSETS["grid_box"]((30, 12, -40), (0.5, 0.5, 0.5), 4))])
+    sc, frame, *_ = build_alive(tmp_path / "far.obj", 48, 36)
+    assert subject_mask(sc).any() and detect_camera(sc) == []
+    assert sc.boxes[0].center[1] == pytest.approx(D_ground(sc) + 0.5)
+
+
+def D_ground(sc):
+    from forge.perfect.defects import ground_y
+    return ground_y(sc)
+
+
+def test_glb_keeps_plane_orientation():
+    from forge.export import read_glb, to_glb
+    sc = Scene(planes=[Plane((5, 0, 0), (1, 0, 0))])
+    _, prims = read_glb(to_glb(sc))
+    V = prims[0][0]
+    assert np.allclose(V[:, 0], 5.0)

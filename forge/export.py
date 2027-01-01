@@ -64,9 +64,18 @@ def _box(c, h):
 
 
 def _ground(p, size=20.0):
-    y = float(p.point[1])
-    V = np.array([[-size, y, -size], [size, y, -size], [size, y, size], [-size, y, size]])
-    return V, np.tile([0.0, 1.0, 0.0], (4, 1)), np.array([[0, 2, 1], [0, 3, 2]])
+    """A large square in the plane's own basis, facing along its normal."""
+    n = np.asarray(p.normal, dtype=np.float64)
+    n = n / np.linalg.norm(n)
+    a = np.array([1.0, 0, 0]) if abs(n[0]) < 0.9 else np.array([0, 0, 1.0])
+    u = np.cross(n, a); u /= np.linalg.norm(u)
+    v = np.cross(n, u)
+    c = np.asarray(p.point, dtype=np.float64)
+    V = np.array([c + size * (su * u + sv * v) for su, sv in [(-1, -1), (1, -1), (1, 1), (-1, 1)]])
+    F = np.array([[0, 1, 2], [0, 2, 3]])
+    if np.dot(np.cross(V[1] - V[0], V[2] - V[0]), n) < 0:
+        F = F[:, [0, 2, 1]]
+    return V, np.tile(n, (4, 1)), F
 
 
 def to_glb(scene: Scene, sphere_segments: int = 96) -> bytes:

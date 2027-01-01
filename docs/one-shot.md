@@ -24,11 +24,13 @@ counts as a fail**, so the one-shot gate can't pass on assumptions.
 | animation defects | walk and jump: foot sliding, ground penetration, joint limit violations, self-intersection, camera clipping, centre-of-mass balance | 0 defects | UNVERIFIED: needs a rig (human-surface lane) |
 | weak-model one shot | a small model drives `forge.act` from the brief, no retries, scored by all gates above | 100% on a brief set | UNVERIFIED: needs the model harness |
 
-**Where it breaks now.** On a scanned-looking mesh (rock.obj) time to alive
-is 743 ms (the numpy mesh preview is slow) and typing fails, because v0's
-action compiler can only target recognised primitives. Both get fixed by
-distilling more shapes into primitives (see `docs/compile-and-distill.md`) and
-by adding part names to the action vocabulary.
+**Next challenge.** On a scanned-looking mesh (rock.obj) time to alive is
+about 3 s and typing fails: ray tests against raw triangles are slow in numpy,
+and v0's action compiler can only target recognised primitives. What solves
+it: a bounding-volume hierarchy for meshes, distilling organic shapes into
+recipes (see `docs/compile-and-distill.md`), and part names in the action
+vocabulary. The first frame only counts as alive if the subject is visible
+and well framed, so speed alone can't pass the gate.
 
 ## The action compiler (seed of the small-model action compiler)
 

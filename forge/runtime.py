@@ -156,3 +156,39 @@ def _upsample(img, w, h):
     top = (1 - fx) * img[y0][:, x0] + fx * img[y0][:, x1]
     bot = (1 - fx) * img[y1][:, x0] + fx * img[y1][:, x1]
     return (1 - fy) * top + fy * bot
+
+
+def save_package(path, scene: Scene, b: dict) -> int:
+    """Write a loadable runtime package: the repaired scene recipe and its bake.
+    Returns total bytes on disk. Load it anywhere with load_package()."""
+    import json
+    from pathlib import Path
+    from .compile import _scene_to_dict
+    d = Path(path)
+    d.mkdir(parents=True, exist_ok=True)
+    meta = {"format": "forge-runtime-v0", "n_spheres": len(b["spheres"]), "sky": [float(v) for v in b["sky"]],
+            "ground": None if b["ground"] is None else
+            {k: b["ground"][k] for k in ("centre", "half", "y")}}
+    (d / "scene.json").write_text(json.dumps(_scene_to_dict(scene), separators=(",", ":")))
+    (d / "meta.json").write_text(json.dumps(meta, separators=(",", ":")))
+    arrays = {f"s{i}": a for i, a in enumerate(b["spheres"])}
+    if b["ground"] is not None:
+        arrays["g"] = b["ground"]["grid"]
+    np.savez_compressed(d / "bake.npz", **arrays)
+    return sum(f.stat().st_size for f in d.iterdir())
+
+
+def load_package(path) -> tuple[Scene, dict]:
+    import json
+    from pathlib import Path
+    d = Path(path)
+    meta = json.loads((d / "meta.json").read_text())
+    if meta.get("format") != "forge-runtime-v0":
+        raise ValueError("not a FORGE runtime package")
+    scene = Scene.from_dict(json.loads((d / "scene.json").read_text()))
+    with np.load(d / "bake.npz", allow_pickle=False) as z:
+        spheres = [z[f"s{i}"] for i in range(meta["n_spheres"])]
+        ground = None
+        if meta["ground"] is not None:
+            ground = dict(meta["ground"], grid=z["g"])
+    return scene, {"spheres": spheres, "ground": ground, "sky": np.asarray(meta["sky"], dtype=np.float64)}

@@ -47,19 +47,29 @@ def load_obj(path: Path) -> list[tuple[str, np.ndarray, np.ndarray]]:
             parts_ = line.split(maxsplit=1)
             cur = parts_[1].strip() if len(parts_) > 1 else cur
         elif line.startswith("f "):
-            groups.setdefault(cur, []).append(line[2:])
+            # remember how many vertices exist here: negative indices are relative to it
+            groups.setdefault(cur, []).append((line[2:], len(vlines)))
     V = np.array(" ".join(vlines).split(), dtype=np.float64).reshape(-1, 3) if vlines else np.zeros((0, 3))
     nv = len(V)
     tri = {}
     for name, flines in groups.items():
-        simple = [f for f in flines if "/" not in f and f.count(" ") == 2]
-        F = [np.array(" ".join(simple).split(), dtype=np.int64).reshape(-1, 3)] if simple else []
-        for f in flines:
+        simple = [(f, n) for f, n in flines if "/" not in f and f.count(" ") == 2]
+        F, base = [], []
+        if simple:
+            F.append(np.array(" ".join(f for f, _ in simple).split(), dtype=np.int64).reshape(-1, 3))
+            base.append(np.array([n for _, n in simple], dtype=np.int64))
+        for f, n in flines:
             if "/" in f or f.count(" ") != 2:   # general polygon or v/vt/vn: fan-triangulate
                 idx = [int(tok.split("/")[0]) for tok in f.split()]
-                F += [np.array([[idx[0], idx[k], idx[k + 1]] for k in range(1, len(idx) - 1)], dtype=np.int64)]
+                tris = [[idx[0], idx[k], idx[k + 1]] for k in range(1, len(idx) - 1)]
+                F.append(np.array(tris, dtype=np.int64))
+                base.append(np.full(len(tris), n, dtype=np.int64))
         F = np.vstack(F) if F else np.zeros((0, 3), dtype=np.int64)
-        tri[name] = np.where(F > 0, F - 1, nv + F)
+        base = np.concatenate(base)[:, None] if base else np.zeros((0, 1), dtype=np.int64)
+        F = np.where(F > 0, F - 1, base + F)
+        if F.size and (F.min() < 0 or F.max() >= nv):
+            raise ValueError(f"{path}: face index out of range in group {name!r}")
+        tri[name] = F
     _, remap = _weld(V)
     parts = []
     for name, F in tri.items():
