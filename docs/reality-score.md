@@ -61,7 +61,7 @@ right before we trust it on captures.
 |---|---|---|---|
 | furnace-grey-sphere | path tracer, 8 spp | 100.0 | pass, exact |
 | furnace-white-interreflect | path tracer, 64 spp | ~95 | pass, PSNR ≈ 41.6 dB, mean radiance 1.000 |
-| furnace-white-pbr | path tracer, 256 spp | ~88 | pass, PSNR ≈ 32–33 dB (36 dB at 512 spp), mean radiance 0.997–1.001 per object |
+| furnace-white-pbr | path tracer, 512 spp at 48×36 | ~92 | pass, PSNR ≈ 36.5–37 dB, mean radiance 0.997–1.001 per object |
 | sphere-drop | event-driven contact | 100.0 | pass, RMSE ≈ 1e-15 m, zero penetration |
 | sphere-drop | naive Euler (typical game loop) | 0.0 | **fails** no_interpenetration: sinks 12.7 cm and falls through |
 

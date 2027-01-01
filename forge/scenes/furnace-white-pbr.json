@@ -3,7 +3,7 @@
   "kind": "render",
   "description": "White furnace with metallic-roughness materials: a smooth mirror, a rough metal and a glossy dielectric sphere on a rough white metal ground, all base colour 1, in uniform radiance 1. Energy-conserving PBR reflects everything at every angle, so the exact answer is radiance 1 at every pixel; single-scattering GGX alone would darken the rough metals.",
   "scene": {
-    "camera": {"position": [0.0, 1.2, 4.0], "look_at": [0.2, 0.4, 0.0], "fov_deg": 40, "width": 64, "height": 48},
+    "camera": {"position": [0.0, 1.2, 4.0], "look_at": [0.2, 0.4, 0.0], "fov_deg": 40, "width": 48, "height": 36},
     "materials": [{"albedo": [1.0, 1.0, 1.0], "metallic": 1.0, "roughness": 0.15},
                   {"albedo": [1.0, 1.0, 1.0], "metallic": 1.0, "roughness": 0.9},
                   {"albedo": [1.0, 1.0, 1.0], "metallic": 0.0, "roughness": 0.35},
@@ -15,7 +15,7 @@
     "environment": [1.0, 1.0, 1.0]
   },
   "reference": {"type": "analytic-furnace"},
-  "baseline": {"spp": 256, "seed": 1},
+  "baseline": {"spp": 512, "seed": 1},
   "score": {"gates": {"psnr_min": 30.0}},
   "budget_seconds": 20.0
 }

@@ -57,7 +57,7 @@ the mean; after, rough metal samples stay within 0.5–1.4 with none at zero.
 | importance sampling vs brute-force integration, coloured base | the sampler is unbiased | within 2% |
 | f(a, b) = f(b, a) | reciprocity | to 1e-6 |
 | white PBR sphere in the white furnace, path traced | end to end | within 1% |
-| `furnace-white-pbr` benchmark scene | interreflection between PBR surfaces | PASS, PSNR 32–33 dB at 256 spp |
+| `furnace-white-pbr` benchmark scene | interreflection between PBR surfaces | PASS, score ~92, PSNR 36.5–37 dB at 512 spp |
 | scene JSON and GLB round trip | the material survives export | exact; Lambertian is marked so it comes back Lambertian |
 
 ## Where it plugs in
