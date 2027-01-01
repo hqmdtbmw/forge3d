@@ -93,3 +93,15 @@ def test_png_writer(tmp_path):
     write_png(p, np.full((4, 5, 3), 0.18))
     b = p.read_bytes()
     assert b[:8] == b"\x89PNG\r\n\x1a\n" and b[16:24] == (5).to_bytes(4, "big") + (4).to_bytes(4, "big")
+
+
+@pytest.mark.parametrize("env, albedo", [
+    ((0.0, 0.0, 0.0), (0.5, 0.5, 0.5)),        # no light at all
+    ((0.3, 0.3, 0.3), (0.900001, 0.5, 0.5)),   # albedo a hair over the limit
+    ((0.3, 0.3, 0.3), (0.05, 0.1, 0.9)),       # saturated colour that clips in one channel
+])
+def test_edge_case_inputs_still_reach_the_gate(env, albedo):
+    sc = Scene(camera=Camera(width=48, height=36), materials=[Material(albedo)], planes=[Plane()],
+               spheres=[Sphere((0, 0.5, 0), 0.5)], environment=env)
+    res = perfect(sc)
+    assert res.passed, [d.detail for d in res.remaining]

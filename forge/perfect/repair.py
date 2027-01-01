@@ -34,7 +34,7 @@ def fix_materials(scene: Scene) -> tuple[Scene, list[str]]:
     mats, log = [], []
     for i, m in enumerate(scene.materials):
         a = np.clip(np.asarray(m.albedo, dtype=np.float64), lo, hi)
-        if not np.allclose(a, m.albedo):
+        if not np.array_equal(a, np.asarray(m.albedo, dtype=np.float64)):
             log.append(f"material {i}: albedo {_fmt(m.albedo)} -> {_fmt(a)}, inside the range real surfaces have")
         mats.append(Material(tuple(float(v) for v in a)))
     return (rebuild(scene, materials=mats), log) if log else (scene, [])
@@ -177,12 +177,14 @@ def auto_exposure(scene: Scene, image: np.ndarray, target: float = 0.18) -> tupl
     mask = D.subject_mask(scene)
     mean, _ = D.exposure_stats(image, mask)
     if mean <= 0:
-        return scene, []
+        # no light at all: there is nothing to scale, so light the scene first
+        return rebuild(scene, environment=(1.0, 1.0, 1.0)), ["the scene had no light, so a neutral sky was added"]
     gain = target / mean
-    lum = (image @ D.LUMA)[mask] if mask.any() else (image @ D.LUMA).reshape(-1)
-    p99 = float(np.quantile(lum * gain, 0.99))
-    if p99 > 1.0:
-        gain /= p99
+    # highlight protection on the same per-channel criterion the clipping check uses
+    px = image[mask] if mask.any() else image.reshape(-1, 3)
+    brightest = float(np.quantile(px.max(axis=1), 1 - D.CLIP_MAX / 2))
+    if brightest * gain > 1.0:
+        gain = 1.0 / brightest
     if abs(gain - 1.0) < 0.02:
         return scene, []
     env = tuple(float(v * gain) for v in scene.environment)
