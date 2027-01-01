@@ -84,15 +84,28 @@ def run(asset: Path, width=160, height=120) -> dict:
         "identity_vs_reference": {"status": "UNVERIFIED", "passed": False,
                                   "needs": "the character reference image and an independent identity scorer"},
         "animation_defects": _animation_gate(),
-        "character_rig_binding": {"status": "UNVERIFIED", "passed": False,
-                                  "needs": "binding this character's own mesh to the rig (skinning), so the "
-                                           "walk and jump move its body and clothes"},
+        "character_rig_binding": _binding_gate(),
         "weak_model_one_shot": {"status": "UNVERIFIED", "passed": False,
                                 "needs": "a harness where a small model drives forge.act from the brief"},
     }
     return {"asset": asset.name, "parts": [{"part": r["part"], "as": r["as"]} for r in records],
             "distill_ms": round(distill_ms, 1), "gates": gates, "edits": log,
             "one_shot_passed": all(g["passed"] for g in gates.values())}
+
+
+def _binding_gate() -> dict:
+    """Binding works and is measured on the engine's mannequin; this character's own
+    mesh is still unverified (the one-shot input here is not a character)."""
+    from .animate.motion import jump, walk
+    from .animate.skeleton import Biped
+    from .animate.skin import bind, mannequin, surface_report
+    b = Biped()
+    bd = bind(mannequin(b), b)
+    reps = [surface_report(bd, m, every=4) for m in (walk(b), jump(b))]
+    return {"status": "UNVERIFIED", "passed": False,
+            "needs": "this character's own mesh (the reference character) bound the same way",
+            "measured_on_mannequin": {r["motion"]: r["defect_frames"] for r in reps},
+            "mannequin_passed": all(r["passed"] for r in reps)}
 
 
 def _animation_gate() -> dict:
