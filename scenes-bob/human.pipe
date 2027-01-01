@@ -1,0 +1,154 @@
+# FORGE v0.2 reality test (c): realistic adult human, mid-stride on a wet dusk street.
+# Sculpted head (sockets/brow/nose/lips/cheeks), SSS skin, fur hair, woven jacket/denim
+# with wear, individual fingers, sneakers with laces, shallow DOF, sodium rim light.
+smooth(50)
+
+def skin(m) = mat(m, "skin", color=(0.4, 0.255, 0.17), roughness=0.42, rough_var=0.55, wear=0.25,
+  subsurface=0.75, sss_radius=(0.01, 0.004, 0.002), sss_color=(0.62, 0.28, 0.18))
+def ell(rx, ry) = [(rx * cos(radians(a)), ry * sin(radians(a))) for a in range(0, 360, 10)]
+def limb(a, b, c, r, bulge) = tube(resample(spline([a, b, c], 4), 18),
+  [r[0] + (r[1] - r[0]) * i / 18 + bulge * r[0] * sin(pi * i / 9) * (i < 9) for i in range(19)], segs=26) |
+  add(sphere(r[0], segs=26, rings=14, at=a)) | add(sphere(r[1] * 1.03, segs=26, rings=14, at=c))
+
+# ---- pose: walking toward camera-left, left leg forward, arms counter-swinging
+# joints (x right, y back, z up); body faces -y
+_sh_l = (0.185, 0.01, 1.425)
+_sh_r = (-0.185, -0.01, 1.435)
+_el_l = (0.245, 0.09, 1.13)
+_el_r = (-0.235, -0.13, 1.15)
+_wr_l = (0.23, 0.1, 0.96)
+_wr_r = (-0.215, -0.31, 1.0)
+_hip_l = (0.095, -0.02, 0.9)
+_hip_r = (-0.095, 0.03, 0.9)
+_knee_l = (0.135, -0.25, 0.52)
+_knee_r = (-0.13, 0.17, 0.5)
+_ank_l = (0.145, -0.4, 0.1)
+_ank_r = (-0.135, 0.36, 0.14)
+
+# ---- torso: tee under an open jacket (lofted elliptical sections, chest breathing out)
+tee = loft([(0.88, ell(0.145, 0.098)), (1.02, ell(0.14, 0.092)), (1.16, ell(0.15, 0.1)),
+            (1.3, ell(0.168, 0.108)), (1.4, ell(0.165, 0.1)), (1.46, ell(0.105, 0.072)),
+            (1.485, ell(0.062, 0.05))], segs=36) | mat("fabric", color=(0.78, 0.76, 0.72), roughness=0.92,
+  sheen=0.5, shader="noise", color2=(0.66, 0.64, 0.6), scale=320, bump=0.35, wear=0.35)
+_jacket = loft([(0.84, ell(0.172, 0.12)), (0.98, ell(0.166, 0.114)), (1.14, ell(0.176, 0.122)),
+                (1.3, ell(0.194, 0.13)), (1.42, ell(0.196, 0.12)), (1.48, ell(0.13, 0.09)),
+                (1.5, ell(0.08, 0.064))], segs=40)
+_jacket = _jacket | cut(box(0.1, 0.3, 0.85, at=(0, -0.13, 1.16)) | rot(0, 0, 0))
+def jacketmat(m) = mat(m, "fabric", color=(0.2, 0.19, 0.14), roughness=0.88, sheen=0.65,
+  shader="noise", color2=(0.15, 0.145, 0.105), scale=260, bump=0.5, wear=0.55, dirt=0.3, rough_var=0.4)
+jacket = _jacket | add(torus(0.085, 0.02, segs=36, rings=10) | scale(1, 0.78, 1) | move(0, 0.005, 1.485)) | jacketmat()
+# zipper teeth down both jacket fronts + pocket flaps
+zipper = join([box(0.012, 0.008, 0.014, at=(s * (0.066 - 0.008 * (z - 0.9)), -0.104 - 0.012 * sin(z * 4), z))
+               for s in (-1, 1) for z in [0.92 + 0.045 * i for i in range(12)]]) |
+         mat("steel", color=(0.55, 0.57, 0.6), metallic=1, roughness=0.35, wear=0.4)
+# sleeves with elbow fold rings
+sleeve_l = limb(_sh_l, _el_l, _wr_l, (0.06, 0.041), 0.12) | jacketmat()
+sleeve_r = limb(_sh_r, _el_r, _wr_r, (0.06, 0.041), 0.12) | jacketmat()
+cuffs = join(torus(0.041, 0.012, segs=24, rings=8) | rot(14, 0, 0) | move(_wr_l[0], _wr_l[1], _wr_l[2]),
+             torus(0.041, 0.012, segs=24, rings=8) | rot(-18, 0, 0) | move(_wr_r[0], _wr_r[1], _wr_r[2])) | jacketmat()
+
+# ---- hands: palm, four curled fingers, thumb (each side posed to its wrist)
+def hand(w, s, swing) = join(
+  sphere(0.046, segs=26, rings=14) | scale(0.55, 0.34, 1.1) | move(w[0], w[1] + swing * 0.01, w[2] - 0.045),
+  join([tube([(w[0] + s * dx, w[1] + swing * 0.012, w[2] - 0.082),
+              (w[0] + s * dx, w[1] + swing * 0.02 - 0.012, w[2] - 0.122),
+              (w[0] + s * dx, w[1] + swing * 0.02 - 0.026, w[2] - 0.14)],
+             [0.0098, 0.0086, 0.007], segs=12) for dx in (-0.024, -0.008, 0.008, 0.023)]),
+  tube([(w[0] - s * 0.02, w[1] - 0.012, w[2] - 0.04), (w[0] - s * 0.032, w[1] - 0.03, w[2] - 0.085),
+        (w[0] - s * 0.03, w[1] - 0.038, w[2] - 0.115)], [0.0105, 0.009, 0.0075], segs=12))
+hands = join(hand(_wr_l, 1, 1), hand(_wr_r, -1, -1)) | skin()
+
+# ---- jeans: hips, tapered legs, cuffs, seam stitching
+def denim(m) = mat(m, "fabric", color=(0.16, 0.2, 0.3), roughness=0.92, sheen=0.4, wear=0.6,
+  shader="noise", color2=(0.12, 0.155, 0.24), scale=280, bump=0.55, dirt=0.35, rough_var=0.4)
+hips = loft([(0.76, ell(0.138, 0.104)), (0.86, ell(0.162, 0.116)), (0.95, ell(0.156, 0.11))], segs=36) | denim()
+legs = join(limb(_hip_l, _knee_l, _ank_l, (0.09, 0.054), 0.16),
+            limb(_hip_r, _knee_r, _ank_r, (0.09, 0.054), 0.16)) | denim()
+jean_cuffs = join(torus(0.054, 0.014, segs=26, rings=8) | rot(16, 0, 0) | move(_ank_l[0], _ank_l[1] + 0.01, 0.14),
+                  torus(0.054, 0.014, segs=26, rings=8) | rot(-28, 0, 0) | move(_ank_r[0], _ank_r[1] - 0.02, 0.19)) | denim()
+
+# ---- sneakers: lofted upper, sole, toe cap, laces; front foot planted, back foot toe-off
+def ssec(rx, h) = [(rx * cos(radians(a)), h * 0.5 * (1 + sin(radians(a)))) for a in range(0, 360, 12)]
+_upper = loft([(0, ssec(0.03, 0.08)), (0.025, ssec(0.044, 0.108)), (0.08, ssec(0.048, 0.112)),
+               (0.15, ssec(0.051, 0.086)), (0.215, ssec(0.053, 0.064)), (0.262, ssec(0.045, 0.048)),
+               (0.29, ssec(0.024, 0.034))], segs=28)
+_sole = loft([(-0.006, ssec(0.033, 0.026)), (0.03, ssec(0.049, 0.026)), (0.15, ssec(0.055, 0.026)),
+              (0.26, ssec(0.05, 0.026)), (0.296, ssec(0.028, 0.026))], segs=28) | move(0, -0.013, 0)
+def shoeplace(m, ank, pitch) = m | rot(90, 0, 0) | rot(pitch, 0, 0) | move(ank[0], ank[1] + 0.085, ank[2] - 0.088)
+shoes = join(shoeplace(_upper, _ank_l, 0), shoeplace(_upper, _ank_r, -38)) |
+        mat("canvas", color=(0.75, 0.73, 0.7), roughness=0.85, sheen=0.4, wear=0.55, dirt=0.45,
+            shader="noise", color2=(0.62, 0.6, 0.57), scale=200, bump=0.4)
+soles = join(shoeplace(_sole, _ank_l, 0), shoeplace(_sole, _ank_r, -38)) |
+        mat("rubber", color=(0.88, 0.86, 0.82), roughness=0.62, dirt=0.55, wear=0.5)
+laces = join([tube([(s * 0.026, -0.055 - 0.028 * i, 0.108 - 0.011 * i), (0, -0.068 - 0.028 * i, 0.112 - 0.011 * i),
+                    (-s * 0.026, -0.082 - 0.028 * i, 0.108 - 0.011 * i)], [0.0035, 0.0035, 0.0035], segs=8)
+              for s in (1,) for i in range(4)] ) | move(_ank_l[0], _ank_l[1] - 0.02, 0.0) |
+        mat("fabric", color=(0.9, 0.89, 0.86), roughness=0.9)
+
+# ---- neck + sculpted head: skull/jaw/ears smooth-added, then brush strokes for features
+neck = tube([(0, 0.01, 1.42), (0, 0.0, 1.52), (0, -0.005, 1.58)], [0.052, 0.047, 0.045], segs=26) | skin()
+_ear = sphere(1, segs=24, rings=14) | scale(0.014, 0.026, 0.042) | rot(-8, 0, -10) | move(0.088, 0.008, 1.635)
+_head = sphere(1, segs=56, rings=36) | scale(0.088, 0.102, 0.112) | move(0, 0.012, 1.662) |
+        smooth_add(sphere(1, segs=44, rings=28) | scale(0.072, 0.082, 0.078) | move(0, -0.018, 1.582), 0.03) |
+        smooth_add(sphere(1, segs=36, rings=22) | scale(0.052, 0.06, 0.05) | move(0, -0.032, 1.528), 0.022) |
+        smooth_add(_ear | mirror(x), 0.008) | subsurf(1)
+head = _head | sculpt([
+  ("dig", (0.034, -0.088, 1.662), 0.027, 0.011),
+  ("draw", [(0.012, -0.096, 1.686), (0.036, -0.094, 1.69), (0.058, -0.078, 1.682)], 0.014, 0.006),
+  ("draw", [(0, -0.1, 1.672), (0, -0.112, 1.63)], [0.013, 0.019], 0.011),
+  ("pull", (0, -0.114, 1.612), 0.023, (0, -0.014, -0.004)),
+  ("draw", (0.016, -0.108, 1.6), 0.011, 0.006),
+  ("draw", [(0.042, -0.084, 1.626), (0.068, -0.058, 1.632)], 0.024, 0.007),
+  ("dig", [(0.052, -0.066, 1.59), (0.056, -0.052, 1.566)], 0.02, 0.005),
+  ("draw", [(0, -0.096, 1.566), (0.02, -0.094, 1.564), (0.034, -0.084, 1.56)], [0.009, 0.008, 0.005], 0.005),
+  ("draw", [(0, -0.094, 1.548), (0.018, -0.092, 1.546), (0.032, -0.082, 1.55)], [0.01, 0.008, 0.005], 0.005),
+  ("crease", [(0, -0.098, 1.557), (0.02, -0.095, 1.556), (0.036, -0.084, 1.554)], [0.006, 0.006, 0.004], 0.004),
+  ("draw", (0, -0.082, 1.512), 0.024, 0.008),
+  ("dig", (0.009, -0.114, 1.596), 0.006, 0.005),
+  ("draw", [(0.018, -0.09, 1.674), (0.036, -0.088, 1.676), (0.052, -0.08, 1.67)], 0.007, 0.004),
+], mirror=x) | rot(0, 0, 7, origin=(0, 0, 1.56)) | skin()
+# eyes: white, iris, pupil, wet clearcoat; lids as skin arcs; brows
+def eyepart(m, s) = m | rot(0, 0, 7, origin=(0, 0, 1.56))
+eyewhites = join([sphere(0.0135, segs=28, rings=16) | scale(1, 0.62, 0.7) | move(s * 0.034, -0.08, 1.662) for s in (-1, 1)]) |
+            eyepart(1) | mat("eye", color=(0.92, 0.9, 0.87), roughness=0.12, clearcoat=1, subsurface=0.25)
+irises = join([sphere(0.0078, segs=24, rings=14) | scale(1, 0.42, 1) | move(s * 0.034, -0.0895, 1.662) for s in (-1, 1)]) |
+         eyepart(1) | mat("iris", color=(0.16, 0.09, 0.045), roughness=0.08, clearcoat=1)
+pupils = join([sphere(0.0032, segs=18, rings=10) | scale(1, 0.4, 1) | move(s * 0.034, -0.0925, 1.662) for s in (-1, 1)]) |
+         eyepart(1) | mat("pupil", color=(0.015, 0.012, 0.01), roughness=0.05, clearcoat=1)
+brows = join([tube([(s * 0.014, -0.094, 1.692), (s * 0.036, -0.093, 1.696), (s * 0.056, -0.08, 1.688)],
+                   [0.0034, 0.0038, 0.0024], segs=10) for s in (-1, 1)]) | eyepart(1) |
+        mat("hair", color=(0.05, 0.04, 0.035), roughness=0.65, sheen=0.3)
+lips = torus(0.023, 0.0062, segs=32, rings=10) | scale(1, 0.5, 0.62) | move(0, -0.089, 1.557) | eyepart(1) |
+       mat("lips", color=(0.36, 0.19, 0.15), roughness=0.38, clearcoat=0.5, subsurface=0.5,
+           sss_radius=(0.006, 0.003, 0.0015), sss_color=(0.6, 0.26, 0.2))
+# hair: close cap with real fur strands, short back-and-sides
+_haircap = sphere(1, segs=48, rings=30) | scale(0.092, 0.106, 0.116) | move(0, 0.016, 1.67) |
+           cut(box(0.3, 0.24, 0.24, at=(0, -0.165, 1.64))) | cut(box(0.3, 0.3, 0.1, at=(0, 0, 1.545)))
+hair = _haircap | eyepart(1) | mat("hair", color=(0.045, 0.038, 0.033), roughness=0.55, sheen=0.35, rough_var=0.4) |
+       fur(length=0.01, density=4.2, thick=0.00055, lift=0.55, clump=0.65, curl=0.55, jitter=0.6,
+           lie=(0, 0.25, -1), color=(0.05, 0.042, 0.036), tip=(0.055, 0.048, 0.04))
+
+# ---- wet street setting, blurred by DOF: pavement, puddle sheen, towers, sodium lamp
+pavement = box(30, 34, 0.1, z0=-0.1, at=(0, 6, 0)) | mat("concrete", color=(0.1, 0.105, 0.12),
+  color2=(0.09, 0.09, 0.1), shader="noise", scale=34, bump=0.5, roughness=0.32, rough_var=0.9,
+  dirt=0.7, clearcoat=0.6)
+sheen = join(cyl(0.5, 0.005, segs=48, z0=0.001, at=(-1.5, 0.4, 0)) | scale(1.6, 0.75, 1),
+             cyl(0.45, 0.005, segs=44, z0=0.001, at=(1.35, 1.6, 0)) | scale(1.4, 0.8, 1)) |
+        mat("water", color=(0.38, 0.42, 0.45), depth=0.18, shader="ripple", scale=5, bump=3.5, roughness=0.04)
+def tower(x, y, w, d, h, c, lit) = box(w, d, h, z0=0, at=(x, y, 0)) | mat("windows", scale=0.31, bay=1.15,
+  lit=lit, color=c, color2=(0.1, 0.13, 0.18), grime=0.7, dirt=0.6)
+towers = join(tower(-8.5, 12, 7, 10, 19, (0.07, 0.075, 0.09), 0.3), tower(8.8, 11, 7, 11, 23, (0.07, 0.08, 0.1), 0.28),
+              tower(-6.5, 20, 10, 12, 30, (0.12, 0.13, 0.16), 0.4), tower(7, 21, 10, 12, 34, (0.11, 0.12, 0.15), 0.38))
+winlights = join([box(0.05, 0.55, 0.75, at=(sx * (4.6 + 1.3 * rand(i, seed=11)), 7 + 15 * rand(i, seed=12), 1.2 + 13 * rand(i, seed=13))) for i in range(90) for sx in (-1, 1) if rand(i, seed=14) > 0.35]) | mat("winlit", color=(1, 0.78, 0.5), emissive=(1, 0.7, 0.42), emission=0.95, roughness=0.4, vary=0.7)
+lamphead = sphere(0.11, segs=24, rings=14) | scale(1.7, 0.85, 0.55) | move(1.65, 3.4, 4.55) |
+           mat("sodium", color=(1, 0.62, 0.22), emissive=(1, 0.55, 0.16), emission=12, roughness=0.3)
+lamppost = join(cyl(0.055, 4.6, segs=20, z0=0, at=(2.9, 3.4, 0)),
+                tube([(2.9, 3.4, 4.55), (2.3, 3.4, 4.78), (1.75, 3.4, 4.82)], [0.045, 0.035, 0.03], segs=14)) |
+           mat("steel", color=(0.2, 0.21, 0.22), roughness=0.5, metallic=0.8, dirt=0.6)
+light("area", at=(-2.3, -2.7, 2.5), look=(0, 0, 1.15), size=1.9, power=520, color=(0.82, 0.88, 1))
+light("point", at=(1.65, 3.4, 4.45), color=(1, 0.58, 0.2), power=560, radius=0.14)
+light("point", at=(-2.8, 3.6, 1.5), color=(1, 0.66, 0.34), power=200, radius=0.4)
+light("area", at=(2.4, -1.8, 1.3), look=(0, 0, 1.0), size=2.4, power=70, color=(0.6, 0.72, 0.98))
+world(physical=4, sun=(-0.7, 0.6, 0.05), fog=0.005, fog_height=14, glow=(0.3, 0.2, 0.12))
+camera((1.52, -3.35, 1.5), (-0.02, 0, 0.88), fov=34, aperture=0.04, focus=3.68)
+render(size=(1920, 1080), spp=20, bounces=6, ground=false, lens=0.65, bloom=0.4, exposure=0.2)

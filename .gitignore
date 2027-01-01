@@ -1,7 +1,5 @@
-__pycache__/
-*.pyc
-.pytest_cache/
-*.egg-info/
-build/
-dist/
-build/
+upstream/
+node_modules/
+proofs/frames-mechanism/
+*.log
+.DS_Store

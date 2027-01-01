@@ -1,0 +1,372 @@
+# FORGE v0.3 lane B: rain-drain flagship. Facade/window grammar with rooms
+# (deep reveals, frames, mullions, curtains, blinds, furniture silhouettes,
+# dark reflective glass), multi-lobe puddles with feathered wet rims, denser
+# rain + splash rings/crowns, cool dusk vs sodium balance, foreground detail.
+# Speed: emissive window boxes -> explicit grammar in few joined parts, puddle
+# transmission water -> glossy dielectric ripple (no transmission), bounces 3,
+# spp 6 + denoise (v0.2: spp14/bounces5, 9m24s; spp5~=spp8 measured). Final 1920x1080.
+smooth(35)
+
+# ---------- road: cool wet asphalt, tar patch, cracks, worn markings
+road = box(15, 46, 0.1, z0=-0.1, at=(-1.2, 9, 0)) | mat("asphalt", color=(0.055, 0.062, 0.078),
+  color2=(0.105, 0.11, 0.13), shader="noise", scale=85, bump=0.65, roughness=0.5, rough_var=0.65,
+  wear=0.7, dirt=0.6, clearcoat=0.5)
+patch = join([cyl(r, 0.005, segs=24, z0=0.001, at=(x, y, 0)) | scale(1.3, 0.8, 1) | rot(0, 0, a)
+              for (x, y, r, a) in ((-1.95, 0.75, 0.62, 8), (-1.45, 1.25, 0.45, -14), (-2.35, 1.35, 0.4, 22), (-1.7, 0.25, 0.38, -6))]) |
+        mat("asphalt", color=(0.04, 0.045, 0.055), roughness=0.38, rough_var=0.7, clearcoat=0.45, dirt=0.5, alpha=0.85)
+cracks = join([box(0.012, 0.5 + 0.9 * rand(i, seed=61), 0.004, z0=0.002,
+               at=(-2.6 + 3.0 * rand(i, seed=62), -1.4 + 6.5 * rand(i, seed=63), 0)) |
+               rot(0, 0, 160 * rand(i, seed=64) - 80) for i in range(26)]) |
+         mat(color=(0.02, 0.022, 0.028), roughness=0.5, clearcoat=0.4)
+line_y = join([box(0.13, 1.6, 0.004, z0=0.002, at=(-1.75, -1.0 + 3.1 * i, 0)) for i in range(7)]) |
+         mat("paint", color=(0.5, 0.38, 0.1), roughness=0.38, wear=0.95, dirt=0.85, rough_var=0.85, clearcoat=0.45)
+line_w = box(0.1, 26, 0.004, z0=0.002, at=(-4.05, 7, 0)) | mat("paint", color=(0.42, 0.45, 0.48),
+  roughness=0.4, wear=0.95, dirt=0.9, rough_var=0.85, clearcoat=0.4)
+crossing = join([box(0.55, 2.6, 0.004, z0=0.002, at=(-3.6 + 0.95 * i, 14.6, 0)) for i in range(7)]) |
+           mat("paint", color=(0.4, 0.43, 0.46), roughness=0.42, wear=0.95, dirt=0.9, clearcoat=0.35)
+manhole = cyl(0.34, 0.018, segs=40, z0=0.001, at=(-1.3, 4.9, 0)) |
+          cut(torus(0.26, 0.012, segs=40, rings=6) | move(-1.3, 4.9, 0.02)) |
+          cut(torus(0.16, 0.01, segs=32, rings=6) | move(-1.3, 4.9, 0.02)) | mat("iron",
+  color=(0.13, 0.135, 0.15), metallic=0.8, roughness=0.48, wear=0.85, dirt=0.8, rough_var=0.7, clearcoat=0.4)
+
+# ---------- curb, sidewalk slabs, tactile paving, curb inlet
+curb = box(0.22, 42, 0.16, z0=-0.02, at=(0.46, 9, 0)) | bevel(top_rim, 0.015, segs=2) | mat("concrete",
+  color=(0.27, 0.29, 0.33), color2=(0.16, 0.17, 0.2), shader="noise", scale=30, bump=0.4,
+  roughness=0.48, rough_var=0.6, dirt=0.85, grime=0.7, clearcoat=0.25)
+slabs = join([box(3.0, 1.48, 0.14, z0=0.0, at=(2.07, -3.4 + 1.52 * i, 0)) for i in range(15)]) | mat("concrete",
+  color=(0.3, 0.3, 0.31), color2=(0.185, 0.185, 0.2), shader="noise", scale=26, bump=0.22,
+  roughness=0.68, rough_var=0.45, dirt=0.8, grime=0.6, clearcoat=0.12, vary=0.5)
+tactile = join([sphere(0.016, segs=10, rings=6) | scale(1, 1, 0.45) |
+                move(0.78 + 0.09 * (i % 6), 12.9 + 0.09 * (i // 6), 0.142) for i in range(36)]) |
+          mat(color=(0.45, 0.36, 0.14), roughness=0.5, dirt=0.8, clearcoat=0.3)
+inlet = box(0.05, 0.62, 0.1, at=(0.345, 1.35, 0.045)) | mat(color=(0.008, 0.01, 0.014), roughness=0.4, clearcoat=0.6)
+inlet_lip = box(0.07, 0.7, 0.035, at=(0.36, 1.35, 0.115)) | mat("iron", color=(0.1, 0.1, 0.11),
+  metallic=0.75, roughness=0.5, wear=0.8, dirt=0.85)
+
+# ---------- drain grate: frame, bars, pit water, foam, trapped leaves
+_gx = 0.08
+_gy = 0.35
+_frame = box(0.62, 0.86, 0.035, z0=-0.03, at=(_gx, _gy, 0)) | cut(box(0.5, 0.74, 0.09, z0=-0.05, at=(_gx, _gy, 0)))
+_bars = join([box(0.02, 0.76, 0.034, z0=-0.03, at=(_gx - 0.25 + 0.0625 * i, _gy, 0)) | bevel(top_rim, 0.005, segs=2) for i in range(9)] +
+             [box(0.52, 0.032, 0.028, z0=-0.032, at=(_gx, _gy + dy, 0)) for dy in (-0.3, -0.15, 0.0, 0.15, 0.3)])
+grate = join(_frame, _bars) | mat("iron", color=(0.045, 0.05, 0.058), color2=(0.09, 0.065, 0.045),
+  shader="noise", scale=130, bump=0.4, metallic=0.8, roughness=0.5, rough_var=0.7, wear=0.8, dirt=0.9, clearcoat=0.3)
+slots = join([box(0.04, 0.72, 0.012, z0=-0.035, at=(_gx - 0.219 + 0.0625 * i, _gy, 0)) for i in range(8)]) |
+        mat(color=(0.006, 0.008, 0.012), roughness=0.25, clearcoat=0.8)
+pitwater = box(0.5, 0.74, 0.01, z0=-0.2, at=(_gx, _gy, 0)) | mat(color=(0.03, 0.045, 0.06),
+  shader="ripple", scale=7, bump=2.2, roughness=0.05, clearcoat=1)
+foam = join([sphere(0.008 + 0.01 * rand(i, seed=71), segs=8, rings=5) | scale(1, 1, 0.4) |
+             move(_gx - 0.24 + 0.5 * rand(i, seed=72), _gy - 0.5 + 0.22 * rand(i, seed=73), 0.006) for i in range(42)] +
+            [sphere(0.006 + 0.008 * rand(i, seed=74), segs=8, rings=5) | scale(1, 1, 0.4) |
+             move(0.05 + 0.3 * rand(i, seed=75), 1.05 + 0.55 * rand(i, seed=76), 0.006) for i in range(26)]) |
+       mat(color=(0.3, 0.35, 0.38), roughness=0.5, alpha=0.06)
+
+# ---------- puddles: multi-lobe, feathered wet rim (2 alpha layers), ripple
+def _pudmat(m) = mat(m, color=(0.045, 0.065, 0.095), shader="ripple", scale=10, bump=2.4,
+                     roughness=0.13, metallic=0.05, clearcoat=0.85)
+_lobes = [(0, 0, 1.0), (0.62, 0.18, 0.62), (-0.58, 0.3, 0.55), (0.25, -0.42, 0.58),
+          (-0.35, -0.38, 0.48), (0.95, -0.15, 0.4), (-0.9, -0.05, 0.38)]
+_puds = [(-1.05, -0.35, 0.42), (-0.45, 1.9, 0.46), (-1.25, 3.6, 0.72), (-0.6, 6.4, 0.4),
+         (-2.2, 8.6, 0.66), (1.7, 3.1, 0.34), (-1.0, 11.5, 0.8)]
+def _lobe_set(k, z) = [cyl(r * s * k, 0.006, segs=28, z0=z, at=(x + dx * s, y + dy * s * 0.72, 0)) |
+                        scale(1.25, 0.78, 1) for (x, y, s) in _puds for (dx, dy, r) in _lobes]
+rim_outer = join(_lobe_set(1.42, 0.0012)) | mat(color=(0.06, 0.07, 0.09), roughness=0.3, alpha=0.06, clearcoat=0.5)
+rim_inner = join(_lobe_set(1.2, 0.0022)) | mat(color=(0.055, 0.065, 0.085), roughness=0.22, alpha=0.14, clearcoat=0.65)
+puddles = join(_lobe_set(1.0, 0.0032)) | _pudmat()
+gutter = join([box(0.2 + 0.14 * rand(i, seed=83), 1.15 + 0.9 * rand(i, seed=84), 0.008, z0=0.0015,
+                   at=(0.13 + 0.1 * rand(i, seed=85), -2.6 + 1.55 * i + 0.3 * rand(i, seed=86), 0)) | rot(0, 0, 3 * rand(i, seed=87) - 1.5)
+               for i in range(10) if i != 2]) | _pudmat()
+flowlines = join([box(0.016, 0.5 + 0.8 * rand(i, seed=81), 0.003, z0=0.007,
+                  at=(0.06 + 0.24 * rand(i, seed=82), -2.2 + 9.5 * rand(i, seed=83), 0)) for i in range(34)]) |
+            mat(color=(0.34, 0.4, 0.46), roughness=0.15, alpha=0.07, clearcoat=0.8)
+
+# ---------- splash rings + crowns (denser, smaller, on puddles/gutter/slabs)
+def _sx(i, s) = -1.9 + 3.4 * rand(i, seed=s)
+def _sy(i, s) = -1.5 + 8.5 * rand(i, seed=s)
+rings = join([torus(0.01 + 0.026 * rand(i, seed=91), 0.0008, segs=16, rings=4) |
+              move(_sx(i, 92), _sy(i, 93), 0.01) for i in range(115)]) |
+        mat("splash", color=(0.72, 0.8, 0.88), roughness=0.08, alpha=0.42)
+crowns = join([torus(0.007 + 0.006 * rand(i, seed=94), 0.0011, segs=12, rings=4) |
+               move(_sx(i, 95), _sy(i, 96), 0.012) for i in range(44)] +
+              [sphere(0.0017, segs=6, rings=4) |
+               move(_sx(i, 95) + 0.011 * cos(radians(72 * k + 30 * rand(i, seed=97))),
+                    _sy(i, 96) + 0.011 * sin(radians(72 * k + 30 * rand(i, seed=97))), 0.02)
+               for i in range(44) for k in range(5)]) |
+         mat("splash", color=(0.78, 0.85, 0.92), roughness=0.05, alpha=0.65)
+leaves = join([sphere(0.034, segs=12, rings=7) | scale(1, 0.62, 0.1) | rot(0, 0, 360 * rand(i, seed=7)) |
+               move(-1.7 + 2.6 * rand(i, seed=8), -1.5 + 7.5 * rand(i, seed=9), 0.007) for i in range(56)]) |
+         mat("leaf", color=(0.3, 0.19, 0.07), color2=(0.44, 0.29, 0.1), shader="noise", scale=40,
+             roughness=0.32, rough_var=0.7, vary=0.85, clearcoat=0.55)
+debris = join([cyl(0.016, 0.006, segs=14, z0=0.003, at=(-1.2 + 2.2 * rand(i, seed=101), -1.3 + 5.5 * rand(i, seed=102), 0))
+               for i in range(9)] +
+              [cyl(0.004, 0.07, segs=8) | rot(90, 0, 360 * rand(i, seed=103)) |
+               move(-1.4 + 2.4 * rand(i, seed=104), -1.2 + 5.0 * rand(i, seed=105), 0.006) for i in range(12)]) |
+         mat(color=(0.34, 0.33, 0.3), metallic=0.5, roughness=0.55, vary=0.8, dirt=0.8)
+
+# ---------- facades: brick left, stone right, cornices, pilasters, parapets
+wall_l = box(0.6, 30, 17.5, z0=0, at=(-4.92, 8, 0)) | mat("brick", color=(0.17, 0.115, 0.1),
+  color2=(0.13, 0.11, 0.1), scale=9, roughness=0.62, grime=0.85, dirt=0.7, clearcoat=0.18)
+wall_r = box(0.6, 30, 15.5, z0=0, at=(3.88, 8, 0)) | mat("concrete", color=(0.24, 0.23, 0.22),
+  color2=(0.13, 0.13, 0.14), shader="noise", scale=5, bump=0.35, roughness=0.6, grime=0.85, dirt=0.7, clearcoat=0.2)
+def _xf(sx) = -4.62 if sx < 0 else 3.58
+def _d(sx) = -sx
+courses = join([box(0.16, 30, 0.14, at=(_xf(sx) + _d(sx) * 0.03, 8, 3.55 + 2.9 * f)) for sx in (-1, 1) for f in range(5)] +
+               [box(0.3, 30, 0.32, at=(_xf(sx) + _d(sx) * 0.06, 8, 17.35 if sx < 0 else 15.35)) for sx in (-1, 1)]) |
+          mat("concrete", color=(0.32, 0.31, 0.3), roughness=0.55, grime=0.8, dirt=0.7, clearcoat=0.25)
+pilasters = join([box(0.12, 0.3, 13.8, z0=3.6, at=(_xf(sx) + _d(sx) * 0.02, -1.45 + 1.95 * b, 0))
+                  for sx in (-1, 1) for b in range(11)]) |
+            mat("concrete", color=(0.27, 0.25, 0.235), roughness=0.58, grime=0.85, dirt=0.7, clearcoat=0.2)
+downpipes = join([cyl(0.045, 15, segs=12, z0=0.1, at=(_xf(sx) + _d(sx) * 0.12, y, 0))
+                  for sx in (-1, 1) for y in (0.4, 6.3, 12.2)] +
+                 [tube([(_xf(sx) + _d(sx) * 0.12, y, 0.35), (_xf(sx) + _d(sx) * 0.3, y, 0.12),
+                        (_xf(sx) + _d(sx) * 0.55, y, 0.03)], [0.045, 0.045, 0.04], segs=10)
+                  for sx in (-1, 1) for y in (0.4, 6.3, 12.2)]) |
+            mat("steel", color=(0.16, 0.17, 0.19), metallic=0.7, roughness=0.5, dirt=0.8, wear=0.6)
+pipe_streams = join([cyl(0.012, 0.3, segs=8, z0=0.0, at=(_xf(sx) + _d(sx) * 0.55, y, 0))
+                     for sx in (-1, 1) for y in (0.4, 6.3)]) |
+               mat(color=(0.45, 0.55, 0.65), roughness=0.05, alpha=0.5, clearcoat=1)
+
+# ---------- window grammar: rooms behind deep reveals
+def _r(sx, f, b, s) = rand(f * 31 + b * 7 + (0 if sx < 0 else 500), seed=s)
+def _wy(sx, b) = -0.5 + 1.95 * b if sx < 0 else 0.45 + 1.95 * b
+def _wz(f) = 4.75 + 2.9 * (f - 1)
+_wins = [(sx, f, b) for sx in (-1, 1) for f in range(1, 6) if sx < 0 or f < 5 for b in range(9)]
+def _pane(sx, f, b, dx) = box(0.04, 1.14, 1.66, at=(_xf(sx) + _d(sx) * dx, _wy(sx, b), _wz(f)))
+lit_warm = join([_pane(sx, f, b, 0.03) for (sx, f, b) in _wins if _r(sx, f, b, 51) < 0.38]) |
+           mat("winlit", color=(0.95, 0.72, 0.44), color2=(0.5, 0.3, 0.15), shader="noise", scale=2.2, bump=0.15, emissive=(1, 0.68, 0.38), emission=0.8, roughness=0.55, vary=0.85)
+lit_cool = join([_pane(sx, f, b, 0.03) for (sx, f, b) in _wins if _r(sx, f, b, 51) >= 0.38 and _r(sx, f, b, 51) < 0.5]) |
+           mat("wincool", color=(0.58, 0.72, 0.9), color2=(0.25, 0.36, 0.55), shader="noise", scale=2.2, emissive=(0.45, 0.62, 0.9), emission=0.55, roughness=0.5, vary=0.8)
+dark_glass = join([_pane(sx, f, b, 0.05) for (sx, f, b) in _wins if _r(sx, f, b, 51) >= 0.5]) |
+             mat("windark", color=(0.1, 0.15, 0.22), color2=(0.05, 0.07, 0.11), shader="noise", scale=3, roughness=0.08, metallic=0.25, clearcoat=1, vary=0.7)
+frames = join([box(0.12, 1.32, 0.1, at=(_xf(sx) + _d(sx) * 0.07, _wy(sx, b), _wz(f) + dz))
+               for (sx, f, b) in _wins for dz in (-0.88, 0.88)] +
+              [box(0.12, 0.1, 1.86, at=(_xf(sx) + _d(sx) * 0.07, _wy(sx, b) + dy, _wz(f)))
+               for (sx, f, b) in _wins for dy in (-0.62, 0.62)] +
+              [box(0.06, 0.05, 1.66, at=(_xf(sx) + _d(sx) * 0.1, _wy(sx, b), _wz(f))) for (sx, f, b) in _wins] +
+              [box(0.06, 1.14, 0.05, at=(_xf(sx) + _d(sx) * 0.1, _wy(sx, b), _wz(f) + 0.28)) for (sx, f, b) in _wins]) |
+         mat("paint", color=(0.13, 0.13, 0.14), roughness=0.45, metallic=0.3, dirt=0.6, vary=0.4)
+sills = join([box(0.24, 1.44, 0.07, at=(_xf(sx) + _d(sx) * 0.09, _wy(sx, b), _wz(f) - 0.96)) for (sx, f, b) in _wins] +
+             [box(0.03, 0.5, 0.85, at=(_xf(sx) + _d(sx) * 0.015, _wy(sx, b), _wz(f) - 1.45)) for (sx, f, b) in _wins]) |
+        mat("concrete", color=(0.3, 0.3, 0.3), roughness=0.5, grime=0.9, dirt=0.8, clearcoat=0.3, vary=0.5)
+# curtains: gathered strips over part of lit panes; blinds: slats over top
+curtains = join([box(0.05, 0.16 + 0.1 * _r(sx, f, b, 52), 1.66,
+                     at=(_xf(sx) + _d(sx) * 0.075, _wy(sx, b) + (0.42 if _r(sx, f, b, 53) > 0.5 else -0.42), _wz(f)))
+                 for (sx, f, b) in _wins if _r(sx, f, b, 51) < 0.5 and _r(sx, f, b, 54) < 0.72] +
+                [box(0.05, 0.34, 1.66, at=(_xf(sx) + _d(sx) * 0.075, _wy(sx, b) - 0.4, _wz(f)))
+                 for (sx, f, b) in _wins if _r(sx, f, b, 51) < 0.5 and _r(sx, f, b, 54) >= 0.72]) |
+           mat("fabric", color=(0.42, 0.3, 0.24), color2=(0.3, 0.22, 0.18), shader="stripes", scale=14,
+               roughness=0.85, vary=0.85)
+blinds = join([box(0.04, 1.1, 0.045, at=(_xf(sx) + _d(sx) * 0.08, _wy(sx, b), _wz(f) + 0.72 - 0.09 * k))
+               for (sx, f, b) in _wins if _r(sx, f, b, 51) < 0.5 and _r(sx, f, b, 55) < 0.4 for k in range(6)]) |
+         mat(color=(0.55, 0.52, 0.46), roughness=0.7, vary=0.6)
+# furniture silhouettes inside lit rooms: lamp, plant, sofa/shelf, TV glow handled by cool panes
+silhouettes = join(
+  [box(0.05, 0.72, 0.5, at=(_xf(sx) + _d(sx) * 0.07, _wy(sx, b) + 0.12, _wz(f) - 0.58))
+   for (sx, f, b) in _wins if _r(sx, f, b, 51) < 0.5 and _r(sx, f, b, 56) < 0.55] +
+  [cyl(0.02, 0.75, segs=8, at=(_xf(sx) + _d(sx) * 0.07, _wy(sx, b) - 0.34, _wz(f) - 0.45))
+   for (sx, f, b) in _wins if _r(sx, f, b, 51) < 0.5 and _r(sx, f, b, 56) >= 0.55 and _r(sx, f, b, 56) < 0.8] +
+  [cone(0.16, 0.09, 0.2, segs=14) | move(_xf(sx) + _d(sx) * 0.07, _wy(sx, b) - 0.34, _wz(f) + 0.02)
+   for (sx, f, b) in _wins if _r(sx, f, b, 51) < 0.5 and _r(sx, f, b, 56) >= 0.55 and _r(sx, f, b, 56) < 0.8] +
+  [sphere(0.21, segs=12, rings=8) | scale(0.5, 1, 1.25) |
+   move(_xf(sx) + _d(sx) * 0.07, _wy(sx, b) + 0.36, _wz(f) - 0.28)
+   for (sx, f, b) in _wins if _r(sx, f, b, 51) < 0.5 and _r(sx, f, b, 56) >= 0.8] +
+  [box(0.05, 0.24, 0.3, at=(_xf(sx) + _d(sx) * 0.07, _wy(sx, b) + 0.36, _wz(f) - 0.68))
+   for (sx, f, b) in _wins if _r(sx, f, b, 51) < 0.5 and _r(sx, f, b, 56) >= 0.8]) |
+  mat(color=(0.09, 0.07, 0.06), roughness=0.85, vary=0.7)
+ac_units = join([box(0.34, 0.72, 0.52, at=(_xf(sx) + _d(sx) * 0.2, _wy(sx, b) + 0.1, _wz(f) - 1.32))
+                 for (sx, f, b) in _wins if f < 4 and _r(sx, f, b, 57) < 0.2]) |
+           mat("vents", color=(0.42, 0.44, 0.46), metallic=0.4, roughness=0.55, dirt=0.8, vary=0.6)
+ac_fans = join([torus(0.17, 0.018, segs=20, rings=6) | rot(0, 90, 0) |
+                move(_xf(sx) + _d(sx) * 0.38, _wy(sx, b) + 0.1, _wz(f) - 1.32)
+                for (sx, f, b) in _wins if f < 4 and _r(sx, f, b, 57) < 0.2]) |
+          mat(color=(0.18, 0.19, 0.2), roughness=0.6, metallic=0.4)
+
+
+# ground-floor windows left (near, fills blank foreground wall) + posters
+gf_lit = join([box(0.04, 1.05, 1.7, at=(-4.59, y, 1.85)) for y in (0.6, 4.35)]) |
+         mat("winlit", color=(0.93, 0.7, 0.43), color2=(0.48, 0.29, 0.15), shader="noise", scale=2.0, emissive=(1, 0.66, 0.36), emission=0.62, roughness=0.55, vary=0.75)
+gf_dark = join([box(0.04, 1.05, 1.7, at=(-4.57, y, 1.85)) for y in (2.45,)] +
+               [box(0.04, 1.15, 1.9, at=(3.55, y, 1.8)) for y in (0.9, 9.6, 11.5)]) |
+          mat("windark", color=(0.08, 0.12, 0.18), roughness=0.06, metallic=0.25, clearcoat=1, vary=0.6)
+gf_frames = join([box(0.12, 1.22, 0.1, at=(x, y, 1.85 + dz)) for (x, y) in ((-4.55, 0.6), (-4.55, 2.45), (-4.55, 4.35)) for dz in (-0.9, 0.9)] +
+                 [box(0.12, 0.1, 1.9, at=(x, y + dy, 1.85)) for (x, y) in ((-4.55, 0.6), (-4.55, 2.45), (-4.55, 4.35)) for dy in (-0.58, 0.58)] +
+                 [box(0.06, 0.05, 1.7, at=(-4.52, y, 1.85)) for y in (0.6, 2.45, 4.35)] +
+                 [box(0.12, 1.32, 0.1, at=(3.51, y, 1.8 + dz)) for y in (0.9, 9.6, 11.5) for dz in (-1.0, 1.0)] +
+                 [box(0.12, 0.1, 2.1, at=(3.51, y + dy, 1.8)) for y in (0.9, 9.6, 11.5) for dy in (-0.63, 0.63)] +
+                 [box(0.06, 0.05, 1.9, at=(3.48, y, 1.8)) for y in (0.9, 9.6, 11.5)] +
+                 [box(0.05, 0.34, 1.7, at=(-4.54, 0.98, 1.85)), box(0.05, 0.5, 0.62, at=(-4.54, 4.2, 1.35)),
+                  box(0.05, 0.05, 0.8, at=(3.47, 5.6, 1.72)), box(0.05, 0.6, 0.05, at=(3.47, 5.6, 1.72))]) |
+            mat("paint", color=(0.13, 0.13, 0.14), roughness=0.45, metallic=0.3, dirt=0.6)
+posters = join([box(0.02, 0.62, 0.9, at=(-4.605, 1.55, 1.7)) | rot(0, 0, 2),
+                box(0.02, 0.55, 0.8, at=(-4.605, 3.45, 1.62)) | rot(0, 0, -3),
+                box(0.02, 0.6, 0.85, at=(3.565, 2.6, 1.66)) | rot(0, 0, 2)]) |
+          mat("poster", color=(0.16, 0.15, 0.14), color2=(0.1, 0.13, 0.2), shader="noise", scale=5,
+              roughness=0.75, dirt=0.85, clearcoat=0.25, vary=0.8)
+# parked car mid-left, rear three-quarter in fog: scale + taillight reflection
+_car_body = loft([(-1.95, [(-0.62, 0.32), (0.62, 0.32), (0.78, 0.55), (0.72, 0.82), (-0.72, 0.82), (-0.78, 0.55)]),
+                  (-1.2, [(-0.7, 0.3), (0.7, 0.3), (0.84, 0.55), (0.78, 0.9), (-0.78, 0.9), (-0.84, 0.55)]),
+                  (0.6, [(-0.72, 0.3), (0.72, 0.3), (0.86, 0.55), (0.8, 0.92), (-0.8, 0.92), (-0.86, 0.55)]),
+                  (1.95, [(-0.6, 0.34), (0.6, 0.34), (0.74, 0.55), (0.62, 0.8), (-0.62, 0.8), (-0.74, 0.55)])], segs=6) | rot(90, 0, 0)
+car_body = _car_body | rot(0, 0, 3) | move(-2.9, 10.55, 0) | mat("paint", color=(0.2, 0.27, 0.38),
+  metallic=0.4, roughness=0.22, clearcoat=1, dirt=0.5, rough_var=0.5)
+car_glass = loft([(-1.05, [(-0.6, 0.88), (0.6, 0.88), (0.58, 1.28), (-0.58, 1.28)]),
+                  (0.75, [(-0.62, 0.9), (0.62, 0.9), (0.55, 1.3), (-0.55, 1.3)])], segs=4) | rot(90, 0, 0) |
+            rot(0, 0, 3) | move(-2.9, 10.55, 0) | mat("window", color=(0.18, 0.25, 0.34), roughness=0.05, metallic=0.3, clearcoat=1)
+car_wheels = join([cyl(0.33, 0.2, segs=24, axis=x, at=(-2.9 + dx, 10.55 + dy, 0.33))
+                   for dx in (-0.78, 0.78) for dy in (-1.25, 1.25)]) | mat("rubber", color=(0.06, 0.06, 0.065), roughness=0.65, dirt=0.7)
+car_trim = join([cyl(0.17, 0.03, segs=20, axis=x, at=(-2.9 + dx * 1.13, 10.55 + dy, 0.33))
+                 for dx in (-0.78, 0.78) for dy in (-1.25, 1.25)] +
+                [box(1.5, 0.07, 0.16, at=(-2.9, 8.62, 0.42)), box(1.34, 0.04, 0.05, at=(-2.9, 8.66, 0.92)),
+                 box(0.16, 0.05, 0.1, at=(-3.72, 10.9, 1.02)), box(0.16, 0.05, 0.1, at=(-2.08, 10.98, 1.02)),
+                 cyl(0.035, 0.16, segs=10, axis=y, at=(-3.35, 8.55, 0.22)),
+                 box(0.03, 3.1, 0.045, at=(-2.03, 10.6, 0.74)), box(1.15, 0.05, 0.04, at=(-2.9, 9.62, 1.31))]) |
+           mat("chrome", color=(0.55, 0.58, 0.62), metallic=0.9, roughness=0.28, dirt=0.5, clearcoat=0.6)
+car_plate = box(0.44, 0.03, 0.13, at=(-2.9, 8.63, 0.62)) | mat(color=(0.82, 0.84, 0.8),
+  emissive=(0.9, 0.9, 0.85), emission=0.35, roughness=0.4)
+car_lights = join(box(0.36, 0.05, 0.12, at=(-3.4, 8.64, 0.8)), box(0.36, 0.05, 0.12, at=(-2.4, 8.68, 0.8))) |
+             mat("tail", color=(0.85, 0.12, 0.1), emissive=(1, 0.1, 0.08), emission=2.2, roughness=0.3)
+
+# fire escape on the right facade: platforms, rails, diagonal stair
+_fe_y = [4.3, 7.3]
+fire_escape = join(
+  [box(0.85, 2.9, 0.05, at=(3.12, y, z)) for y in _fe_y for z in (6.35, 9.25)] +
+  [box(0.04, 2.9, 0.04, at=(2.72, y, z + dz)) for y in _fe_y for z in (6.35, 9.25) for dz in (0.45, 0.9)] +
+  [cyl(0.018, 0.9, segs=8, z0=z, at=(2.72, y - 1.35 + 0.45 * k, 0)) for y in _fe_y for z in (6.35, 9.25) for k in range(7)] +
+  [box(0.7, 0.24, 0.04, at=(3.15, 5.05 + 0.26 * k, 6.6 + 0.29 * k)) for k in range(9)]) |
+  mat("iron", color=(0.09, 0.09, 0.1), metallic=0.7, roughness=0.55, dirt=0.8, wear=0.7)
+
+# ---------- cafe shopfront left: interior depth, pendants, counter, awning
+shop_back = box(0.06, 4.6, 2.9, z0=0.12, at=(-4.6, 8.6, 0)) | mat("shopwall", color=(0.72, 0.5, 0.32),
+  emissive=(0.9, 0.52, 0.24), emission=0.36, roughness=0.8)
+shop_shelves = join([box(0.1, 3.6, 0.05, at=(-4.52, 8.6, z)) for z in (1.55, 2.0, 2.45)] +
+                    [cyl(0.045, 0.16, segs=10, z0=z, at=(-4.5, 7.1 + 0.24 * k, 0))
+                     for z in (1.58, 2.03) for k in range(13) if rand(k, seed=int(z * 10)) > 0.25]) |
+               mat("walnut", color=(0.24, 0.15, 0.09), roughness=0.6, vary=0.7)
+shop_counter = join(box(0.55, 3.4, 1.02, z0=0.1, at=(-4.28, 8.9, 0)),
+                    box(0.68, 3.55, 0.06, z0=1.12, at=(-4.28, 8.9, 0)),
+                    box(0.5, 0.8, 0.75, z0=0.1, at=(-4.3, 6.9, 0))) |
+               mat("walnut", color=(0.3, 0.19, 0.11), roughness=0.45, clearcoat=0.4, dirt=0.4)
+pendants = join([cyl(0.008, 0.7, segs=6, z0=2.3, at=(-4.25, 7.4 + 1.2 * k, 0)) for k in range(3)] +
+                [cone(0.17, 0.05, 0.16, segs=16) | move(-4.25, 7.4 + 1.2 * k, 2.22) for k in range(3)]) |
+           mat("steel", color=(0.12, 0.12, 0.13), metallic=0.7, roughness=0.4)
+pendant_bulbs = join([sphere(0.045, segs=14, rings=10) | move(-4.25, 7.4 + 1.2 * k, 2.13) for k in range(3)]) |
+                mat("bulb", color=(1, 0.8, 0.52), emissive=(1, 0.72, 0.4), emission=6, roughness=0.3)
+shop_glass = join([box(0.03, 1.06, 2.55, z0=0.18, at=(-4.02, 6.95 + 1.16 * k, 0)) for k in range(4)]) |
+             mat("shopglass", color=(0.55, 0.68, 0.8), roughness=0.05, metallic=0.15, alpha=0.22, clearcoat=1)
+shop_frame = join([box(0.14, 0.12, 2.95, z0=0.05, at=(-4.02, 6.32 + 1.16 * k, 0)) for k in range(5)] +
+                  [box(0.14, 4.85, 0.16, z0=2.98, at=(-4.02, 8.62, 0)), box(0.14, 4.85, 0.14, z0=0.02, at=(-4.02, 8.62, 0))]) |
+             mat("paint", color=(0.08, 0.14, 0.13), roughness=0.4, metallic=0.3, dirt=0.5)
+awning = join(box(1.05, 4.9, 0.045) | rot(0, 24, 0) | move(-3.72, 8.62, 3.28),
+              box(0.04, 4.9, 0.3, at=(-3.26, 8.62, 2.92))) |
+         mat("fabric", color=(0.16, 0.3, 0.28), color2=(0.62, 0.6, 0.52), shader="stripes", scale=3.2,
+             roughness=0.75, dirt=0.6, clearcoat=0.35)
+awning_drips = join([cyl(0.006, 0.5 + 0.5 * rand(k, seed=111), segs=6, z0=2.35, at=(-3.26, 6.5 + 0.42 * k, 0))
+                     for k in range(11) if rand(k, seed=112) > 0.3]) |
+               mat(color=(0.5, 0.6, 0.7), roughness=0.05, alpha=0.55, clearcoat=1)
+sign_board = box(0.1, 3.4, 0.62, at=(-4.45, 8.62, 3.85)) | mat(color=(0.07, 0.09, 0.1), roughness=0.5, dirt=0.5)
+sign = text3d("CAFE", size=0.44, depth=0.04) | rot(90, 0, 90) | move(-4.36, 8.62, 3.85) |
+       mat("neon", color=(0.35, 0.85, 1), emissive=(0.2, 0.75, 1), emission=4.2, roughness=0.3)
+
+# ---------- right ground floor: entrance, lantern, basement windows, bins
+door = join(box(0.1, 1.06, 2.3, z0=0.14, at=(3.56, 5.6, 0)),
+            box(0.05, 0.7, 0.9, at=(3.5, 5.6, 1.72))) | mat("paint", color=(0.1, 0.16, 0.2),
+  roughness=0.35, clearcoat=0.6, dirt=0.5)
+door_glass = box(0.03, 0.6, 0.8, at=(3.47, 5.6, 1.72)) | mat(color=(0.85, 0.62, 0.36),
+  emissive=(0.95, 0.58, 0.28), emission=0.55, roughness=0.3)
+door_step = box(0.55, 1.5, 0.14, z0=0.0, at=(3.3, 5.6, 0)) | mat("concrete", color=(0.3, 0.3, 0.31),
+  roughness=0.45, grime=0.8, dirt=0.8, clearcoat=0.4)
+lantern = join(box(0.22, 0.18, 0.04, at=(3.46, 4.75, 2.68)), box(0.22, 0.18, 0.04, at=(3.46, 4.75, 2.32)),
+               box(0.04, 0.04, 0.36, at=(3.38, 4.68, 2.5)), box(0.04, 0.04, 0.36, at=(3.38, 4.82, 2.5))) |
+          mat("iron", color=(0.09, 0.09, 0.1), metallic=0.7, roughness=0.5, dirt=0.6)
+lantern_bulb = sphere(0.06, segs=14, rings=10) | move(3.43, 4.75, 2.5) |
+               mat("lantern", color=(1, 0.78, 0.48), emissive=(1, 0.68, 0.34), emission=1.5, roughness=0.35)
+basement = join([box(0.06, 0.85, 0.55, at=(3.56, y, 0.55)) for y in (1.6, 3.4, 8.2, 10.0)] +
+                [box(0.04, 0.05, 0.55, at=(3.52, y + dy, 0.55)) for y in (1.6, 3.4, 8.2, 10.0) for dy in (-0.28, 0, 0.28)]) |
+           mat("windark", color=(0.09, 0.13, 0.19), roughness=0.08, metallic=0.2, clearcoat=1)
+bins = join([cyl(0.27, 0.8, segs=20, z0=0.14, at=(3.18, y, 0)) for y in (5.3, 5.95)] +
+            [cyl(0.29, 0.07, segs=20, z0=0.94, at=(3.18, y, 0)) for y in (5.3, 5.95)] +
+            [torus(0.275, 0.012, segs=24, rings=6) | move(3.18, y, z) for y in (5.3, 5.95) for z in (0.42, 0.68)]) |
+       mat("plastic", color=(0.17, 0.25, 0.2), roughness=0.44, dirt=0.8, clearcoat=0.45, vary=0.6)
+cardboard = box(0.62, 0.45, 0.05, z0=0.145, at=(2.55, 3.75, 0)) | rot(0, 0, 18) |
+            mat("card", color=(0.36, 0.27, 0.17), roughness=0.8, dirt=0.9, clearcoat=0.2)
+
+# ---------- street furniture: bollards, litter bin, parked bicycle silhouette
+bollards = join([cone(0.085, 0.068, 0.82, segs=18) | move(0.95, y, 0.55) for y in (-1.5, 2.6, 6.8, 11.0)] +
+                [sphere(0.068, segs=18, rings=10) | scale(1, 1, 0.55) | move(0.95, y, 0.96) for y in (-1.5, 2.6, 6.8, 11.0)] +
+                [cyl(0.13, 0.035, segs=18, z0=0.14, at=(0.95, y, 0)) for y in (-1.5, 2.6, 6.8, 11.0)] +
+                [torus(0.078, 0.008, segs=20, rings=6) | move(0.95, y, 0.62) for y in (-1.5, 2.6, 6.8, 11.0)]) |
+           mat("iron", color=(0.13, 0.14, 0.15), metallic=0.75, roughness=0.48, wear=0.8, dirt=0.75, clearcoat=0.3)
+bollard_bands = join([cyl(0.072, 0.045, segs=18, z0=0.8, at=(0.95, y, 0)) for y in (-1.5, 2.6, 6.8, 11.0)]) |
+                mat(color=(0.55, 0.58, 0.6), roughness=0.35, metallic=0.3, clearcoat=0.6, dirt=0.6)
+litter_bin = join([cone(0.2, 0.23, 0.66, segs=24) | move(1.95, 3.15, 0.47),
+                   cyl(0.245, 0.05, segs=24, z0=0.8, at=(1.95, 3.15, 0)),
+                   cyl(0.21, 0.04, segs=24, z0=0.14, at=(1.95, 3.15, 0))] +
+                  [box(0.018, 0.018, 0.58, at=(1.95 + 0.225 * cos(radians(20 * k)), 3.15 + 0.225 * sin(radians(20 * k)), 0.47))
+                   for k in range(18)]) |
+             mat("steel", color=(0.2, 0.24, 0.22), metallic=0.55, roughness=0.58, dirt=0.85, clearcoat=0.25)
+litter_slot = box(0.3, 0.05, 0.09, at=(1.95, 2.93, 0.72)) | mat(color=(0.02, 0.025, 0.03), roughness=0.6)
+bike = join(torus(0.34, 0.022, segs=36, rings=10) | rot(0, 90, 0) | move(3.28, 7.6, 0.48),
+            torus(0.34, 0.022, segs=36, rings=10) | rot(0, 90, 0) | move(3.28, 8.68, 0.48),
+            tube([(3.28, 7.6, 0.48), (3.28, 8.05, 0.92), (3.28, 8.55, 0.95), (3.28, 8.68, 0.48),
+                  (3.28, 8.12, 0.5), (3.28, 7.6, 0.48)], [0.02, 0.02, 0.02, 0.018, 0.02, 0.02], segs=10),
+            box(0.07, 0.3, 0.05, at=(3.28, 8.02, 0.98))) |
+       mat("steel", color=(0.14, 0.16, 0.2), metallic=0.8, roughness=0.35, dirt=0.6, clearcoat=0.5)
+
+walk_puddle = join(cyl(0.34, 0.006, segs=32, z0=0.142, at=(1.75, 2.9, 0)) | scale(1.35, 0.8, 1),
+                   cyl(0.22, 0.006, segs=26, z0=0.142, at=(2.25, 3.25, 0)) | scale(1.2, 0.75, 1),
+                   cyl(0.28, 0.006, segs=28, z0=0.142, at=(1.35, 6.1, 0)) | scale(1.4, 0.7, 1)) | _pudmat()
+footprints = join([cyl(0.055, 0.004, segs=16, z0=0.141, at=(1.15 + 0.16 * (i % 2), 0.4 + 0.34 * i, 0)) | scale(0.62, 1.6, 1)
+                   for i in range(9)]) | mat(color=(0.1, 0.11, 0.13), roughness=0.2, alpha=0.4, clearcoat=0.7)
+crates = join(box(0.52, 0.52, 0.36, z0=0.0, at=(-4.05, 5.35, 0)) | rot(0, 0, 6),
+              box(0.48, 0.48, 0.34, z0=0.36, at=(-4.08, 5.38, 0)) | rot(0, 0, -4)) |
+         mat("plastic", color=(0.14, 0.22, 0.3), roughness=0.55, dirt=0.7, clearcoat=0.35)
+traffic = join(cyl(0.04, 3.4, segs=10, z0=0, at=(2.9, 21.5, 0)),
+               box(0.24, 0.16, 0.62, at=(2.9, 21.5, 3.35))) | mat("steel", color=(0.1, 0.1, 0.11), metallic=0.6, roughness=0.55)
+traffic_lights = join(sphere(0.055, segs=12, rings=8) | move(2.9, 21.4, 3.55),
+                      sphere(0.055, segs=12, rings=8) | move(2.9, 21.4, 3.15)) |
+                 mat("tl", color=(0.9, 0.2, 0.14), emissive=(1, 0.16, 0.1), emission=3.0, roughness=0.3)
+newspaper = box(0.36, 0.26, 0.008, z0=0.004, at=(-0.9, -1.0, 0)) | rot(0, 0, -22) |
+            mat("paper", color=(0.27, 0.27, 0.26), color2=(0.18, 0.18, 0.2), shader="stripes", scale=9,
+                roughness=0.55, dirt=0.85, clearcoat=0.45)
+paper_balls = join([sphere(0.03, segs=10, rings=7) | scale(1, 0.9, 0.7) |
+                    move(x, y, 0.022) for (x, y) in ((0.62, 1.9), (-1.5, 2.6))]) |
+              mat("paper", color=(0.34, 0.33, 0.31), roughness=0.75, dirt=0.95, clearcoat=0.25, vary=0.6)
+# cross-street facade: closes the vista with a real front, shop glow at street level
+cross_wall = box(15, 0.7, 14, z0=0, at=(-0.5, 27.2, 0)) | mat("windows", color=(0.16, 0.13, 0.12),
+  color2=(0.09, 0.12, 0.17), scale=0.65, bay=0.4, lit=0.12, roughness=0.65, grime=0.8)
+cross_tower = join(box(5.5, 4, 19, z0=0, at=(-4.6, 30.5, 0)), box(4.2, 3.4, 16.5, z0=0, at=(3.4, 30.2, 0))) |
+              mat("windows", color=(0.13, 0.12, 0.13), color2=(0.08, 0.11, 0.16), scale=0.65, bay=0.4, lit=0.11, roughness=0.7, grime=0.8)
+cross_piers = join([box(0.34, 0.22, 13.6, z0=0.2, at=(-6.55 + 1.85 * b, 26.78, 0)) for b in range(8)] +
+                   [box(15.3, 0.5, 0.42, at=(-0.5, 27.05, 14.05)), box(15.2, 0.34, 0.2, at=(-0.5, 26.85, 3.42)),
+                    box(5.8, 4.3, 0.4, at=(-4.6, 30.5, 19.05)), box(4.5, 3.7, 0.4, at=(3.4, 30.2, 16.55)),
+                    cyl(0.09, 2.6, segs=8, z0=19.2, at=(-5.6, 30.5, 0)), cyl(0.7, 1.5, segs=14, z0=16.7, at=(3.2, 30.4, 0)),
+                    cone(0.85, 0.1, 0.7, segs=14) | move(3.2, 30.4, 18.55)]) |
+               mat("concrete", color=(0.26, 0.24, 0.23), roughness=0.6, grime=0.85, dirt=0.7, clearcoat=0.15)
+cross_shop = box(6.4, 0.06, 2.5, z0=0.15, at=(-2.6, 26.82, 0)) | mat("shopwall", color=(0.68, 0.46, 0.29), color2=(0.4, 0.26, 0.16), shader="noise", scale=2, emissive=(0.9, 0.5, 0.24), emission=0.12, roughness=0.8)
+cross_shop_sil = join([box(1.05, 0.08, 1.25, z0=0.15, at=(x, 26.76, 0)) for x in (-4.9, -3.1, -1.2)] +
+                      [box(5.8, 0.08, 0.06, at=(-2.6, 26.76, z)) for z in (1.5, 2.0)]) | mat(color=(0.1, 0.07, 0.05), roughness=0.85)
+cross_shop_frame = join([box(0.12, 0.12, 2.7, z0=0.08, at=(-5.7 + 1.28 * k, 26.78, 0)) for k in range(6)] +
+                        [box(6.6, 0.14, 0.18, z0=2.72, at=(-2.6, 26.78, 0))]) |
+                   mat("paint", color=(0.09, 0.13, 0.12), roughness=0.45, dirt=0.6)
+# ---------- far skyline with windows shader + end-of-street glow tower
+skyline = join([box(7 + 3 * rand(i, seed=121), 5, 12 + 13 * rand(i, seed=122), z0=0,
+                    at=(-14 + 6.0 * i, 54 + 8 * rand(i, seed=123), 0)) for i in range(6)]) |
+          mat("windows", color=(0.09, 0.1, 0.13), color2=(0.07, 0.1, 0.14), scale=0.5, bay=0.45, lit=0.18, roughness=0.85, grime=0.7)
+
+# ---------- sodium lamps (heads + lights), cool dusk balance
+def lamp(x, y, s) = join(cyl(0.055, 4.9, segs=16, z0=0, at=(x, y, 0)),
+                         tube([(x, y, 4.85), (x + 0.75 * s, y, 5.18), (x + 1.6 * s, y, 5.24)], [0.045, 0.035, 0.03], segs=12),
+                         box(0.66, 0.26, 0.14, at=(x + 1.82 * s, y, 5.2)) | bevel(all, 0.04, segs=2))
+lamps = join(lamp(-3.55, 3.4, 1), lamp(3.05, 9.2, -1), lamp(-3.55, 15.2, 1)) | mat("steel",
+  color=(0.18, 0.19, 0.21), roughness=0.48, metallic=0.8, dirt=0.6, wear=0.5)
+lampheads = join([sphere(0.11, segs=20, rings=12) | scale(1.7, 0.85, 0.55) | move(x, y, 5.13)
+                  for (x, y) in ((-1.73, 3.4), (1.23, 9.2), (-1.73, 15.2))]) |
+            mat("sodium", color=(1, 0.72, 0.42), emissive=(1, 0.64, 0.32), emission=7, roughness=0.3)
+light("point", at=(-1.73, 3.4, 5.05), color=(1, 0.76, 0.52), power=400, radius=0.14)
+light("point", at=(1.23, 9.2, 5.05), color=(1, 0.78, 0.55), power=450, radius=0.14)
+light("point", at=(-3.7, 8.6, 1.9), color=(1, 0.72, 0.46), power=105, radius=0.45)
+light("area", at=(2.8, -3.0, 3.6), look=(-0.4, 1.2, 0), size=4.0, power=620, color=(0.5, 0.62, 0.92))
+world(physical=5, sun=(-0.8, 0.42, 0.018), fog=0.009, fog_height=11, glow=(0.17, 0.24, 0.4))
+rain(amount=1.1, size=1.12, wind=(0.38, 0.06, 0), gust=0.3, wet=0.85)
+camera((0.38, -1.58, 0.68), (-0.5, 2.6, 0.55), fov=54, aperture=0.009, focus=2.3)
+render(size=(1920, 1080), spp=6, bounces=3, denoise=true, ground=false, lens=0.6, bloom=0.3, exposure=0.18, tonemap="aces", clamp=7)

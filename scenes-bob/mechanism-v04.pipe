@@ -1,0 +1,133 @@
+# FORGE v0.4: mechanism macro to 9+. Socket ring proud of nut face (grip reads),
+# assembly lowered to true hex-flat contact, forged flat small ring, darker
+# stamped washers, fine plate grain (no cloud mottling), machined step pad,
+# Allen key + socket filling right plate, un-mirrored marking. v0.3 base:
+# handle rotated in the ring plane to point front-down (theta 272) so the
+# small end ring touches the plate in the foreground instead of floating
+# vertical; forged chamfer-section handle + 12-point socket head gripping
+# the nut; nut bore cut AFTER chamfer cones (was a solid cup); loose nut
+# lying flat, washers darkened, irregular oil, chip swarf, tighter crop.
+smooth(35)
+
+# ---- steel plate: brushed, scarred, counterbored holes, oil staining
+_holes = [(x, y) for x in (-0.36, 0.36) for y in (-0.23, 0.23)]
+_plate = box(0.88, 0.62, 0.032, z0=-0.032) | bevel(all, 0.004, segs=2)
+_plate = _plate | cut(join([cyl(0.011, 0.06, segs=28, at=(x, y, 0)) for (x, y) in _holes]))
+_plate = _plate | cut(join([cone(0.011, 0.019, 0.01, segs=28) | move(x, y, -0.006) for (x, y) in _holes]))
+plate = _plate | mat("brushed_steel", color=(0.27, 0.29, 0.32), roughness=0.42, aniso=0.95,
+  rough_var=0.24, wear=0.22, dirt=0.10, shader="noise", color2=(0.255, 0.275, 0.305), scale=1600, bump=0.012)
+scratches_bright = join([box(0.008 + 0.022 * rand(i, seed=201), 0.0006, 0.0005, z0=0.0002,
+                         at=(-0.34 + 0.68 * rand(i, seed=202), -0.24 + 0.48 * rand(i, seed=203), 0)) |
+                         rot(0, 0, 170 * rand(i, seed=204) - 85) for i in range(14)]) |
+                   mat(color=(0.36, 0.39, 0.43), metallic=0.95, roughness=0.42)
+scratches_dark = join([box(0.008 + 0.02 * rand(i, seed=205), 0.001, 0.0005, z0=0.0002,
+                       at=(-0.34 + 0.68 * rand(i, seed=206), -0.24 + 0.48 * rand(i, seed=207), 0)) |
+                       rot(0, 0, 170 * rand(i, seed=208) - 85) for i in range(10)]) |
+                 mat(color=(0.13, 0.13, 0.14), metallic=0.7, roughness=0.6)
+# oil: irregular overlapping pools, no single hard ellipse
+oil = join([cyl(r, 0.0011, segs=30) | scale(sx, sy, 1) | rot(0, 0, a) | move(x, y, 0.0004)
+            for (r, sx, sy, a, x, y) in [(0.04, 1.5, 0.8, 24, -0.16, 0.17), (0.028, 1.2, 0.9, -15, -0.1, 0.14),
+                                         (0.022, 1.4, 0.7, 40, -0.21, 0.13)]]) |
+      mat("oil", color=(0.17, 0.16, 0.15), roughness=0.1, clearcoat=0.8, metallic=0.1, rough_var=0.5, alpha=0.12)
+oil_drops = join([sphere(0.0018 + 0.002 * rand(i, seed=211), segs=12, rings=8) | scale(1, 1, 0.3) |
+                  move(-0.28 + 0.56 * rand(i, seed=212), -0.22 + 0.44 * rand(i, seed=213), 0.0012)
+                  for i in range(14)]) |
+            mat("oil", color=(0.1, 0.09, 0.09), roughness=0.04, clearcoat=1, metallic=0.1)
+contact = join([cyl(0.085, 0.0009, segs=32) | scale(1.6, 0.75, 1) | rot(0, 0, -16) | move(-0.08, 0.02, 0.0003),
+                cyl(0.045, 0.0009, segs=28) | scale(1.3, 0.8, 1) | rot(0, 0, -70) | move(-0.082, -0.246, 0.0003),
+                cyl(0.052, 0.0009, segs=28) | move(0.25, -0.03, 0.0003),
+                cyl(0.055, 0.0009, segs=28) | scale(1.3, 0.8, 1) | rot(0, 0, 25) | move(0.16, -0.16, 0.0003),
+                cyl(0.07, 0.0009, segs=28) | scale(1.5, 0.7, 1) | rot(0, 0, 24) | move(-0.24, -0.12, 0.0003)]) |
+          mat(color=(0.02, 0.02, 0.022), roughness=0.9, alpha=0.09)
+
+def steel(m, c, r) = mat(m, "steel", color=c, roughness=r, aniso=0.7, rough_var=0.65, wear=0.55, dirt=0.45)
+# ---- hero bolt: hex head, washer face, shank, thread to a chamfered tip
+_head = polygon(6, 0.046, 0.034) | bevel(all, 0.0035, segs=2) | move(0, 0, 0.017)
+_wface = cyl(0.041, 0.004, segs=44) | move(0, 0, 0.036)
+_shank = cyl(0.026, 0.235, segs=56) | move(0, 0, 0.038 + 0.1175)
+_thread = thread(0.0235, 0.0285, pitch=0.0062, turns=28, segs=48) | align_z0(0.095)
+_tip = cone(0.024, 0.016, 0.008, segs=44) | move(0, 0, 0.2745)
+bolt = join(_head, _wface, _shank, _thread, _tip) | rot(0, 90, 0) | rot(0, 0, -16) | move(-0.2, 0.06, 0.044) | steel((0.56, 0.58, 0.62), 0.27)
+washer = pipe(0.042, 0.028, 0.007, segs=56) | bevel(all, 0.0018, segs=2) | rot(0, 90, 0) | rot(0, 0, -16) | move(-0.193, 0.058, 0.044) | steel((0.48, 0.5, 0.54), 0.34)
+# ---- hex nut: chamfer cones added, THEN bore cut through (true through-hole)
+_nut = polygon(6, 0.047, 0.042) | bevel(all, 0.004, segs=2)
+_nut = _nut | add(cone(0.04, 0.033, 0.006, segs=44) | move(0, 0, 0.021)) | add(cone(0.033, 0.04, 0.006, segs=44) | move(0, 0, -0.021))
+_nut = _nut | cut(cyl(0.027, 0.08, segs=44))
+nut = _nut | rot(0, 90, 0) | rot(0, 0, -16) | move(-0.01, 0.006, 0.044) | steel((0.52, 0.54, 0.58), 0.24)
+tip_face = cyl(0.006, 0.002, segs=28) | rot(0, 90, 0) | rot(0, 0, -16) | move(0.0696, -0.0174, 0.044) | steel((0.44, 0.46, 0.5), 0.38)
+grease = join(torus(0.033, 0.0026, segs=36, rings=8) | rot(0, 90, 0) | rot(0, 0, -16) | move(-0.032, 0.012, 0.044),
+              torus(0.033, 0.0024, segs=36, rings=8) | rot(0, 90, 0) | rot(0, 0, -16) | move(0.012, 0.0, 0.044)) |
+         mat("oil", color=(0.07, 0.065, 0.06), roughness=0.12, clearcoat=1, metallic=0.1)
+
+# ---- ring spanner resting on the plate, gripping the nut.
+# Local: socket head at origin in XY plane, handle along +X, thickness Z.
+# rot(0,0,272) aims the handle front + a hair down in the ring plane, so
+# after the bolt-axis rotations the end ring's bottom edge rests on the
+# plate (end centre z ~0.038 = its outer radius) in the foreground.
+_head_ring = cyl(0.064, 0.03, segs=72) | bevel(all, 0.005, segs=3) | cut(polygon(12, 0.0485, 0.05) | rot(0, 0, 15))
+def _sec(x, w, t) = [(x, w, t * 0.55), (x, w * 0.55, t), (x, -w * 0.55, t), (x, -w, t * 0.55),
+                     (x, -w, -t * 0.55), (x, -w * 0.55, -t), (x, w * 0.55, -t), (x, w, -t * 0.55)]
+_handle = loft([_sec(0.015, 0.032, 0.013), _sec(0.085, 0.021, 0.0095), _sec(0.16, 0.016, 0.0084),
+                _sec(0.225, 0.018, 0.0086), _sec(0.248, 0.023, 0.0092)])
+_panel = box(0.125, 0.019, 0.0016) | move(0.152, 0, 0.0076)
+_small = torus(0.032, 0.0075, segs=56, rings=16) | scale(1.15, 0.9, 0.55) | move(0.264, 0, 0)
+_rim = torus(0.056, 0.0042, segs=64, rings=10) | scale(1, 1, 0.55) | move(0, 0, 0.0145)
+_wrench = join(_head_ring, _rim, _handle, _small)
+wrench = _wrench | rot(0, 0, 271.2) | rot(0, 90, 0) | rot(0, 0, -16) | move(0.0025, 0.0024, 0.044) | mat("chrome_steel",
+  color=(0.56, 0.58, 0.62), roughness=0.24, aniso=0.8, rough_var=0.55, wear=0.5, dirt=0.35)
+panel = _panel | rot(0, 0, 271.2) | rot(0, 90, 0) | rot(0, 0, -16) | move(0.0025, 0.0024, 0.044) |
+        mat("steel", color=(0.42, 0.44, 0.48), roughness=0.34, aniso=0.7, rough_var=0.5, wear=0.4)
+marking = text3d("24", size=0.017, depth=0.0012) | scale(1, -1, 1) | move(0.152, 0, 0.0082) | rot(0, 0, 271.2) | rot(0, 90, 0) | rot(0, 0, -16) | move(0.0025, 0.0024, 0.044) | mat("engrave", color=(0.18, 0.19, 0.21), metallic=0.9, roughness=0.5)
+
+# ---- loose hardware: nut lying flat (bore + internal thread visible),
+# darkened washers foreground right, second bolt behind-left for depth
+loose_nut = _nut | scale(0.88) | rot(3, -2, 25) | move(0.25, -0.03, 0.021) | steel((0.46, 0.48, 0.52), 0.31)
+loose_nut_thread = join([torus(0.024, 0.0028, segs=28, rings=6) | move(0, 0, dz) for dz in (-0.013, -0.005, 0.003, 0.011)]) |
+                   scale(0.88) | rot(3, -2, 25) | move(0.25, -0.03, 0.021) | steel((0.36, 0.38, 0.42), 0.42)
+loose_washers = join(pipe(0.044, 0.025, 0.0095, segs=56) | bevel(all, 0.003, segs=3) | rot(4, -3, 0) | move(0.132, -0.162, 0.0055),
+                     pipe(0.044, 0.025, 0.0095, segs=56) | bevel(all, 0.003, segs=3) | rot(-7, 5, 20) | move(0.19, -0.128, 0.012)) | steel((0.27, 0.29, 0.33), 0.4)
+_bolt2 = join(_head, _wface, cyl(0.026, 0.17, segs=44) | move(0, 0, 0.123),
+              thread(0.0235, 0.0285, pitch=0.0062, turns=20, segs=40) | align_z0(0.085),
+              cone(0.024, 0.016, 0.008, segs=40) | move(0, 0, 0.2145))
+bolt_back = _bolt2 | rot(0, 90, 0) | rot(0, 0, 24) | move(-0.31, -0.19, 0.044) | steel((0.47, 0.49, 0.53), 0.32)
+nut_back = _nut | rot(0, 90, 0) | rot(0, 0, 24) | move(-0.17, -0.128, 0.044) | steel((0.45, 0.47, 0.51), 0.3)
+screws = join([cyl(0.017, 0.016, segs=28, z0=-0.002, at=(x, y, 0)) for (x, y) in ((-0.36, 0.23), (0.36, -0.23))]) |
+         steel((0.4, 0.42, 0.46), 0.36)
+sockets = join([polygon(6, 0.0085, 0.006) | move(x, y, 0.013) for (x, y) in ((-0.36, 0.23), (0.36, -0.23))]) |
+          mat(color=(0.07, 0.07, 0.08), metallic=0.8, roughness=0.5)
+# swarf: short thick curls + flat flakes near the nut, no wire hooks
+shavings = join([arc_tube((0, 0, 0), 0.0035 + 0.003 * rand(i), start=0, end=140 + 100 * rand(i, seed=2), r=0.0011) |
+                 scale(1, 1, 0.55) | rot(70 * rand(i, seed=3), 0, 360 * rand(i, seed=4)) |
+                 move(-0.04 + 0.2 * rand(i, seed=5), -0.13 + 0.16 * rand(i, seed=6), 0.0025)
+                 for i in range(11)] +
+                [box(0.003 + 0.003 * rand(i, seed=7), 0.0014, 0.0009) |
+                 rot(0, 0, 360 * rand(i, seed=8)) | move(-0.05 + 0.16 * rand(i, seed=9), -0.12 + 0.14 * rand(i, seed=10), 0.0012)
+                 for i in range(4)]) | steel((0.4, 0.42, 0.46), 0.42)
+
+# Allen key + deep socket fill the empty right plate, real workshop scatter
+allen = tube([(0.252, 0.125, 0.0075), (0.205, 0.045, 0.0075), (0.175, 0.022, 0.0075), (0.162, 0.068, 0.0075)],
+             [0.0072, 0.0072, 0.0072, 0.0072], segs=6) | steel((0.3, 0.32, 0.36), 0.38)
+socket = join(cyl(0.032, 0.075, segs=48) | bevel(all, 0.004, segs=2),
+              cyl(0.036, 0.018, segs=48) | move(0, 0, -0.028)) |
+         cut(polygon(6, 0.021, 0.03) | move(0, 0, 0.032)) |
+         scale(0.82) | rot(78, 0, -38) | move(0.282, 0.01, 0.036) | steel((0.4, 0.42, 0.46), 0.3)
+socket_drive = box(0.02, 0.02, 0.012) | rot(78, 0, -38) | move(0.27, -0.012, 0.018) |
+               mat(color=(0.06, 0.06, 0.07), metallic=0.8, roughness=0.55)
+
+# ---- cyclorama + reflection strip cards (behind camera, seen only in steel)
+_prof = [(-4, -0.06), (1.2, -0.06)] + [(1.2 + 1.6 * sin(radians(a)), 1.54 - 1.6 * cos(radians(a))) for a in range(5, 90, 5)] + [(2.8, 1.54), (2.8, 4), (2.86, 4), (2.86, 1.54)] + [(1.2 + 1.66 * sin(radians(a)), 1.54 - 1.66 * cos(radians(a))) for a in range(85, 0, -5)] + [(1.2, -0.12), (-4, -0.12)]
+backdrop = extrude2d(_prof, -6, 6) | rot(90, 0, 90) | move(0, 0, 0.03) | mat(color=(0.1, 0.105, 0.12), roughness=0.85, rough_var=0.4)
+strip_warm = box(0.9, 0.02, 0.16) | rot(18, 0, -24) | move(-0.45, -0.95, 0.72) |
+             mat("strip", color=(1, 0.88, 0.72), emissive=(1, 0.85, 0.66), emission=2.6, roughness=0.4)
+strip_cool = box(0.02, 0.9, 0.13) | rot(0, -14, 0) | move(0.95, -0.55, 0.42) |
+             mat("strip", color=(0.78, 0.87, 1), emissive=(0.68, 0.8, 1), emission=2.0, roughness=0.4)
+strip_top = box(0.7, 0.5, 0.02) | rot(32, 0, 10) | move(0.05, -0.35, 1.05) |
+            mat("strip", color=(0.96, 0.97, 1), emissive=(0.92, 0.94, 1), emission=1.3, roughness=0.4)
+light("area", at=(-0.55, -0.5, 0.85), look=(0, 0, 0.03), size=(0.85, 0.4), power=34, color=(1, 0.96, 0.9))
+light("area", at=(0.75, -0.25, 0.3), look=(0, 0, 0.03), size=(0.08, 0.7), power=14, color=(0.85, 0.92, 1))
+light("area", at=(0.1, 0.75, 0.65), look=(0, 0, 0.05), size=0.5, power=20, color=(0.95, 0.97, 1))
+light("point", at=(-0.35, 0.45, 0.18), power=1.6, color=(1, 0.8, 0.55), radius=0.02)
+light("spot", at=(-0.15, -0.28, 0.62), look=(-0.02, 0.02, 0.02), power=5, color=(1, 0.94, 0.86))
+world(color=(0.13, 0.14, 0.17), strength=0.45)
+camera((0.30, -0.60, 0.39), (-0.02, -0.02, 0.04), fov=32, aperture=0.008, focus=0.73)
+render(size=(1920, 1080), spp=16, bounces=4, denoise=true, ground=false, lens=0.5, bloom=0.22, clamp=8)

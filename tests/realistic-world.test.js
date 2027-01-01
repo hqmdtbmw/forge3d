@@ -1,0 +1,14 @@
+'use strict';
+const assert = require('assert');
+const w = require('../src/realistic-world.js');
+const pipe = w.worldPipe({ width: 1920, height: 1080, spp: 12 });
+assert(pipe.includes('terrain('), 'geography terrain');
+assert(pipe.includes('mat("water"'), 'real water');
+assert((pipe.match(/tree\(kind=/g) || []).length >= 12, 'forest wall trees');
+assert(pipe.includes('leaves("grass"'), 'grass carpet');
+assert(pipe.includes('world(physical=2'), 'physical sky');
+assert(pipe.includes('fog='), 'height fog');
+assert(pipe.includes('aperture='), 'DOF camera');
+assert(!/\b(ring[0-9]|gate|orb|banner)\b/.test(pipe), 'no fantasy toys (0/10 lesson)');
+assert(pipe.includes('size=(1920, 1080)'), 'native 1080');
+console.log('realistic-world PASS pipe', pipe.length, 'bytes');
