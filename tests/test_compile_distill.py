@@ -142,3 +142,42 @@ def test_glb_keeps_plane_orientation():
     _, prims = read_glb(to_glb(sc))
     V = prims[0][0]
     assert np.allclose(V[:, 0], 5.0)
+
+
+def _two_material_obj(d, kd_red="0.8 0.1 0.1", with_uv=False):
+    (d / "m.mtl").write_text(f"newmtl red\nKd {kd_red}\nnewmtl blue\nKd 0.1 0.2 0.8\n")
+    V1, F1 = ASSETS["uv_sphere"]((0, 0.5, 0), 0.5, 96, 48)
+    V2, F2 = ASSETS["uv_sphere"]((1.2, 0.3, 0), 0.3, 64, 32)
+    lines = ["mtllib m.mtl", "o ball", "usemtl red"]
+    lines += [f"v {x} {y} {z}" for x, y, z in V1]
+    if with_uv:
+        lines += ["vt 0 0", "vt 1 0", "vt 0 1"]
+    lines += [f"f {a+1} {b+1} {c+1}" for a, b, c in F1]
+    lines += ["o marble", "usemtl blue"]
+    lines += [f"v {x} {y} {z}" for x, y, z in V2]
+    off = len(V1)
+    lines += [f"f {a+1+off} {b+1+off} {c+1+off}" for a, b, c in F2]
+    (d / "two.obj").write_text("\n".join(lines) + "\n")
+    return d / "two.obj"
+
+
+def test_source_materials_are_carried_and_fingerprinted(tmp_path):
+    a = tmp_path / "a"; a.mkdir()
+    b = tmp_path / "b"; b.mkdir()
+    ra = distill.measure(_two_material_obj(a), tmp_path / "a.json", width=48, height=36)
+    rb = distill.measure(_two_material_obj(b, kd_red="0.1 0.8 0.1"), tmp_path / "b.json", width=48, height=36)
+    # only the material changed: the fingerprint and the distilled colour must both change
+    assert ra["source_fingerprint"] != rb["source_fingerprint"]
+    assert ra["parts"][0]["albedo"] == pytest.approx([0.8, 0.1, 0.1])
+    assert rb["parts"][0]["albedo"] == pytest.approx([0.1, 0.8, 0.1])
+    assert ra["inventory"]["materials_used"] == ["blue", "red"]
+    assert ra["passed"] and ra["full_asset_fidelity"]["status"] == "PASS"
+
+
+def test_features_not_imported_block_full_asset_fidelity(tmp_path):
+    rep = distill.measure(_two_material_obj(tmp_path, with_uv=True), tmp_path / "o.json", width=48, height=36)
+    assert rep["geometry_fidelity"]["passed"]
+    assert not rep["full_asset_fidelity"]["passed"]
+    assert rep["full_asset_fidelity"]["status"].startswith("UNVERIFIED")
+    assert any("texture coordinates" in u for u in rep["full_asset_fidelity"]["unsupported"])
+    assert rep["passed"] is False      # geometry alone never certifies the whole asset

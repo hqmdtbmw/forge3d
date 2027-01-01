@@ -25,9 +25,18 @@ the ratio.
 
 | Input | Bytes in | Bytes out | Smaller by | Triangles in | Quality vs original | Gate |
 |---|---|---|---|---|---|---|
-| props.obj (ball, crate, marble) | 6,158,412 | 235 | ×26,206 | 177,584 | SSIM 1.0000, ΔE 0.000 | PASS |
-| props at 4× density | 110,240,411 | 235 | ×469,108 | 2,859,776 | SSIM 0.9999, ΔE 0.001 | PASS |
-| rock.obj (scanned-looking) | 278,943 | 40,491 | ×7 | 8,832 | SSIM 1.0000, ΔE 0.000 | PASS on quality, **breaks on size** |
+| props.obj (ball, crate, marble) | 6,158,412 | 274 | ×22,476 | 177,584 | SSIM 1.0000, ΔE 0.000 | PASS |
+| props at 4× density | 110,240,411 | 273 | ×403,811 | 2,859,776 | SSIM 0.9999, ΔE 0.001 | PASS |
+| rock.obj (scanned-looking) | 278,943 | 40,504 | ×7 | 8,832 | SSIM 1.0000, ΔE 0.000 | PASS on quality, **breaks on size** |
+
+**Geometry fidelity vs full-asset fidelity.** The report keeps them apart.
+The source inventory lists everything in the OBJ and its .mtl (materials,
+texture coordinates, authored normals, smoothing groups, texture maps) and a
+fingerprint of the source files. Material colours (Kd) are imported and the
+original is rendered with them, so a material-only change changes both the
+fingerprint and the comparison. Any feature v0 doesn't import yet is listed,
+and full-asset fidelity then reports UNVERIFIED and fails: a geometry PASS
+never certifies the whole asset.
 
 **Where it breaks, stated plainly.** The props win is the best case: the
 parts really are spheres and a box, so the recipe is exact. Real game assets

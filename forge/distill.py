@@ -36,11 +36,37 @@ GATE_DE_MAX = 1.0          # mean CIEDE2000 below ~1 is not visible
 
 # ---------- input ----------
 
-def load_obj(path: Path) -> list[tuple[str, np.ndarray, np.ndarray]]:
-    """Parse OBJ into parts (one per o/g group, then per connected component).
-    Vectorised: a multi-megabyte OBJ parses in a fraction of a second."""
-    vlines, groups, cur = [], {}, "default"
-    for line in Path(path).read_text().splitlines():
+def _read_mtl(path: Path) -> tuple[dict, list[str]]:
+    """Kd colours per material name, plus features present that v0 can't import."""
+    colours, unsupported, cur = {}, [], None
+    for line in path.read_text().splitlines():
+        tok = line.split()
+        if not tok:
+            continue
+        if tok[0] == "newmtl":
+            cur = " ".join(tok[1:])
+            colours.setdefault(cur, (0.8, 0.8, 0.8))
+        elif tok[0] == "Kd" and cur is not None:
+            colours[cur] = tuple(float(np.clip(float(v), 0.0, 1.0)) for v in tok[1:4])
+        elif tok[0].startswith("map_") or tok[0] in ("bump", "disp", "norm", "Ks", "Ke", "Pr", "Pm"):
+            unsupported.append(tok[0])
+    return colours, unsupported
+
+
+def load_obj(path: Path, with_info: bool = False):
+    """Parse OBJ into parts (one per o/g group and material, then per connected
+    component). Vectorised: a multi-megabyte OBJ parses in a fraction of a second.
+
+    with_info=True also returns the source inventory: per-part material colours
+    from the .mtl, every feature present in the source (texture coordinates,
+    authored normals, smoothing groups, texture maps...), which of them v0 does
+    not import, and a fingerprint of the source files. Nothing is silently
+    dropped: a feature that isn't imported is listed, and full-asset fidelity
+    can't pass while one is present."""
+    path = Path(path)
+    vlines, groups, cur, mat = [], {}, "default", None
+    inv = {"v": 0, "f": 0, "vt": 0, "vn": 0, "s": 0, "mtllib": [], "usemtl": set(), "other": set()}
+    for line in path.read_text().splitlines():
         if line.startswith("v "):
             vlines.append(line[2:])
         elif line.startswith(("o ", "g ")):
@@ -48,11 +74,25 @@ def load_obj(path: Path) -> list[tuple[str, np.ndarray, np.ndarray]]:
             cur = parts_[1].strip() if len(parts_) > 1 else cur
         elif line.startswith("f "):
             # remember how many vertices exist here: negative indices are relative to it
-            groups.setdefault(cur, []).append((line[2:], len(vlines)))
+            groups.setdefault((cur, mat), []).append((line[2:], len(vlines)))
+        elif line.startswith("usemtl"):
+            mat = line.split(maxsplit=1)[1].strip() if len(line.split()) > 1 else None
+            inv["usemtl"].add(mat)
+        elif line.startswith("mtllib"):
+            inv["mtllib"] += line.split()[1:]
+        elif line.startswith("vt "):
+            inv["vt"] += 1
+        elif line.startswith("vn "):
+            inv["vn"] += 1
+        elif line.startswith("s ") and line.split()[1:2] not in (["off"], ["0"]):
+            inv["s"] += 1
+        elif line.strip() and not line.startswith("#"):
+            inv["other"].add(line.split()[0])
     V = np.array(" ".join(vlines).split(), dtype=np.float64).reshape(-1, 3) if vlines else np.zeros((0, 3))
     nv = len(V)
+    inv["v"] = nv
     tri = {}
-    for name, flines in groups.items():
+    for key, flines in groups.items():
         simple = [(f, n) for f, n in flines if "/" not in f and f.count(" ") == 2]
         F, base = [], []
         if simple:
@@ -68,19 +108,52 @@ def load_obj(path: Path) -> list[tuple[str, np.ndarray, np.ndarray]]:
         base = np.concatenate(base)[:, None] if base else np.zeros((0, 1), dtype=np.int64)
         F = np.where(F > 0, F - 1, base + F)
         if F.size and (F.min() < 0 or F.max() >= nv):
-            raise ValueError(f"{path}: face index out of range in group {name!r}")
-        tri[name] = F
+            raise ValueError(f"{path}: face index out of range in group {key[0]!r}")
+        tri[key] = F
+        inv["f"] += len(F)
     _, remap = _weld(V)
-    parts = []
-    for name, F in tri.items():
+    parts, part_mats = [], []
+    for (name, mname), F in tri.items():
         # connectivity from welded positions (exporters split vertices at hard
         # edges and seams), geometry from the original split vertices so hard
         # edges stay hard when the original is rendered for comparison
         for j, comp in enumerate(_components(remap[F], nv)):
-            used, inv = np.unique(F[comp], return_inverse=True)
-            label = name if j == 0 else f"{name}.{j}"
-            parts.append((label, V[used], inv.reshape(-1, 3)))
-    return parts
+            used, invi = np.unique(F[comp], return_inverse=True)
+            label = (name if mname is None else f"{name}/{mname}") + ("" if j == 0 else f".{j}")
+            parts.append((label, V[used], invi.reshape(-1, 3)))
+            part_mats.append(mname)
+    if not with_info:
+        return parts
+    import hashlib
+    h = hashlib.sha256(path.read_bytes())
+    colours, unsupported = {}, []
+    for lib in inv["mtllib"]:
+        mp = path.parent / lib
+        if mp.is_file():
+            h.update(mp.read_bytes())
+            c, u = _read_mtl(mp)
+            colours.update(c)
+            unsupported += u
+        else:
+            unsupported.append(f"missing material library {lib}")
+    for m in inv["usemtl"]:
+        if m is not None and m not in colours:
+            unsupported.append(f"material {m!r} not defined in any .mtl")
+    if inv["vt"]:
+        unsupported.append(f"{inv['vt']} texture coordinates (vt)")
+    if inv["vn"]:
+        unsupported.append(f"{inv['vn']} authored normals (vn)")
+    if inv["s"]:
+        unsupported.append("smoothing groups (s)")
+    for k in sorted(inv["other"] - {"v", "f", "o", "g", "usemtl", "mtllib", "vt", "vn", "s"}):
+        unsupported.append(f"unrecognised directive {k!r}")
+    info = {"fingerprint": h.hexdigest(),
+            "part_albedo": [colours.get(m) if m is not None else None for m in part_mats],
+            "inventory": {"vertices": inv["v"], "faces": inv["f"], "vt": inv["vt"], "vn": inv["vn"],
+                          "materials_used": sorted(m for m in inv["usemtl"] if m is not None),
+                          "mtllib": inv["mtllib"]},
+            "unsupported": sorted(set(unsupported))}
+    return parts, info
 
 
 def _weld(V: np.ndarray, rel_tol: float = 1e-7):
@@ -170,34 +243,50 @@ def _views(centre, radius, w, h):
 
 # ---------- distill ----------
 
-def distill(parts, albedo=(0.7, 0.7, 0.7)):
-    """Return (scene_dict, per-part records)."""
-    out = {"materials": [{"albedo": list(albedo)}], "spheres": [], "boxes": [], "meshes": []}
+DEFAULT_ALBEDO = (0.7, 0.7, 0.7)
+
+
+def distill(parts, part_albedo=None):
+    """Return (scene_dict, per-part records). part_albedo gives each part's
+    colour from the source materials (None = default grey)."""
+    part_albedo = part_albedo or [None] * len(parts)
+    colours = []
+    def mat_index(a):
+        a = tuple(float(v) for v in (a if a is not None else DEFAULT_ALBEDO))
+        if a not in colours:
+            colours.append(a)
+        return colours.index(a)
+    out = {"materials": [], "spheres": [], "boxes": [], "meshes": []}
     records = []
-    for name, V, F in parts:
+    for (name, V, F), alb in zip(parts, part_albedo):
+        mi = mat_index(alb)
         c, r, es = fit_sphere(V)
         bc, bh, eb = fit_box(V)
         if es <= FIT_TOL and es <= eb:
-            out["spheres"].append({"center": c.round(9).tolist(), "radius": round(r, 9)})
+            out["spheres"].append({"center": c.round(9).tolist(), "radius": round(r, 9), "material": mi})
             records.append({"part": name, "as": "sphere", "fit_error": es, "prim": ("sphere", (c, r))})
         elif eb <= FIT_TOL:
-            out["boxes"].append({"center": bc.round(9).tolist(), "half": bh.round(9).tolist()})
+            out["boxes"].append({"center": bc.round(9).tolist(), "half": bh.round(9).tolist(), "material": mi})
             records.append({"part": name, "as": "box", "fit_error": eb, "prim": ("box", (bc, bh))})
         else:
-            out["meshes"].append(encode(V, F))
+            out["meshes"].append(dict(encode(V, F), material=mi))
             records.append({"part": name, "as": "mesh (not yet recognised)",
                             "fit_error": min(es, eb), "prim": None})
+        records[-1]["albedo"] = list(colours[mi])
+    out["materials"] = [{"albedo": list(c)} for c in colours] or [{"albedo": list(DEFAULT_ALBEDO)}]
     return out, records
 
 
 def measure(src: Path, out_path: Path, width: int = 96, height: int = 72, samples: int = 20000) -> dict:
     t0 = time.perf_counter()
-    parts = load_obj(src)
-    scene_dict, records = distill(parts)
+    parts, info = load_obj(src, with_info=True)
+    scene_dict, records = distill(parts, info["part_albedo"])
     text = json.dumps(scene_dict, separators=(",", ":"))
     out_path.write_text(text)
     seconds = time.perf_counter() - t0
-    bytes_in, bytes_out = src.stat().st_size, len(text.encode())
+    bytes_in = src.stat().st_size + sum((src.parent / m).stat().st_size for m in info["inventory"]["mtllib"]
+                                        if (src.parent / m).is_file())
+    bytes_out = len(text.encode())
 
     rng = np.random.default_rng(0)
     allV = np.vstack([V for _, V, _ in parts])
@@ -216,8 +305,11 @@ def measure(src: Path, out_path: Path, width: int = 96, height: int = 72, sample
         worst_dev = max(worst_dev, rec["max_deviation_rel"])
         rec.pop("prim")
 
-    mats = [Material((0.7, 0.7, 0.7))]
-    original = Scene(materials=mats, meshes=[Mesh(V, F) for _, V, F in parts])
+    # the original is rendered with its own source materials, so a change in
+    # material alone changes the comparison, not just the geometry
+    mats = [Material(tuple(a) if a is not None else DEFAULT_ALBEDO) for a in info["part_albedo"]] or \
+        [Material(DEFAULT_ALBEDO)]
+    original = Scene(materials=mats, meshes=[Mesh(V, F, i) for i, (_, V, F) in enumerate(parts)])
     distilled = Scene.from_dict(scene_dict)
     centre = (allV.max(0) + allV.min(0)) / 2
     views = []
@@ -230,10 +322,19 @@ def measure(src: Path, out_path: Path, width: int = 96, height: int = 72, sample
          "delta_e2000_max": max(v["delta_e2000"] for v in views), "max_surface_deviation_rel": worst_dev}
     gates = {"surface_deviation": worst_dev <= GATE_DEV_MAX, "ssim": q["ssim_min"] >= GATE_SSIM_MIN,
              "delta_e": q["delta_e2000_max"] <= GATE_DE_MAX}
-    return {"input": src.name, "bytes_in": bytes_in, "bytes_out": bytes_out,
+    geometry_passed = all(gates.values())
+    unsupported = info["unsupported"]
+    full = {"passed": geometry_passed and not unsupported,
+            "status": ("PASS" if geometry_passed and not unsupported else
+                       "FAIL" if not geometry_passed else "UNVERIFIED: source has features v0 does not import"),
+            "unsupported": unsupported}
+    return {"input": src.name, "source_fingerprint": info["fingerprint"], "inventory": info["inventory"],
+            "geometry_fidelity": {"passed": geometry_passed, "gates": gates},
+            "full_asset_fidelity": full,
+            "bytes_in": bytes_in, "bytes_out": bytes_out,
             "ratio": bytes_in / bytes_out, "triangles_in": int(sum(len(F) for _, _, F in parts)),
             "parts": records, "quality": q, "views": views, "gates": gates,
-            "passed": all(gates.values()), "distill_seconds": round(seconds, 3)}
+            "passed": full["passed"], "distill_seconds": round(seconds, 3)}
 
 
 def main(argv=None) -> int:
@@ -244,10 +345,15 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     out = a.out or a.asset.with_suffix(".forge.json")
     rep = measure(a.asset, out)
-    print(f"{'PASS' if rep['passed'] else 'FAIL'}  {rep['input']}: {rep['bytes_in']:,} bytes -> "
+    full = rep["full_asset_fidelity"]
+    print(f"{full['status'].split(':')[0]}  {rep['input']}: {rep['bytes_in']:,} bytes -> "
           f"{rep['bytes_out']:,} bytes  (x{rep['ratio']:,.0f} smaller, {rep['triangles_in']:,} triangles in)")
     for p in rep["parts"]:
         print(f"  {p['part']:<16} -> {p['as']:<26} max deviation {p['max_deviation_rel']:.4%} of size")
+    print(f"  geometry fidelity: {'PASS' if rep['geometry_fidelity']['passed'] else 'FAIL'}; "
+          f"full-asset fidelity: {full['status']}")
+    for u in full["unsupported"]:
+        print(f"    not imported yet: {u}")
     q = rep["quality"]
     print(f"  quality vs original: SSIM >= {q['ssim_min']:.4f}, Delta E <= {q['delta_e2000_max']:.3f}, "
           f"PSNR >= {q['psnr_db_min']:.1f} dB over 3 views")
