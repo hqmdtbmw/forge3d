@@ -1,0 +1,55 @@
+name: native-query
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'forge/native/**'
+      - 'forge/native_query.py'
+      - 'forge/build_native.py'
+      - 'forge/graph_render.py'
+      - 'forge/scenegraph.py'
+      - 'forge/crr.py'
+      - 'forge/measure_native.py'
+      - 'tests/test_native_query.py'
+      - 'examples/semantic-scene.json'
+      - '.github/workflows/native-query.yml'
+  pull_request:
+    paths:
+      - 'forge/native/**'
+      - 'forge/native_query.py'
+      - 'forge/build_native.py'
+      - 'forge/graph_render.py'
+      - 'forge/scenegraph.py'
+      - 'forge/crr.py'
+      - 'forge/measure_native.py'
+      - 'tests/test_native_query.py'
+      - 'examples/semantic-scene.json'
+      - '.github/workflows/native-query.yml'
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy pytest
+      - run: python -m forge.build_native --out "$RUNNER_TEMP/libforge_query.so"
+      - run: python -m pytest -q tests/test_native_query.py
+      - run: python -m forge.measure_native examples/semantic-scene.json --library "$RUNNER_TEMP/libforge_query.so" --width 64 --height 48 --repeats 1
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy pytest
+      - name: Build and test native CSG
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%I in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%I\Common7\Tools\VsDevCmd.bat" -arch=x64
+          where cl || exit /b 1
+          python -m forge.build_native --compiler cl --out "%RUNNER_TEMP%\forge_query.dll" || exit /b 1
+          python -m pytest -q tests/test_native_query.py || exit /b 1
+          python -m forge.measure_native examples/semantic-scene.json --library "%RUNNER_TEMP%\forge_query.dll" --width 64 --height 48 --repeats 1 || exit /b 1

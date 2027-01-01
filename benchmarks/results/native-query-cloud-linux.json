@@ -1,0 +1,78 @@
+{
+  "protocol": "forge.native-query-bench/0",
+  "source_sha256": "09e9360366dff25d1913ca925060ddc1cf57d4569be9b9e4601b2d2caf248188",
+  "library_sha256": "f7588081021aa170594df207316de48b48ad34972322e614f9073fa0276f286e",
+  "profile": {
+    "os": "Linux",
+    "machine": "x86_64",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "width": 160,
+    "height": 120,
+    "repeats": 5
+  },
+  "scope": "warm CPU ray queries and direct-light preview; not display FPS or energy",
+  "visible_pixels": 1429,
+  "hit_id_mismatches": 0,
+  "max_t_error": 2.220446049250313e-16,
+  "max_linear_preview_error": 1.3322676295501878e-15,
+  "gates": {
+    "has_visible_geometry": true,
+    "hit_ids_exact": true,
+    "t_error_le_1e_9": true,
+    "preview_error_le_1e_8": true
+  },
+  "passed": true,
+  "timings": {
+    "python": {
+      "rays": {
+        "samples_ms": [
+          71.56905099986943,
+          54.383860999905664,
+          47.967982000045595,
+          45.25520099991809,
+          65.70203799992669
+        ],
+        "p50_ms": 54.383860999905664,
+        "p95_ms": 70.39564839988088
+      },
+      "preview": {
+        "samples_ms": [
+          113.09978200006299,
+          154.02306099986163,
+          95.82098000009864,
+          97.9569950000041,
+          121.063624000044
+        ],
+        "p50_ms": 113.09978200006299,
+        "p95_ms": 147.4311735998981
+      }
+    },
+    "native": {
+      "rays": {
+        "samples_ms": [
+          11.26626799987207,
+          10.320228999944447,
+          9.2707840001367,
+          10.582422999959817,
+          8.110722999845166
+        ],
+        "p50_ms": 10.320228999944447,
+        "p95_ms": 11.12949899988962
+      },
+      "preview": {
+        "samples_ms": [
+          19.128868999814586,
+          13.483545999861235,
+          12.88226300016504,
+          19.917243000008966,
+          12.255753999852459
+        ],
+        "p50_ms": 13.483545999861235,
+        "p95_ms": 19.75956819997009
+      }
+    }
+  },
+  "p50_ray_speedup": 5.269637040050022,
+  "p50_preview_speedup": 8.387985030141696
+}
