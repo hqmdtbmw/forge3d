@@ -8,8 +8,8 @@ It does not implement physics, rendering, or a physical-display benchmark.
 `forge.graph_render.to_engine_scene(graph, root=None, native_only=False)`
 returns `(scene, object_ids)`. A selected root can be a group or instance.
 `object_ids[i]` identifies the semantic instance hit at index i. Native
-sphere/box arrays follow the engine's actual order: spheres, planes, boxes,
-mesh faces. Graph v1 has no planes or mesh faces. If native boxes are not
+sphere/plane/box arrays follow the engine's actual order: spheres, planes,
+boxes, mesh faces. The graph has no mesh faces. If native boxes are not
 available, a cylinder or CSG is present, or reordering could change the
 winner of an overlapping sphere/box boundary, the exact analytic graph
 adapter is used. `native_only=True` instead rejects the request.
@@ -36,7 +36,8 @@ message. It records all sphere changes, including movement from the engine's
 repair step, using stable IDs and copy-on-write geometry/material nodes.
 Structural and environment actions are explicitly rejected by this bridge;
 use typed graph patches for structure. The graph schema does not yet encode
-the legacy scene's planes or environment. No inferred IDs are assigned by
+the legacy scene's environment. Existing planes are preserved; see
+semantic-planes.md for ground repair. No inferred IDs are assigned by
 array position after a deletion. The engine owner can expose this bridge
 through `forge.act` when #13 and the engine lane merge.
 

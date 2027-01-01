@@ -15,7 +15,7 @@ import numpy as np
 from .imageio import write_png
 from .render import Camera, Material, render
 from .render.camera import primary_rays
-from .scenegraph import CompiledGraph, GroupArtifact, InstanceArtifact, compile_graph
+from .scenegraph import CompiledGraph, GroupArtifact, InstanceArtifact, PlaneSurface, compile_graph
 
 
 def fit_camera(graph: CompiledGraph, width=64, height=48, fov_deg=40.) -> Camera:
@@ -121,6 +121,18 @@ class GraphScene:
         parallel = d == 0
         for i, (instance, box) in enumerate(zip(self.instances, self.bounds)):
             if box is None:
+                if isinstance(instance.solid, PlaneSurface):
+                    plane = instance.solid
+                    n = np.asarray(plane.normal, dtype=float)
+                    n /= np.linalg.norm(n)
+                    point = np.asarray(plane.point) + np.asarray(instance.translation)
+                    denom = d @ n
+                    # Match PlaneSurface.boundaries' scale-relative parallel test.
+                    valid = np.abs(denom) > 1e-12 * np.linalg.norm(d, axis=1)
+                    t = np.full(len(o), np.inf)
+                    np.divide((point-o) @ n, denom, out=t, where=valid)
+                    better = valid & (t > 1e-6) & (t < ts)
+                    ts[better], ids[better] = t[better], i
                 continue
             lo, hi = box
             outside = np.any(parallel & ((o < lo) | (o > hi)), axis=1)

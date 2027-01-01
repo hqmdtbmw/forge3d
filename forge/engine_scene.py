@@ -28,13 +28,20 @@ class NativeEngineScene(engine.Scene):
 
     def intersect(self, o, d):
         o, d = GraphScene._rays(o, d)
-        # Scene's sphere kernel assumes unit directions. Normalization keeps
-        # hit points invariant; convert distance back to the caller's ray t.
+        # Scene's sphere kernel assumes unit directions and a fixed t epsilon.
+        # Shift the origin so its epsilon corresponds to the graph's epsilon
+        # in the caller's *original* ray parameter, including near-surface
+        # rays whose first boundary would otherwise be incorrectly skipped.
         length = np.linalg.norm(d, axis=1)
         if not np.isfinite(length).all():
             raise ValueError("ray direction magnitude overflow")
-        t, ids = super().intersect(o, d / length[:, None])
-        return t / length, ids
+        unit = d / length[:, None]
+        offset = engine.EPS * (length - 1.)
+        shifted = o + unit * offset[:, None]
+        if not np.isfinite(shifted).all():
+            raise ValueError("shifted ray origin overflow")
+        t, ids = super().intersect(shifted, unit)
+        return (t + offset) / length, ids
 
 
 class AnalyticEngineScene(GraphScene, engine.Scene):
@@ -61,7 +68,7 @@ def to_engine_scene(graph, root=None, *, camera=None, environment=(1., 1., 1.),
     """Return (Scene, hit-index -> stable instance ID).
 
     Root selects one output subtree. Native Scene order is spheres, planes,
-    boxes, then mesh faces. Semantic v1 has no planes or mesh faces. CSG and
+    boxes, then mesh faces. Semantic v1 has no mesh faces. CSG and
     cylinders retain exact analytic intersections through the adapter, unless
     native_only requires a hard rejection.
     """
@@ -70,12 +77,14 @@ def to_engine_scene(graph, root=None, *, camera=None, environment=(1., 1., 1.),
             raise ValueError(f"unknown scene root {root!r}")
         graph = replace(graph, outputs=(root,))
     view = GraphScene(graph, camera, environment)
-    spheres, boxes, unsupported = [], [], []
+    spheres, planes, boxes, unsupported = [], [], [], []
     for i, inst in enumerate(view.instances):
         spec = graph.nodes[inst.geometry_id].spec()
         kind = spec["kind"]
         if kind == "sphere":
             spheres.append((i, spec, inst))
+        elif kind == "plane":
+            planes.append((i, spec, inst))
         elif kind == "box" and hasattr(engine, "Box"):
             boxes.append((i, spec, inst))
         else:
@@ -96,6 +105,23 @@ def to_engine_scene(graph, root=None, *, camera=None, environment=(1., 1., 1.),
                     np.all(lo[candidates] <= bhi, axis=1) &
                     np.all(hi[candidates] >= blo, axis=1)):
                 unsupported.append((b.id, "overlapping native-order tie"))
+    # A plane is unbounded, but can only tie a finite object if its surface
+    # intersects that object's conservative AABB. Check only reordered pairs.
+    sphere_indices = {i for i, _, _ in spheres}
+    for pi, pspec, pinst in planes:
+        p = pspec["params"]
+        point = np.asarray(p["point"]) + np.asarray(pinst.translation)
+        normal = np.asarray(pinst.solid.normal)
+        for fi, _, finst in spheres + boxes:
+            reordered = (fi > pi) if fi in sphere_indices else (fi < pi)
+            if not reordered:
+                continue
+            lo, hi = map(np.asarray, view.bounds[fi])
+            center = (lo + hi) / 2
+            half = (hi - lo) / 2
+            if abs((center-point) @ normal) <= np.abs(normal) @ half + 1e-12:
+                unsupported.append((pinst.id, "overlapping native-order tie"))
+                break
     if unsupported:
         if native_only:
             raise UnsupportedScene("native primitive lowering cannot represent " +
@@ -103,12 +129,18 @@ def to_engine_scene(graph, root=None, *, camera=None, environment=(1., 1., 1.),
         result = AnalyticEngineScene(graph, camera, environment)
         return result, tuple(i.id for i in result.instances)
     native_spheres = []
+    native_planes = []
     native_boxes = []
     order = []
     for i, spec, inst in spheres:
         p = spec["params"]
         center = tuple(np.asarray(p["center"]) + np.asarray(inst.translation))
         native_spheres.append(engine.Sphere(center, p["radius"], int(view.object_material[i])))
+        order.append(i)
+    for i, spec, inst in planes:
+        p = spec["params"]
+        point = tuple(np.asarray(p["point"]) + np.asarray(inst.translation))
+        native_planes.append(engine.Plane(point, inst.solid.normal, int(view.object_material[i])))
         order.append(i)
     for i, spec, inst in boxes:
         p = spec["params"]
@@ -117,7 +149,7 @@ def to_engine_scene(graph, root=None, *, camera=None, environment=(1., 1., 1.),
                                        int(view.object_material[i])))
         order.append(i)
     kwargs = dict(camera=view.camera, materials=view.materials, spheres=native_spheres,
-                  planes=[], environment=view.environment)
+                  planes=native_planes, environment=view.environment)
     if hasattr(engine, "Box"):
         kwargs["boxes"] = native_boxes
     result = NativeEngineScene(**kwargs)

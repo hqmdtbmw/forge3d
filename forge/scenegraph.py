@@ -22,7 +22,7 @@ from .crr import Boundary, Solid, combine_solids, compile_recipe
 _ID = re.compile(r"[A-Za-z][A-Za-z0-9_.:/-]{0,127}\Z")
 _PRIMITIVES = {"sphere", "box", "cylinder"}
 _CSG = {"union", "intersection", "difference"}
-_GEOMETRY = _PRIMITIVES | _CSG
+_GEOMETRY = _PRIMITIVES | _CSG | {"plane"}
 _MAX_NODES = 20_000
 _MAX_EDGES = 100_000
 _MAX_CRR_NODES = 4096
@@ -89,6 +89,15 @@ def _validate_spec(node):
                                   allow_nan=False))
         if "op" in p:
             raise ValueError(f"{name}: op is not a parameter")
+    elif kind == "plane":
+        _fields(p, ("point", "normal"), name)
+        if inputs:
+            raise ValueError(f"{name}: plane cannot have inputs")
+        _vec(p["point"], f"{name}.point")
+        _vec(p["normal"], f"{name}.normal")
+        norm = math.hypot(*p["normal"])
+        if not math.isfinite(norm) or norm == 0:
+            raise ValueError(f"{name}: plane normal must have finite nonzero magnitude")
     elif kind in _CSG:
         _fields(p, (), name)
         if len(inputs) != 2:
@@ -115,8 +124,8 @@ def _validate_edges(node, specs):
         if ref not in specs:
             raise ValueError(f"{node['id']}: missing input {ref}")
     kinds = [specs[ref]["kind"] for ref in refs]
-    if kind in _CSG and any(k not in _GEOMETRY for k in kinds):
-        raise ValueError(f"{node['id']}: CSG inputs must be geometry")
+    if kind in _CSG and any(k not in _GEOMETRY or k == "plane" for k in kinds):
+        raise ValueError(f"{node['id']}: CSG inputs must be finite solid geometry")
     if kind == "instance" and (kinds[0] not in _GEOMETRY or kinds[1] != "material"):
         raise ValueError(f"{node['id']}: expected geometry, material")
     if kind == "group" and any(k not in ("instance", "group") for k in kinds):
@@ -127,6 +136,28 @@ def _validate_edges(node, specs):
 class MaterialArtifact:
     id: str
     albedo: tuple[float, float, float]
+
+
+@dataclass(frozen=True)
+class PlaneSurface:
+    """An unbounded, two-sided surface, not a CSG volume."""
+    point: tuple
+    normal: tuple
+    unbounded: bool = True
+
+    def boundaries(self, origin, direction):
+        _vec(list(origin), "origin")
+        _vec(list(direction), "direction")
+        norm = math.hypot(*self.normal)
+        n = tuple(v / norm for v in self.normal)
+        denom = sum(a*b for a,b in zip(direction,n))
+        if abs(denom) <= 1e-12 * math.hypot(*direction):
+            return ()
+        t = sum((p-o)*v for p,o,v in zip(self.point,origin,n)) / denom
+        return (Boundary(t,n),) if math.isfinite(t) else ()
+
+    def hit(self, origin, direction, minimum=1e-6):
+        return next((b for b in self.boundaries(origin,direction) if b.t > minimum), None)
 
 
 @dataclass(frozen=True)
@@ -157,6 +188,9 @@ def _build_artifact(spec, nodes):
     if kind in _PRIMITIVES:
         return compile_recipe(json.dumps({"version": 1, "solid": {"op": kind, **p}},
                                          allow_nan=False))
+    if kind == "plane":
+        norm = math.hypot(*p["normal"])
+        return PlaneSurface(tuple(p["point"]), tuple(v / norm for v in p["normal"]))
     if kind in _CSG:
         return combine_solids(kind, nodes[refs[0]].artifact, nodes[refs[1]].artifact)
     if kind == "material":
@@ -229,6 +263,10 @@ class CompiledGraph:
                     half = [p["radius"], p["height"] / 2, p["radius"]]
                 b = (tuple(c[i] - half[i] for i in range(3)),
                      tuple(c[i] + half[i] for i in range(3)))
+            elif n.kind == "plane":
+                # None means no finite bound; the renderer handles plane
+                # instances separately from empty finite CSG.
+                b = None
             elif n.kind == "union" or n.kind == "group":
                 b = union(boxes[i] for i in n.inputs)
             elif n.kind == "difference":
@@ -279,6 +317,8 @@ class CompiledGraph:
             s = n.spec()
             if n.kind in _PRIMITIVES:
                 return {"op": n.kind, **s["params"]}
+            if n.kind == "plane":
+                raise ValueError("unbounded planes cannot be encoded as CRR solids")
             a, b = n.inputs
             return {"op": n.kind, "left": lower(a), "right": lower(b)}
 
