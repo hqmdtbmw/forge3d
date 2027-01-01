@@ -32,3 +32,13 @@ Tests use a tiny synthetic #25 package to compare unchanged and edited exports
 with independently executed #25 attribute edits. Real USGS data, physical
 presentation, held-out visual quality and performance still require separate
 evidence.
+
+## Composition
+
+A `composition` stage can reference the imported layer set and separately
+addressable character geometry groups under the same world root. It requires
+an explicit `z-up-metres` declaration and the matching physical camera/sky;
+no implicit axis conversion is performed. The #25 exporter rejects composed
+worlds instead of silently dropping the extra parts. The analytic renderer
+also rejects the composed stage until a compatible multi-layer backend
+implements it. The composition is a semantic handoff, not a rendered proof.

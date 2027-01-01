@@ -104,7 +104,7 @@ def export_world(graph, source_package, destination):
     baseline=_load_legacy(api,source)["nodes"]
     ids=graph.world_ids()
     if not ids or ids["stage"]!=STAGE or graph.outputs!=(ROOT,) or ids["camera"]!=CAMERA or ids["environment"]!=ENV:
-        raise ValueError("not a #25-compatible canonical world")
+        raise ValueError("not a #25-compatible canonical world; export would discard additional semantic state")
     if ids["bindings"] or set(graph.nodes)!=(set(api.SPECS)|{STAGE}):
         raise ValueError("legacy export would discard additional semantic nodes")
     world=graph.nodes[ROOT].spec()
