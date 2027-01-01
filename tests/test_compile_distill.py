@@ -181,3 +181,35 @@ def test_features_not_imported_block_full_asset_fidelity(tmp_path):
     assert rep["full_asset_fidelity"]["status"].startswith("UNVERIFIED")
     assert any("texture coordinates" in u for u in rep["full_asset_fidelity"]["unsupported"])
     assert rep["passed"] is False      # geometry alone never certifies the whole asset
+
+
+def test_open_shells_never_become_solids(tmp_path):
+    # a garment band lies exactly on a sphere but is open: it must stay a separate surface
+    ASSETS["write_obj"](tmp_path / "c.obj", ASSETS["character_parts"]("shirt"))
+    rep = distill.measure(tmp_path / "c.obj", tmp_path / "c.json", width=48, height=36)
+    kinds = {p["part"]: p["as"] for p in rep["parts"]}
+    assert kinds["body_torso"] == "sphere" and kinds["body_head"] == "sphere"
+    assert kinds["shirt"].startswith("open surface")
+    # a box with one side missing is not a box
+    V, F = ASSETS["grid_box"]((0, 0, 0), (1, 1, 1), 2)
+    ASSETS["write_obj"](tmp_path / "open.obj", [("crate", V, F[:-8])])
+    parts = distill.load_obj(tmp_path / "open.obj")
+    assert not distill.is_closed(distill._weld_faces(parts[0][1], parts[0][2]))
+
+
+def test_clothes_off_body_and_garment_swap_leave_the_body_untouched(tmp_path):
+    from forge.law import separability
+    ASSETS["main"](tmp_path)
+    sep = separability(tmp_path)
+    assert sep["passed"], sep["checks"]
+    assert sep["unverified"]          # rig and motion aren't claimed yet
+
+
+def test_adding_a_part_keeps_implicit_default_materials():
+    from forge.parts import add_part, untouched
+    recipe = {"spheres": [{"name": "a", "center": [0, 0.5, 0], "radius": 0.5}]}
+    out = add_part(recipe, "spheres", {"name": "b", "center": [2, 0.3, 0], "radius": 0.3}, (0.9, 0.1, 0.1))
+    sc = Scene.from_dict(out)
+    assert sc.materials[sc.spheres[0].material].albedo == tuple(Scene().materials[0].albedo) or \
+        list(sc.materials[sc.spheres[0].material].albedo) == [0.8, 0.8, 0.8]
+    assert list(sc.materials[sc.spheres[1].material].albedo) == [0.9, 0.1, 0.1]

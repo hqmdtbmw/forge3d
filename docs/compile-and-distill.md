@@ -25,8 +25,8 @@ the ratio.
 
 | Input | Bytes in | Bytes out | Smaller by | Triangles in | Quality vs original | Gate |
 |---|---|---|---|---|---|---|
-| props.obj (ball, crate, marble) | 6,158,412 | 274 | ×22,476 | 177,584 | SSIM 1.0000, ΔE 0.000 | PASS |
-| props at 4× density | 110,240,411 | 273 | ×403,811 | 2,859,776 | SSIM 0.9999, ΔE 0.001 | PASS |
+| props.obj (ball, crate, marble) | 6,158,412 | 319 | ×19,305 | 177,584 | SSIM 1.0000, ΔE 0.000 | PASS |
+| props at 4× density | 110,240,411 | 318 | ×346,668 | 2,859,776 | SSIM 0.9999, ΔE 0.001 | PASS |
 | rock.obj (scanned-looking) | 278,943 | 40,504 | ×7 | 8,832 | SSIM 1.0000, ΔE 0.000 | PASS on quality, **breaks on size** |
 
 **Geometry fidelity vs full-asset fidelity.** The report keeps them apart.
@@ -50,7 +50,7 @@ doesn't ingest at all. On the rock, v0 keeps quality but only gets ×7.
 2. *Texture distillation*: replace bitmaps with fitted procedural materials
    where the Reality Score can't tell them apart; keep residuals compressed.
 3. *Part grammar*: recognise cylinders, tori, extrusions, CSG and repeated
-   instances (Codex's CRR solids in #4/#7 are the target language).
+   instances (the CRR solids compiler merged in #4 is the target language).
 4. *glTF/FBX/USD importers* with materials, rigs and animation.
 
 ## 2. Universal compile: one source, every target
@@ -111,3 +111,14 @@ transfer functions, glossy lobes, and the box/mesh/CRR-solid bake.
   measured on it, not on a cloud CPU.
 - Provide a real asset from another engine (a game model you have rights to)
   so the distillation gate runs on real data, not generated props.
+
+## Semantic parts (benchmark law, Jan 1)
+
+Every distilled part keeps its source name and stays separate: body parts,
+garments, accessories and materials are never baked into each other. An open
+surface, such as a garment band, is never turned into a solid even when its
+vertices lie exactly on a sphere, because only a watertight shape can become a
+solid primitive. `forge.parts` removes, swaps and recolours one part and proves
+every other part is byte-for-byte unchanged. `python -m forge.law` runs the
+clothes-off-body check on a layered test character: the shirt comes off and a
+jacket goes on with the body untouched.

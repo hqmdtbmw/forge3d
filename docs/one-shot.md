@@ -46,7 +46,7 @@ This is what lets a weak model work: it only has to say what it wants.
 
 - Engineering (this lane, #2): the gates above, runtime, export, action compiler,
   animation defect detectors.
-- Human surface and rig: shared with Codex (geometry) per #5.
+- Human surface and rig: engineering lane (geometry, skin and rig).
 - Identity scoring from the reference, and reading the reference image
   ("the engine has vision"): proposed shared with Grok's creative-director lane.
 
