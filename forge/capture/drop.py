@@ -132,12 +132,19 @@ def analyse(trk: np.ndarray, fps: float, diameter: float) -> dict:
     m_per_px = diameter / (2 * r_px)
     t, x, y = t_all[ok], trk[ok, 0], trk[ok, 1]
     y_up = (y.max() - y) * m_per_px          # height of the centre above its lowest point, metres
-    # release: the last frame before the ball starts falling (from the top of the first fall)
-    top = int(np.argmax(y_up[: max(5, len(y_up) // 2)]))
-    bounces = _segments(y_up[top:], t[top:], floor_tol=0.02 * (y_up[top] + 1e-9) + 0.5 * m_per_px)
-    bounces = [top + b for b in bounces]
+    # release: the last frame the ball is still at the top before it starts falling. Footage
+    # usually shows it held still first, and a hold inside the fall fit would wreck gravity.
+    top0 = int(np.argmax(y_up[: max(5, len(y_up) // 2)]))
+    peak = y_up[top0]
+    bounces = _segments(y_up[top0:], t[top0:], floor_tol=0.02 * (peak + 1e-9) + 0.5 * m_per_px)
+    bounces = [top0 + b for b in bounces]
     if len(bounces) < 2:
         raise ValueError("need the ball to bounce at least twice in view")
+    hold_tol = max(1.5 * m_per_px, 0.003)
+    at_top = np.nonzero(y_up[top0:bounces[0]] >= peak - hold_tol)[0]
+    top = top0 + int(at_top[-1])
+    if bounces[0] - top < 6:
+        raise ValueError("too few frames of the first fall after the release")
     # capture check: gravity from the first fall
     s = slice(top, bounces[0])
     tt, yy = t[s] - t[top], y_up[s]
@@ -164,10 +171,10 @@ def analyse(trk: np.ndarray, fps: float, diameter: float) -> dict:
     from_bounce = meas_t >= (t[bounces[0]] - t[top])
     y_pred = np.interp(meas_t, tp, yp)
     err = y_pred[from_bounce] - meas_y[from_bounce]
-    # bounce times: measured vs predicted
-    # predicted bounces: local minima of the predicted height at the floor (sampled at the video rate)
-    pb = [tp[k] for k in range(1, len(tp) - 1)
-          if yp[k] <= yp[k - 1] and yp[k] < yp[k + 1] and yp[k] < 0.002]
+    # bounce times: measured vs predicted. The predicted impacts are exact events (closed form
+    # for one ball on a floor), so none is lost between video samples and the k-th predicted
+    # impact is always paired with the k-th measured one.
+    pb = predicted_impacts(h0, v0, e, dur)
     mb = [t[b] - t[top] for b in bounces]
     n = min(len(pb), len(mb))
     return {
@@ -185,9 +192,29 @@ def analyse(trk: np.ndarray, fps: float, diameter: float) -> dict:
     }
 
 
+def predicted_impacts(h0: float, v0: float, e: float, duration: float, g: float = G) -> list:
+    """Impact times of one ball released at height h0 (contact point above the floor) with
+    upward speed v0: the first fall, then flights of 2 e^k v / g."""
+    v = np.sqrt(v0 * v0 + 2 * g * h0)
+    t = (v0 + v) / g
+    out = []
+    while t <= duration and len(out) < 1000:
+        out.append(float(t))
+        v *= e
+        if v < 1e-6:
+            break
+        t += 2 * v / g
+    return out
+
+
 def reality_score(rep: dict, radius: float) -> dict:
     """Reality Score trajectory axis: FORGE's prediction against the camera's track
-    (both from the first bounce on), with the floor at 0."""
+    (both from the first bounce on), with the floor at 0. A capture that failed the
+    gravity check is never scored."""
+    if not rep["capture_check"]["within_5_percent"]:
+        return {"score": None, "passed": False,
+                "rejected": "capture check failed: gravity from the first fall is not within 5% of 9.81, "
+                            "so the scale or the frame rate is wrong; nothing was scored"}
     from ..score.reality import score_trajectory
     tr = rep["_pred"]
     t, ym, yp = tr["t"], tr["measured"], tr["predicted"]
@@ -215,6 +242,7 @@ def main(argv=None) -> int:
     fps = a.fps or info["fps"]
     rep = analyse(track(frames), fps, a.diameter)
     rep["reality_score"] = reality_score(rep, a.diameter / 2)
+    rep["verdict"] = "scored" if rep["reality_score"]["score"] is not None else "rejected"
     rep.pop("_pred")
     rep["source"] = {"file": a.video.name, **info, "fps_used": fps}
     cc = rep["capture_check"]
@@ -223,11 +251,17 @@ def main(argv=None) -> int:
     print(f"capture check: gravity from the first fall {cc['g_measured']} m/s^2 "
           f"({'OK' if cc['within_5_percent'] else 'REJECTED: scale or frame rate is off'})")
     p = rep["prediction"]
-    print(f"FORGE prediction from the first bounce on (g fixed 9.81, restitution {rep['restitution_from_first_bounce']}): "
-          f"RMSE {p['rmse_m'] * 100:.2f} cm, worst {p['max_error_m'] * 100:.2f} cm, "
-          f"bounce-time errors {p['bounce_time_errors_s']} s")
+    if cc["within_5_percent"]:
+        print(f"FORGE prediction from the first bounce on (g fixed 9.81, restitution "
+              f"{rep['restitution_from_first_bounce']}): RMSE {p['rmse_m'] * 100:.2f} cm, "
+              f"worst {p['max_error_m'] * 100:.2f} cm, bounce-time errors {p['bounce_time_errors_s']} s")
+    else:
+        rep.pop("prediction")                      # a rejected capture carries no prediction result
     rs = rep["reality_score"]
-    print(f"Reality Score (trajectory): {rs['score']} {'PASS' if rs['passed'] else 'FAIL'}")
+    if rs["score"] is None:
+        print("Reality Score: NOT SCORED (capture rejected)")
+    else:
+        print(f"Reality Score (trajectory): {rs['score']} {'PASS' if rs['passed'] else 'FAIL'}")
     if a.json:
         a.json.write_text(json.dumps(rep, indent=2))
     return 0 if cc["within_5_percent"] else 1
