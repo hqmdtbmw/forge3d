@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FORGE · Character lab</title>
+<style>
+body{margin:auto;max-width:750px;padding:3vh 4vw;background:#101922;color:#f4f5ef;font:16px system-ui}
+canvas{display:block;width:min(100%,55vh);margin:auto;background:radial-gradient(#334859,#101922 70%)}
+input,button{font:inherit;padding:.65em;border-radius:.4em;border:1px solid #566776;color:inherit;background:#1c2b38;max-width:90%}
+button{background:#b3f68b;color:#122522}output{display:block;margin-top:1em;color:#b3f68b}
+</style>
+<script type="importmap">
+{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}
+</script>
+<h1>FORGE / Character lab</h1>
+<p>Front view · transparent PNG · six separated robot parts</p>
+<input type="file" id="file" accept="image/png" aria-label="Robot reference">
+<button id="demo">Try sample</button>
+<canvas id="view"></canvas>
+<input id="command" aria-label="Live command" placeholder="walk, jump, turn 30, rest">
+<button disabled id="save">Export GLB</button>
+<output id="state">Choose a reference to begin.</output>
+<script type="module" src="app.js"></script>
