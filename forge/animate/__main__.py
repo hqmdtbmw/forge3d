@@ -31,6 +31,14 @@ def main(argv=None) -> int:
         caught = not r["passed"]
         ok &= caught
         print(f"baseline {r['motion']:<22} {'caught' if caught else 'MISSED'}: {r['defect_frames_by_kind']}")
+    from .skeleton import Biped
+    from .skin import bind, mannequin, surface_report
+    b = Biped()
+    bd = bind(mannequin(b), b)
+    out["mannequin"] = [surface_report(bd, m) for m in clean]
+    for r in out["mannequin"]:
+        print(f"mannequin {r['motion']:<12} surface defects {r['defect_frames']}  {'PASS' if r['passed'] else 'FAIL'}")
+        ok &= r["passed"]
     print(f"walk + jump generated in {gen_ms:.1f} ms; gate {'PASS' if ok else 'FAIL'}")
     if a.json:
         a.json.write_text(json.dumps(out, indent=2, default=float))
