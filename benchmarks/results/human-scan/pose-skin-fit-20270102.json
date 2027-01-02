@@ -1,0 +1,717 @@
+{
+  "protocol": "forge.pose-skin-evidence/1",
+  "source_profile": "pinned CC BY scan and CMU motion, #103 candidate",
+  "fit": {
+    "protocol": "forge.pose-skin-fit/1",
+    "source_sha256": "6e9951ed4e723faefbffa676a8a4dec86f8e94b95a244c9276d4d0525c52b86a",
+    "output_sha256": "9fd2d1606689296485ca48dda44b314df90911bbc7e56129247715846cbc1821",
+    "frames": [
+      1,
+      10,
+      19,
+      28,
+      37
+    ],
+    "parts": {
+      "jacket": {
+        "blender_parity_max_m": 6.384423207528851e-07,
+        "pinned_vertices": 551,
+        "training_frames": 5,
+        "steps": 32,
+        "p99_before_by_frame": [
+          1.0373806821189622,
+          2.898787603706313,
+          1.464907837091287,
+          1.7587390303108013,
+          1.986773862147654
+        ],
+        "p99_after_by_frame": [
+          1.0480967268155406,
+          2.7062161368549176,
+          1.4126444967593415,
+          1.6894638963262667,
+          1.8611827382441593
+        ],
+        "max_pose_delta_budget_m": 0.008,
+        "clipped_vertices": 1726,
+        "reverted_vertices": 0,
+        "unconstrained_max_position_delta_m": 0.0459325146755687,
+        "max_position_delta_m": 0.007999999991350362,
+        "max_weight_l1_change": 0.7070867147306121,
+        "status": "CANDIDATE_REQUIRES_INDEPENDENT_AUDIT"
+      },
+      "trousers": {
+        "blender_parity_max_m": 2.827296802127694e-06,
+        "pinned_vertices": 354,
+        "training_frames": 5,
+        "steps": 32,
+        "p99_before_by_frame": [
+          1.1900390109754142,
+          2.848558650239895,
+          1.5590108536395377,
+          1.6535012808260647,
+          1.729688872677192
+        ],
+        "p99_after_by_frame": [
+          1.200868759104107,
+          2.778656753153206,
+          1.5397424786354623,
+          1.6445872835415423,
+          1.715903166294901
+        ],
+        "max_pose_delta_budget_m": 0.008,
+        "clipped_vertices": 1857,
+        "reverted_vertices": 0,
+        "unconstrained_max_position_delta_m": 0.1115872942323683,
+        "max_position_delta_m": 0.007999999976690953,
+        "max_weight_l1_change": 0.4816804296898516,
+        "status": "CANDIDATE_REQUIRES_INDEPENDENT_AUDIT"
+      }
+    },
+    "implementation_sha256": {
+      "tools/fit-pose-skin.py": "70f5c2886541528351b4fffc773eae470ca853eca55ed92ed64aa2c2913d30de",
+      "forge/pose_skin_fit.py": "d774ab0ff025dd6873ff0774907690a8e8b8107d7e1c90bc8a47f3a290a59d2f"
+    },
+    "physical": "FAIL_NOT_CAPTURED",
+    "realism": "FAIL_UNVERIFIED",
+    "continuous_collision": "FAIL_NOT_TESTED",
+    "status": "CANDIDATE_NOT_CERTIFIED"
+  },
+  "guard": {
+    "protocol": "forge.skin-contact-guard/1",
+    "baseline_sha256": "6e9951ed4e723faefbffa676a8a4dec86f8e94b95a244c9276d4d0525c52b86a",
+    "fit_sha256": "9fd2d1606689296485ca48dda44b314df90911bbc7e56129247715846cbc1821",
+    "fit_report_sha256": "7c70db2d07817900911fa1c34f79cc9f649cec130f85f973a5a4a4c187a72267",
+    "output_sha256": "263ddbf003139372a89e25304ecf0eb200b4f8b7ab647ed32a3696718c16a180",
+    "frames": [
+      1,
+      2,
+      5,
+      8,
+      10,
+      11,
+      14,
+      17,
+      19,
+      20,
+      23,
+      26,
+      28,
+      29,
+      32,
+      35,
+      37
+    ],
+    "parts": {
+      "jacket": {
+        "round_face_counts": [
+          4960,
+          3252,
+          1636,
+          90,
+          0
+        ],
+        "reverted_vertices": 5773,
+        "reverted_entire_part": false,
+        "remaining_new_faces": 0,
+        "blender_parity_max_m": 6.384423207528851e-07,
+        "strain_rollback": false,
+        "p99_before_by_frame": [
+          1.0373806821189622,
+          1.2463879204599764,
+          2.1600566294659727,
+          2.827437871096111,
+          2.898787603706313,
+          2.8547753543262826,
+          2.4734527857765,
+          1.878179440402146,
+          1.464907837091287,
+          1.2844892666936065,
+          1.4704059386702641,
+          1.7896495505789216,
+          1.7587390303108013,
+          1.658925564875218,
+          1.2987822464268917,
+          1.3651507773831786,
+          1.986773862147654
+        ],
+        "p99_after_by_frame": [
+          1.0371923511741483,
+          1.2452233335985494,
+          2.154218546505909,
+          2.822734477574705,
+          2.8920763595903574,
+          2.8504338487208845,
+          2.4594693183149463,
+          1.8710530442524378,
+          1.4583614070758604,
+          1.2809668870676005,
+          1.4625514602494953,
+          1.7853296404398196,
+          1.7530515619677751,
+          1.6518897226538984,
+          1.2968336694687508,
+          1.361829455563363,
+          1.981044799033772
+        ],
+        "max_position_delta_m": 0.007999788688836988
+      },
+      "trousers": {
+        "round_face_counts": [
+          6898,
+          1190,
+          32,
+          0
+        ],
+        "reverted_vertices": 4753,
+        "reverted_entire_part": false,
+        "remaining_new_faces": 0,
+        "blender_parity_max_m": 3.2041201082139957e-06,
+        "strain_rollback": false,
+        "p99_before_by_frame": [
+          1.1900390109754142,
+          1.2759218338575926,
+          1.895390468874803,
+          2.6218359336961723,
+          2.848558650239895,
+          2.846007511429128,
+          2.3896151793992337,
+          1.9468292679932437,
+          1.5590108536395377,
+          1.3975823746122618,
+          1.3517194605661662,
+          1.6522656585828401,
+          1.6535012808260647,
+          1.5391026606898912,
+          1.365386224493642,
+          1.3403680607802277,
+          1.729688872677192
+        ],
+        "p99_after_by_frame": [
+          1.1849129361819057,
+          1.268714343934335,
+          1.895390468874803,
+          2.6218359336961723,
+          2.848558650239895,
+          2.846007511429128,
+          2.3896151793992337,
+          1.9424031532843107,
+          1.5579104185714552,
+          1.3898581555082268,
+          1.34682492273613,
+          1.6520144314488578,
+          1.6535012808260647,
+          1.533708661372972,
+          1.3632776167485212,
+          1.3346900820678829,
+          1.729688872677192
+        ],
+        "max_position_delta_m": 0.007999995582809017
+      }
+    },
+    "implementation_sha256": {
+      "tools/guard-pose-skin.py": "61631f248b603beefae2c7495f31f4b81fdbc0ed62d7394d0878e62537cf2126",
+      "forge/skin_contact_guard.py": "fafcfddaabd76d3d12fe034163514ab0edbecacea731ee3ddaf5450a8c0dc0b2",
+      "forge/pose_skin_fit.py": "d774ab0ff025dd6873ff0774907690a8e8b8107d7e1c90bc8a47f3a290a59d2f"
+    },
+    "status": "CANDIDATE_REQUIRES_INDEPENDENT_AUDIT",
+    "physical": "FAIL_NOT_CAPTURED",
+    "realism": "FAIL_UNVERIFIED",
+    "continuous_collision": "FAIL_NOT_TESTED"
+  },
+  "independent_holdout": {
+    "protocol": "forge.pose-skin-audit/1",
+    "baseline_sha256": "6e9951ed4e723faefbffa676a8a4dec86f8e94b95a244c9276d4d0525c52b86a",
+    "candidate_sha256": "263ddbf003139372a89e25304ecf0eb200b4f8b7ab647ed32a3696718c16a180",
+    "implementation_sha256": "c75787b06813b3c43db7cf0f1b742431e3eb90228890c5785befe21e8a148664",
+    "frames": [
+      3,
+      6,
+      9,
+      12,
+      15,
+      18,
+      21,
+      24,
+      27,
+      30,
+      33,
+      36
+    ],
+    "rows": [
+      {
+        "frame": 3,
+        "parts": {
+          "jacket": {
+            "baseline": {
+              "p99": 1.5412134188299513,
+              "max": 6.483388989558001,
+              "unmasked_intersection_pairs": 577
+            },
+            "candidate": {
+              "p99": 1.5385936727480343,
+              "max": 6.483388989558001,
+              "unmasked_intersection_pairs": 571
+            },
+            "max_position_delta_m": 0.003858005742799247
+          },
+          "trousers": {
+            "baseline": {
+              "p99": 1.4318168566887657,
+              "max": 4.848327081407596,
+              "unmasked_intersection_pairs": 1037
+            },
+            "candidate": {
+              "p99": 1.4318168566887657,
+              "max": 4.848327081407596,
+              "unmasked_intersection_pairs": 1037
+            },
+            "max_position_delta_m": 0.005881318504001107
+          }
+        }
+      },
+      {
+        "frame": 6,
+        "parts": {
+          "jacket": {
+            "baseline": {
+              "p99": 2.4487608590272103,
+              "max": 12.24475714044838,
+              "unmasked_intersection_pairs": 578
+            },
+            "candidate": {
+              "p99": 2.4433371925632223,
+              "max": 12.24475714044838,
+              "unmasked_intersection_pairs": 578
+            },
+            "max_position_delta_m": 0.006819681864826759
+          },
+          "trousers": {
+            "baseline": {
+              "p99": 2.1751255238994514,
+              "max": 8.133563219214004,
+              "unmasked_intersection_pairs": 1338
+            },
+            "candidate": {
+              "p99": 2.1751255238994514,
+              "max": 8.133563219214004,
+              "unmasked_intersection_pairs": 1337
+            },
+            "max_position_delta_m": 0.0064106313881651
+          }
+        }
+      },
+      {
+        "frame": 9,
+        "parts": {
+          "jacket": {
+            "baseline": {
+              "p99": 2.922433980359927,
+              "max": 15.314846414597644,
+              "unmasked_intersection_pairs": 586
+            },
+            "candidate": {
+              "p99": 2.916940047386231,
+              "max": 15.314846414597644,
+              "unmasked_intersection_pairs": 584
+            },
+            "max_position_delta_m": 0.00824029896962878
+          },
+          "trousers": {
+            "baseline": {
+              "p99": 2.7713737282247157,
+              "max": 10.903638429150451,
+              "unmasked_intersection_pairs": 1126
+            },
+            "candidate": {
+              "p99": 2.7713737282247157,
+              "max": 10.903638429150451,
+              "unmasked_intersection_pairs": 1126
+            },
+            "max_position_delta_m": 0.007832418880182752
+          }
+        }
+      },
+      {
+        "frame": 12,
+        "parts": {
+          "jacket": {
+            "baseline": {
+              "p99": 2.7451196646538074,
+              "max": 14.239489412484025,
+              "unmasked_intersection_pairs": 553
+            },
+            "candidate": {
+              "p99": 2.7373736076120383,
+              "max": 14.239489412484025,
+              "unmasked_intersection_pairs": 547
+            },
+            "max_position_delta_m": 0.007945129535818938
+          },
+          "trousers": {
+            "baseline": {
+              "p99": 2.703503798274573,
+              "max": 9.80998159332084,
+              "unmasked_intersection_pairs": 848
+            },
+            "candidate": {
+              "p99": 2.703503798274573,
+              "max": 9.80998159332084,
+              "unmasked_intersection_pairs": 844
+            },
+            "max_position_delta_m": 0.00713630327163009
+          }
+        }
+      },
+      {
+        "frame": 15,
+        "parts": {
+          "jacket": {
+            "baseline": {
+              "p99": 2.3189427792721964,
+              "max": 11.936547289827047,
+              "unmasked_intersection_pairs": 585
+            },
+            "candidate": {
+              "p99": 2.3088907800316747,
+              "max": 11.936547289827047,
+              "unmasked_intersection_pairs": 585
+            },
+            "max_position_delta_m": 0.0075967392866000474
+          },
+          "trousers": {
+            "baseline": {
+              "p99": 2.2815255728980794,
+              "max": 8.614633482897146,
+              "unmasked_intersection_pairs": 1162
+            },
+            "candidate": {
+              "p99": 2.278968115000797,
+              "max": 8.614633482897146,
+              "unmasked_intersection_pairs": 1163
+            },
+            "max_position_delta_m": 0.007241528384821481
+          }
+        }
+      },
+      {
+        "frame": 18,
+        "parts": {
+          "jacket": {
+            "baseline": {
+              "p99": 1.6803062908064894,
+              "max": 8.028306134245726,
+              "unmasked_intersection_pairs": 619
+            },
+            "candidate": {
+              "p99": 1.671695583516479,
+              "max": 8.028306134245726,
+              "unmasked_intersection_pairs": 619
+            },
+            "max_position_delta_m": 0.005142958726150789
+          },
+          "trousers": {
+            "baseline": {
+              "p99": 1.742234510872285,
+              "max": 8.89167081595725,
+              "unmasked_intersection_pairs": 1047
+            },
+            "candidate": {
+              "p99": 1.7419722673475504,
+              "max": 8.89167081595725,
+              "unmasked_intersection_pairs": 1049
+            },
+            "max_position_delta_m": 0.0072951785657250825
+          }
+        }
+      },
+      {
+        "frame": 21,
+        "parts": {
+          "jacket": {
+            "baseline": {
+              "p99": 1.226381284667078,
+              "max": 5.843236236289383,
+              "unmasked_intersection_pairs": 657
+            },
+            "candidate": {
+              "p99": 1.2226261221494434,
+              "max": 5.843236236289383,
+              "unmasked_intersection_pairs": 657
+            },
+            "max_position_delta_m": 0.0036636462450780048
+          },
+          "trousers": {
+            "baseline": {
+              "p99": 1.278358874271355,
+              "max": 3.449761347302502,
+              "unmasked_intersection_pairs": 857
+            },
+            "candidate": {
+              "p99": 1.274784037557948,
+              "max": 3.449761347302502,
+              "unmasked_intersection_pairs": 857
+            },
+            "max_position_delta_m": 0.005209578011275728
+          }
+        }
+      },
+      {
+        "frame": 24,
+        "parts": {
+          "jacket": {
+            "baseline": {
+              "p99": 1.6285708776690089,
+              "max": 7.6060180008002565,
+              "unmasked_intersection_pairs": 744
+            },
+            "candidate": {
+              "p99": 1.6260175953376188,
+              "max": 7.6060180008002565,
+              "unmasked_intersection_pairs": 746
+            },
+            "max_position_delta_m": 0.005948575330544504
+          },
+          "trousers": {
+            "baseline": {
+              "p99": 1.4885937135548706,
+              "max": 3.3828809548743384,
+              "unmasked_intersection_pairs": 1011
+            },
+            "candidate": {
+              "p99": 1.4860471513889493,
+              "max": 3.3828809548743384,
+              "unmasked_intersection_pairs": 1009
+            },
+            "max_position_delta_m": 0.004731994543420888
+          }
+        }
+      },
+      {
+        "frame": 27,
+        "parts": {
+          "jacket": {
+            "baseline": {
+              "p99": 1.7955204662105295,
+              "max": 9.115279346618212,
+              "unmasked_intersection_pairs": 843
+            },
+            "candidate": {
+              "p99": 1.7912915390033943,
+              "max": 9.115279346618212,
+              "unmasked_intersection_pairs": 838
+            },
+            "max_position_delta_m": 0.006360235691105663
+          },
+          "trousers": {
+            "baseline": {
+              "p99": 1.669871322519651,
+              "max": 4.651856309806375,
+              "unmasked_intersection_pairs": 750
+            },
+            "candidate": {
+              "p99": 1.6696393166105161,
+              "max": 4.651856309806375,
+              "unmasked_intersection_pairs": 750
+            },
+            "max_position_delta_m": 0.005026558985608747
+          }
+        }
+      },
+      {
+        "frame": 30,
+        "parts": {
+          "jacket": {
+            "baseline": {
+              "p99": 1.5521410770968063,
+              "max": 8.34958010753533,
+              "unmasked_intersection_pairs": 751
+            },
+            "candidate": {
+              "p99": 1.5488512600191073,
+              "max": 8.34958010753533,
+              "unmasked_intersection_pairs": 749
+            },
+            "max_position_delta_m": 0.004833297985043796
+          },
+          "trousers": {
+            "baseline": {
+              "p99": 1.4701581200839764,
+              "max": 4.105358757448076,
+              "unmasked_intersection_pairs": 749
+            },
+            "candidate": {
+              "p99": 1.4701581200839764,
+              "max": 4.105358757448076,
+              "unmasked_intersection_pairs": 749
+            },
+            "max_position_delta_m": 0.004139039638769822
+          }
+        }
+      },
+      {
+        "frame": 33,
+        "parts": {
+          "jacket": {
+            "baseline": {
+              "p99": 1.1575007552567327,
+              "max": 2.986360062094968,
+              "unmasked_intersection_pairs": 561
+            },
+            "candidate": {
+              "p99": 1.1576834881201756,
+              "max": 2.986360062094968,
+              "unmasked_intersection_pairs": 561
+            },
+            "max_position_delta_m": 0.0024538725529688623
+          },
+          "trousers": {
+            "baseline": {
+              "p99": 1.284900718296765,
+              "max": 4.825398063959041,
+              "unmasked_intersection_pairs": 868
+            },
+            "candidate": {
+              "p99": 1.2780454722642562,
+              "max": 4.825398063959041,
+              "unmasked_intersection_pairs": 868
+            },
+            "max_position_delta_m": 0.0064158480248249885
+          }
+        }
+      },
+      {
+        "frame": 36,
+        "parts": {
+          "jacket": {
+            "baseline": {
+              "p99": 1.6740530908987057,
+              "max": 6.964252179627022,
+              "unmasked_intersection_pairs": 520
+            },
+            "candidate": {
+              "p99": 1.6701757685682967,
+              "max": 6.964252179627022,
+              "unmasked_intersection_pairs": 518
+            },
+            "max_position_delta_m": 0.0052183293654066145
+          },
+          "trousers": {
+            "baseline": {
+              "p99": 1.5118787024418772,
+              "max": 5.604211270755109,
+              "unmasked_intersection_pairs": 1192
+            },
+            "candidate": {
+              "p99": 1.5126657005656838,
+              "max": 5.604211270755109,
+              "unmasked_intersection_pairs": 1191
+            },
+            "max_position_delta_m": 0.006165438286002897
+          }
+        }
+      }
+    ],
+    "intersection_regressions": [
+      {
+        "frame": 15,
+        "part": "trousers"
+      },
+      {
+        "frame": 18,
+        "part": "trousers"
+      },
+      {
+        "frame": 24,
+        "part": "jacket"
+      }
+    ],
+    "strain_regressions": [
+      {
+        "frame": 33,
+        "part": "jacket"
+      },
+      {
+        "frame": 36,
+        "part": "trousers"
+      }
+    ],
+    "remaining_intersection_pairs": 19533,
+    "scope": "sampled triangle intersections and edge strain; not continuous collision",
+    "physical": "FAIL_NOT_CAPTURED",
+    "realism": "FAIL_UNVERIFIED",
+    "status": "FAIL_COLLISION_REGRESSION"
+  },
+  "sampled_training_gate_summary": {
+    "max_p99_edge_strain": {
+      "jacket": 2.8920712624407297,
+      "trousers": 2.8485652093237754
+    },
+    "max_seam_gap_m": 4.917383193969727e-07,
+    "unmasked_intersections": [
+      {
+        "frame": 1,
+        "jacket": 98,
+        "trousers": 629,
+        "shoes": 883,
+        "headwear": 0
+      },
+      {
+        "frame": 10,
+        "jacket": 111,
+        "trousers": 943,
+        "shoes": 962,
+        "headwear": 0
+      },
+      {
+        "frame": 19,
+        "jacket": 150,
+        "trousers": 1035,
+        "shoes": 911,
+        "headwear": 0
+      },
+      {
+        "frame": 28,
+        "jacket": 281,
+        "trousers": 645,
+        "shoes": 954,
+        "headwear": 0
+      },
+      {
+        "frame": 37,
+        "jacket": 121,
+        "trousers": 1251,
+        "shoes": 927,
+        "headwear": 0
+      }
+    ]
+  },
+  "holdout_summary": {
+    "jacket": {
+      "baseline_max_p99": 2.922433980359927,
+      "candidate_max_p99": 2.916940047386231,
+      "max_position_delta_m": 0.00824029896962878
+    },
+    "trousers": {
+      "baseline_max_p99": 2.7713737282247157,
+      "candidate_max_p99": 2.7713737282247157,
+      "max_position_delta_m": 0.007832418880182752
+    }
+  },
+  "source_report_sha256": {
+    "fit-final-report.json": "7c70db2d07817900911fa1c34f79cc9f649cec130f85f973a5a4a4c187a72267",
+    "guard-v2-report.json": "43d4862dd4fa0d127d219d9e39ee178d74d79aab442333a8b010b2e0ce7d1284",
+    "guard-v2-holdout.json": "45557d2e7ef2dee1e4336661f17ed4e204ae601031e433e1bd5febafbd33d900",
+    "guard-v2-scan-strain.json": "3ff9ba15a4377e3b2e0e242ec2ee1d2aff6cdb04ba3da54b1db3218d783291ec",
+    "guard-v2-inferred-body.json": "cde9b469e9eb582a5af9202ceb999d6196736adff6c5152e18a40355716e13fc"
+  },
+  "gates": {
+    "independent_holdout": "FAIL_COLLISION_REGRESSION",
+    "physical_timed_instant": "FAIL_NOT_CAPTURED",
+    "continuous_collision": "FAIL_NOT_TESTED",
+    "realism": "FAIL_UNVERIFIED",
+    "frontier_ai_cost": "UNMEASURED",
+    "hour_export": "UNMEASURED"
+  },
+  "scope": "No qualifying proof. The guard removed many proposed edits; independent held-out regressions remain."
+}

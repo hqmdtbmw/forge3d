@@ -1,0 +1,36 @@
+name: Pose skin fit contracts
+on:
+  push:
+    paths:
+      - 'forge/pose_skin_fit.py'
+      - 'forge/skin_contact_guard.py'
+      - 'tools/fit-pose-skin.py'
+      - 'tools/audit-pose-skin.py'
+      - 'tools/guard-pose-skin.py'
+      - 'tests/test_pose_skin_fit.py'
+      - 'tests/test_skin_contact_guard.py'
+      - '.github/workflows/pose-skin-fit.yml'
+  pull_request:
+    paths:
+      - 'forge/pose_skin_fit.py'
+      - 'forge/skin_contact_guard.py'
+      - 'tools/fit-pose-skin.py'
+      - 'tools/audit-pose-skin.py'
+      - 'tools/guard-pose-skin.py'
+      - 'tests/test_pose_skin_fit.py'
+      - 'tests/test_skin_contact_guard.py'
+      - '.github/workflows/pose-skin-fit.yml'
+jobs:
+  contracts:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy pytest
+      - run: python -m pytest -q tests/test_pose_skin_fit.py tests/test_skin_contact_guard.py
+      - run: python -m compileall -q forge/pose_skin_fit.py forge/skin_contact_guard.py tools/fit-pose-skin.py tools/audit-pose-skin.py tools/guard-pose-skin.py
