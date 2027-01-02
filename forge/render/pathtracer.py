@@ -1,4 +1,5 @@
-"""Unbiased Monte Carlo path tracer for the Lambertian baseline.
+"""Unbiased Monte Carlo path tracer: the Lambertian baseline, plus the
+energy-conserving metallic-roughness model (forge.render.pbr) for PBR materials.
 
 Cosine-weighted hemisphere sampling makes the Lambertian BRDF * cos / pdf equal
 the albedo exactly, so each bounce multiplies throughput by the albedo. Paths end
@@ -40,6 +41,12 @@ def _trace(scene: Scene, o: np.ndarray, d: np.ndarray, rng: np.random.Generator,
     alive = np.arange(n)
     env = np.asarray(scene.environment, dtype=np.float64)
     albedo = np.array([m.albedo for m in scene.materials], dtype=np.float64)
+    is_pbr = np.array([m.is_pbr for m in scene.materials])
+    any_pbr = bool(is_pbr.any())
+    if any_pbr:
+        from . import pbr
+        metal = np.array([m.metallic or 0.0 for m in scene.materials], dtype=np.float64)
+        rough = np.array([1.0 if m.roughness is None else m.roughness for m in scene.materials], dtype=np.float64)
     for depth in range(max_depth):
         if alive.size == 0:
             break
@@ -52,13 +59,29 @@ def _trace(scene: Scene, o: np.ndarray, d: np.ndarray, rng: np.random.Generator,
             break
         x = o + t[:, None] * d
         nrm = scene.normal(x, idx, d)
-        throughput = throughput * albedo[scene.object_material[idx]]
+        mat = scene.object_material[idx]
+        d_new = None
+        if any_pbr:
+            sel = is_pbr[mat]
+            d_new = np.empty_like(d)
+            w = np.empty_like(throughput)
+            if sel.any():
+                d_new[sel], w[sel] = pbr.sample(nrm[sel], -d[sel], albedo[mat[sel]], metal[mat[sel]],
+                                                rough[mat[sel]], rng)
+            lam = ~sel
+            if lam.any():
+                d_new[lam], w[lam] = _cosine_sample(nrm[lam], rng), albedo[mat[lam]]
+            throughput = throughput * w
+        else:
+            throughput = throughput * albedo[mat]
         if depth >= rr_start:
             p = np.clip(throughput.max(axis=1), 0.05, 0.95)
             survive = rng.random(alive.size) < p
             throughput = throughput[survive] / p[survive, None]
             alive, x, nrm = alive[survive], x[survive], nrm[survive]
-        d = _cosine_sample(nrm, rng)
+            if d_new is not None:
+                d_new = d_new[survive]
+        d = _cosine_sample(nrm, rng) if d_new is None else d_new
         o = x + nrm * 1e-5
     return radiance
 
