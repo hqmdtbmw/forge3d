@@ -161,7 +161,7 @@ def _with_camera(scene: Scene, cam: Camera) -> Scene:
 
 
 def _scene_to_dict(scene: Scene) -> dict:
-    return {"camera": dict(scene.camera.__dict__), "materials": [{"albedo": list(m.albedo)} for m in scene.materials],
+    return {"camera": dict(scene.camera.__dict__), "materials": [m.to_dict() for m in scene.materials],
             "spheres": [{"center": list(s.center), "radius": s.radius, "material": s.material} for s in scene.spheres],
             "planes": [{"point": list(p.point), "normal": list(p.normal), "material": p.material} for p in scene.planes],
             "environment": list(scene.environment)}
