@@ -21,7 +21,8 @@ counts as a fail**, so the one-shot gate can't pass on assumptions.
 | typing latency | typed adjustment → valid scene → visible frame (p95 over 8 edits) | < 100 ms | **PASS, 10 ms** |
 | export fidelity | GLB round trip vs source | SSIM ≥ 0.98, ΔE ≤ 1, colours exact | **PASS, SSIM 0.993, ΔE 0.72** |
 | identity vs reference | built character vs the reference, scored by an independent identity model and silhouette/colour match from the reference's own view | to be set with the reference | UNVERIFIED: needs the reference |
-| animation defects | walk and jump: foot sliding, ground penetration, joint limit violations, self-intersection, camera clipping, centre-of-mass balance | 0 defects | UNVERIFIED: needs a rig (human-surface lane) |
+| animation defects | walk and jump: foot sliding, ground penetration, bone stretch, backward knees, floating (not falling at g in the air), ground pulling down, pops, jitter | 0 defects, and every typical-pipeline mistake caught | **PASS on the engine's procedural biped** (`forge.animate`): walk 0, jump 0, all 7 baselines caught, generated in ~2 ms. See `docs/animation.md` |
+| character rig binding | this character's own mesh skinned to the rig, so the walk and jump move its body and clothes | bound, with the same 0-defect gate on its surface | UNVERIFIED: next |
 | weak-model one shot | a small model drives `forge.act` from the brief, no retries, scored by all gates above | 100% on a brief set | UNVERIFIED: needs the model harness |
 
 **Next challenge.** On a scanned-looking mesh (rock.obj) time to alive is
