@@ -1,0 +1,36 @@
+{
+  "evidence_hash": "9bb34ca8f2feb75a65ec6bd46959218041336bfff20bd0fdadddf767ca5dfd94",
+  "in_memory_scene": {
+    "max_ms": 1477.1698259992263,
+    "median_ms": 628.0927369998608,
+    "min_ms": 409.53429599903757,
+    "p95_ms": 1218.643324000368,
+    "p99_ms": 1477.1698259992263
+  },
+  "inputs": [
+    {
+      "evidence_hash": "7e8f88b4b31fd653ad0d3afe9e8ce7f37c5967b1410fde0a30317689e71414fa",
+      "file": "scifi-helmet.json",
+      "sha256": "d7aa29ba1a70e6ae57070bfae25f99a9acb070d943caf862b263fd21c2a938e9"
+    },
+    {
+      "evidence_hash": "0f8c93f352e546e00186ac73a9d3ce096a8578cddd55f06a658c0cd395ff3c2b",
+      "file": "scifi-helmet-repeat.json",
+      "sha256": "3c3ad45ebfe682ae386efb47b7a43022c9f269b7aea523fa3136d5088a70617d"
+    }
+  ],
+  "median_speedup": 1.9177364034710624,
+  "physical_timed_instant": "FAIL",
+  "prepared_host_1s_gate": false,
+  "protocol": "forge.camera-scene-repeat-summary/1",
+  "realism": "FAIL",
+  "rebuild": {
+    "max_ms": 2118.3345570007077,
+    "median_ms": 1204.516306500409,
+    "min_ms": 878.1728949998069,
+    "p95_ms": 1744.2953040008433,
+    "p99_ms": 2118.3345570007077
+  },
+  "runs_per_cohort": 40,
+  "scope": "Pooled descriptive statistics across separate runs; individual reports remain authoritative."
+}
