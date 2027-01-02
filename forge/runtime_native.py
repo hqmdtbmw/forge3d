@@ -82,6 +82,10 @@ def load():
                   ctypes.c_int, P, P, P, ctypes.c_int, ctypes.c_float, P, P, ctypes.c_float, ctypes.c_float,
                   P, P, ctypes.c_int]
     g.restype = None
+    c = lib.forge_cloth_frame
+    I, D = ctypes.c_int, ctypes.c_double
+    c.argtypes = [I, P, P, P, I, P, P, P, I, P, P, P, I, P, P, D, I, I, D, D, D, P]
+    c.restype = None
     _LIB = lib
     return lib
 

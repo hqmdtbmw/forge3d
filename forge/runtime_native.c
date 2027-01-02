@@ -168,3 +168,79 @@ void forge_render_live(int w, int h, const float *eye, const float *fwd, const f
         }
     }
 }
+
+
+/* Cloth: one frame of XPBD (Macklin et al. 2016) in small substeps, solved
+ * Gauss-Seidel, constraint by constraint, with the body's tapered capsules
+ * pushed out after every sweep. Double precision. Used by forge.animate.drape;
+ * its Python solver is the reference this is tested against. */
+static void cloth_collide(int n, double *X, const double *inv_m, int ncaps, const double *caps, double margin) {
+    for (int p = 0; p < n; p++) {
+        if (inv_m[p] == 0.0) continue;
+        double best = 1e300, bn[3] = {0, 0, 0};
+        for (int k = 0; k < ncaps; k++) {
+            const double *c = caps + 8 * k;          /* a(3) c(3) r0 r1 */
+            double ax[3] = {c[3] - c[0], c[4] - c[1], c[5] - c[2]};
+            double rel[3] = {X[3 * p] - c[0], X[3 * p + 1] - c[1], X[3 * p + 2] - c[2]};
+            double L2 = ax[0] * ax[0] + ax[1] * ax[1] + ax[2] * ax[2];
+            double t = (rel[0] * ax[0] + rel[1] * ax[1] + rel[2] * ax[2]) / L2;
+            t = t < 0 ? 0 : (t > 1 ? 1 : t);
+            double v[3] = {rel[0] - t * ax[0], rel[1] - t * ax[1], rel[2] - t * ax[2]};
+            double dist = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+            double d = dist - (c[6] + (c[7] - c[6]) * t) - margin;
+            if (d < best) {
+                best = d;
+                double iv = 1.0 / (dist > 1e-12 ? dist : 1e-12);
+                bn[0] = v[0] * iv; bn[1] = v[1] * iv; bn[2] = v[2] * iv;
+            }
+        }
+        if (best < 0) for (int c = 0; c < 3; c++) X[3 * p + c] -= best * bn[c];
+    }
+}
+
+void forge_cloth_frame(int n, double *X, double *V, const double *inv_m,
+                       int ne, const int *E, const double *L0, const double *comp,
+                       int npin, const int *pin, const double *pins0, const double *pins1,
+                       int ncaps, const double *caps0, const double *caps1,
+                       double dt, int substeps, int iters, double g, double damping, double margin,
+                       double *work /* 3n + ne + 8*ncaps */) {
+    double h = dt / substeps;
+    double *prev = work, *lam = work + 3 * n, *caps = lam + ne;
+    for (int s = 1; s <= substeps; s++) {
+        double w = (double)s / substeps;
+        for (int k = 0; k < 8 * ncaps; k++) caps[k] = (1 - w) * caps0[k] + w * caps1[k];
+        for (int p = 0; p < n; p++) {
+            for (int c = 0; c < 3; c++) prev[3 * p + c] = X[3 * p + c];
+            if (inv_m[p] == 0.0) continue;
+            for (int c = 0; c < 3; c++) V[3 * p + c] *= (1.0 - damping);
+            V[3 * p + 1] -= g * h;
+            for (int c = 0; c < 3; c++) X[3 * p + c] += h * V[3 * p + c];
+        }
+        for (int q = 0; q < npin; q++)
+            for (int c = 0; c < 3; c++) X[3 * pin[q] + c] = (1 - w) * pins0[3 * q + c] + w * pins1[3 * q + c];
+        for (int e = 0; e < ne; e++) lam[e] = 0.0;
+        for (int it = 0; it < iters; it++) {
+            for (int e = 0; e < ne; e++) {
+                int i = E[2 * e], j = E[2 * e + 1];
+                double wi = inv_m[i], wj = inv_m[j];
+                if (wi + wj == 0.0) continue;
+                double d[3] = {X[3 * i] - X[3 * j], X[3 * i + 1] - X[3 * j + 1], X[3 * i + 2] - X[3 * j + 2]};
+                double L = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+                if (L < 1e-12) continue;
+                double alpha = comp[e] / (h * h);
+                double dl = (-(L - L0[e]) - alpha * lam[e]) / (wi + wj + alpha);
+                lam[e] += dl;
+                for (int c = 0; c < 3; c++) {
+                    double corr = dl * d[c] / L;
+                    X[3 * i + c] += wi * corr;
+                    X[3 * j + c] -= wj * corr;
+                }
+            }
+            cloth_collide(n, X, inv_m, ncaps, caps, margin);
+        }
+        for (int p = 0; p < n; p++) {
+            if (inv_m[p] == 0.0) { for (int c = 0; c < 3; c++) V[3 * p + c] = 0.0; continue; }
+            for (int c = 0; c < 3; c++) V[3 * p + c] = (X[3 * p + c] - prev[3 * p + c]) / h;
+        }
+    }
+}

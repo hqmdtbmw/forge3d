@@ -192,7 +192,7 @@ def _nearest_face(P, V, F, chunk=256):
         k = len(p)
         q = _closest_on_triangles(np.repeat(p, len(F), 0), np.tile(A, (k, 1)), np.tile(B, (k, 1)), np.tile(C, (k, 1)))
         d = np.linalg.norm(np.repeat(p, len(F), 0) - q, axis=1).reshape(k, len(F))
-        out[i:i + chunk] = d.argmin(axis=1)
+        out[i:i + chunk] = np.where(np.isfinite(d), d, np.inf).argmin(axis=1)   # a NaN must never win
     return out
 
 
@@ -220,7 +220,7 @@ def surface_report(bound: list[BoundPart], m: Motion, every: int = 1) -> dict:
         k = min(body, key=lambda q: np.median(_nearest(p.vertices[::4], bound[q].vertices)[1]))
         faces = _nearest_face(p.vertices, bound[k].vertices, bound[k].faces)
         rest_clear = _signed_to_faces(p.vertices, bound[k].vertices, bound[k].faces, faces)
-        if (rest_clear < -1e-6).any():
+        if not np.isfinite(rest_clear).all() or (rest_clear < -1e-6).any():
             raise ValueError(f"garment {p.name} is already inside {bound[k].name} in the rest pose")
         pairs.append((gi, k, faces))
 
@@ -253,7 +253,7 @@ def surface_report(bound: list[BoundPart], m: Motion, every: int = 1) -> dict:
             worst["ground_penetration"] = max(worst["ground_penetration"], -low)
         for gi, k, faces in pairs:
             clear = _signed_to_faces(Vs[gi], Vs[k], bound[k].faces, faces)
-            if clear.min() < -1e-6:
+            if not np.isfinite(clear).all() or clear.min() < -1e-6:     # unmeasurable counts as a defect
                 counts["cloth_through_body"] += 1
                 worst["cloth_through_body"] = max(worst["cloth_through_body"], -clear.min())
         for k, V in enumerate(Vs):
@@ -304,7 +304,11 @@ def _capsule(a, c, r0, r1, nu=24, nv=8, ns=12):
         for k in range(nu):
             p, q = i * nu + k, i * nu + (k + 1) % nu
             F += [[p, q, p + nu], [q, q + nu, p + nu]]     # counter-clockwise from outside
-    return V, np.array(F)
+    F = np.array(F)
+    # the rings at the poles collapse to a point: drop their zero-area faces, which
+    # have no normal and would make closest-point tests return NaN
+    A, B, C = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+    return V, F[np.linalg.norm(np.cross(B - A, C - A), axis=1) > 1e-14]
 
 
 def _tube(a, c, r0, r1, nu=32, nv=12):
@@ -325,21 +329,30 @@ def _tube(a, c, r0, r1, nu=32, nv=12):
     return V, np.array(F)
 
 
+def body_capsules(b: Biped = None) -> list:
+    """The mannequin's body as (name, a, c, r0, r1) tapered capsules in the rest pose:
+    the one description both its mesh and cloth collision are built from."""
+    b = b or Biped()
+    j = rest_joints(b)
+    H = b.height
+    caps = [("body_torso", j["pelvis"], j["chest"], 0.085 * H, 0.1 * H),
+            ("body_head", j["chest"] + 0.06 * H * UP, j["head"], 0.03 * H, 0.065 * H)]
+    for s in ("l", "r"):
+        caps += [(f"body_{s}_thigh", j[f"{s}_hip"], j[f"{s}_knee"], 0.045 * H, 0.035 * H),
+                 (f"body_{s}_shin", j[f"{s}_knee"], j[f"{s}_ankle"], 0.034 * H, 0.025 * H),
+                 # the sole rests exactly on the floor: capsule axis one radius above it
+                 (f"body_{s}_foot", np.array([j[f"{s}_ankle"][0], 0.02 * H, j[f"{s}_ankle"][2]]),
+                  np.array([j[f"{s}_toe"][0], 0.02 * H, j[f"{s}_toe"][2]]), 0.02 * H, 0.02 * H)]
+    return caps
+
+
 def mannequin(b: Biped = None, shirt: bool = True):
     """A separate-part character sized from the biped, in the rest pose, with an
     optional shirt over the torso. Parts meet at the joints."""
     b = b or Biped()
     j = rest_joints(b)
     H = b.height
-    parts = [("body_torso", *_capsule(j["pelvis"], j["chest"], 0.085 * H, 0.1 * H)),
-             ("body_head", *_capsule(j["chest"] + 0.06 * H * UP, j["head"], 0.03 * H, 0.065 * H))]
-    for s in ("l", "r"):
-        parts += [(f"body_{s}_thigh", *_capsule(j[f"{s}_hip"], j[f"{s}_knee"], 0.045 * H, 0.035 * H)),
-                  (f"body_{s}_shin", *_capsule(j[f"{s}_knee"], j[f"{s}_ankle"], 0.034 * H, 0.025 * H)),
-                  # the sole rests exactly on the floor: capsule axis one radius above it
-                  (f"body_{s}_foot", *_capsule(np.array([j[f"{s}_ankle"][0], 0.02 * H, j[f"{s}_ankle"][2]]),
-                                               np.array([j[f"{s}_toe"][0], 0.02 * H, j[f"{s}_toe"][2]]),
-                                               0.02 * H, 0.02 * H))]
+    parts = [(name, *_capsule(a, c, r0, r1)) for name, a, c, r0, r1 in body_capsules(b)]
     if shirt:
         lo, hi = 0.08 / 0.3, 0.95
         r_lo, r_hi = 0.085 + 0.015 * lo, 0.085 + 0.015 * hi          # torso radius (/H) at the shirt's ends
