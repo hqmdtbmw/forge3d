@@ -1,0 +1,107 @@
+[
+  {
+    "name": "shape-valid-synthetic",
+    "patch": [],
+    "expected": "fixture_rule_pass"
+  },
+  {
+    "name": "duplicate-claim",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/results/-",
+        "value": {
+          "claim_id": "size.total_delivery",
+          "status": "pass",
+          "measurements": [
+            {
+              "metric": "artifact.bytes",
+              "value": 3,
+              "unit": "B"
+            }
+          ],
+          "evidence": [
+            {
+              "path": "evidence/size.json",
+              "sha256": "ec4d708e4ee2dbab2621371fa64c17633920b9d69cc4092f5b8d0f05121f164f",
+              "kind": "telemetry",
+              "origin": "evaluator"
+            }
+          ]
+        }
+      }
+    ],
+    "expected": "reject_duplicate_claim"
+  },
+  {
+    "name": "missing-required-claim",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/results/0/claim_id",
+        "value": "size.other"
+      }
+    ],
+    "expected": "blocked_missing_required"
+  },
+  {
+    "name": "wrong-evidence-digest",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/results/0/evidence/0/sha256",
+        "value": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ],
+    "expected": "reject_digest_mismatch"
+  },
+  {
+    "name": "traversal-path",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/results/0/evidence/0/path",
+        "value": "../size.json"
+      }
+    ],
+    "expected": "schema_invalid"
+  },
+  {
+    "name": "false-measurement",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/results/0/measurements/0/value",
+        "value": 2
+      }
+    ],
+    "expected": "reject_measurement_mismatch"
+  },
+  {
+    "name": "unexplained-block",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/results/0/status",
+        "value": "blocked"
+      }
+    ],
+    "expected": "schema_invalid"
+  },
+  {
+    "name": "waive-required",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/results/0/status",
+        "value": "not_applicable"
+      },
+      {
+        "op": "add",
+        "path": "/results/0/reason",
+        "value": "Attempted waiver"
+      }
+    ],
+    "expected": "blocked_required_not_applicable"
+  }
+]

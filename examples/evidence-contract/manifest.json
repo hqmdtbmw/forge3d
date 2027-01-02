@@ -1,0 +1,44 @@
+{
+  "protocol": "forge.claim-evidence/0",
+  "run_id": "synthetic-example-001",
+  "execution": {
+    "mode": "cold",
+    "seed": 0,
+    "evaluator_revision": "synthetic-byte-counter/1"
+  },
+  "candidate": {
+    "source_sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "engine_revision": "synthetic-example-only",
+    "artifact_sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "artifact_bytes": 3
+  },
+  "profile": {
+    "id": "fixture-synthetic",
+    "descriptor_sha256": "ff6483c72ad0cca9c07717000cd8b2674434b2f186a43c397a8f84749f72206a"
+  },
+  "suite": {
+    "id": "fixture-size-v0",
+    "sha256": "44652855084ff2baab22b65e64ebbdc8f4df6d13221b0ee7efa7040b7cd6e92a"
+  },
+  "results": [
+    {
+      "claim_id": "size.total_delivery",
+      "status": "pass",
+      "measurements": [
+        {
+          "metric": "artifact.bytes",
+          "value": 3,
+          "unit": "B"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "evidence/size.json",
+          "sha256": "ec4d708e4ee2dbab2621371fa64c17633920b9d69cc4092f5b8d0f05121f164f",
+          "kind": "telemetry",
+          "origin": "evaluator"
+        }
+      ]
+    }
+  ]
+}

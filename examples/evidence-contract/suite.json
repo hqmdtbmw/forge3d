@@ -1,0 +1,1 @@
+{"id":"fixture-size-v0","required":["size.total_delivery"],"rule":{"metric":"artifact.bytes","operator":"<=","threshold":3,"unit":"B"},"evaluator_revision":"synthetic-byte-counter/1"}
