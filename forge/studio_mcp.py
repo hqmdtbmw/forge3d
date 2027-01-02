@@ -88,6 +88,12 @@ VIDEO_TIMELINE=obj({"fps":RATIONAL,"start":RATIONAL,"frames":INT,
                     "width":INT,"height":INT,"samples":INT,
                     "cuts":{"type":"array","maxItems":240,"items":VIDEO_CUT}},
                    ("fps","start","frames","width","height","samples","cuts"))
+REFERENCE_VIEW=obj({"id":S,"role":{"type":"string","enum":["fit","holdout"]},"camera":CAMERA,
+                    "reference_sha256":HASH,"reference_png_base64":S},
+                   ("id","role","camera","reference_sha256","reference_png_base64"))
+REFERENCE_PROPOSAL=obj({"source_hash":HASH,"patches":{"type":"array","minItems":1,"maxItems":64,
+    "items":obj({"op":{"const":"set"},"node":S,"path":{"type":"array","items":{"type":"string"}},
+                 "value":{}},("op","node","path","value"))}},("source_hash","patches"))
 RGBD_SOURCE=obj({"name":S,"url":S,"license":S,"attribution":S},("name","url","license","attribution"))
 RGBD_CONFIG=obj({"bounds":{"type":"array","minItems":2,"maxItems":2,"items":VEC3},
                  "voxel_m":NUM,"truncation_m":NUM,"min_weight":INT,"depth_range_m":VEC2,"depth_units_per_m":NUM,
@@ -139,6 +145,11 @@ TOOLS=[
                        ("project","revision","character","motion","seconds"))},
     {"name":"forge_studio_export_video","description":"Render a canonical world timeline to lossless silent FFV1 video and an editable source bundle.",
      "inputSchema":obj(dict(TARGET,timeline=VIDEO_TIMELINE),("project","revision","timeline"))},
+    {"name":"forge_studio_reference_views","description":"Fit typed PBR edits on reference views, then independently score held-out views. Returns an editable evidence bundle, not a realism certificate.",
+     "inputSchema":obj(dict(TARGET,views={"type":"array","minItems":2,"maxItems":6,"items":REFERENCE_VIEW},
+        proposals={"type":"array","maxItems":4,"items":REFERENCE_PROPOSAL},
+        limits={"type":"object"},samples={"type":"integer","minimum":1,"maximum":64}),
+        ("project","revision","views"))},
     {"name":"forge_studio_export","description":"Export a verified editable static PBR or skinned character GLB.",
      "inputSchema":obj(dict(TARGET,profile={"type":"string","enum":["static_pbr","character","character_pbr"]},
         character=S,motion=S),("project","revision","profile"))},
@@ -492,6 +503,33 @@ class Studio:
                 "video_check":report["video_check"],"timing":report["timing"],
                 "physical_timed_instant":"FAIL","realism":"FAIL"}
 
+    def reference_views(self,a):
+        fields(a,("project","revision","views","proposals","limits","samples"),("project","revision","views"))
+        p,j,g=self.checked(a)
+        from . import multiview_verifier as mv
+        views=a["views"]
+        if not isinstance(views,list) or not 2<=len(views)<=mv.MAX_VIEWS:raise ValueError("invalid view count")
+        with tempfile.TemporaryDirectory(prefix=".reference-views-",dir=p) as td:
+            root=Path(td);spec=[];total=0
+            for i,v in enumerate(views):
+                fields(v,("id","role","camera","reference_sha256","reference_png_base64"),
+                       ("id","role","camera","reference_sha256","reference_png_base64"))
+                raw=decode(v["reference_png_base64"]);total+=len(raw)
+                if total>MAX_UPLOAD:raise ValueError("combined reference upload exceeds budget")
+                if mv.sha(raw)!=v["reference_sha256"]:raise ValueError("reference hash mismatch")
+                png_dimensions(raw,mv.ref.MAX_PIXELS)
+                path=root/(str(i)+".png");path.write_bytes(raw)
+                spec.append({k:v[k] for k in ("id","role","camera","reference_sha256")}|{"path":path})
+            out=root/"result"
+            report=mv.run(g,j.blobs,spec,out,proposals=a.get("proposals",[]),limits=a.get("limits"),
+                          samples=a.get("samples",8),blender=self.blender)
+            archive=root/"evidence.zip"
+            check=mv.bundle(g,j.blobs,out,archive,expected_hash=report["report_hash"],max_bytes=MAX_ARTIFACT)
+            manifest=self.artifact(p,j,a["revision"],(out/"report.json").read_bytes(),"application/json","reference-report")
+            evidence=self.artifact(p,j,a["revision"],archive.read_bytes(),"application/zip","reference-evidence")
+        return {"report":manifest,"bundle":evidence,"verification":check,"selected":report["selected"],
+                "passed":report["passed"],"physical_timed_instant":"FAIL","realism":"FAIL"}
+
     def export(self,a):
         fields(a,("project","revision","profile","character","motion"),("project","revision","profile"))
         p,j,g=self.checked(a)
@@ -541,6 +579,7 @@ class Studio:
         if name=="forge_studio_garment":return self.garment(a)
         if name=="forge_studio_render":return self.render(a)
         if name=="forge_studio_export_video":return self.export_video(a)
+        if name=="forge_studio_reference_views":return self.reference_views(a)
         if name=="forge_studio_export":return self.export(a)
         if name=="forge_studio_verify_pose":return self.verify_pose(a)
         if name=="forge_studio_read":return self.read(a)
