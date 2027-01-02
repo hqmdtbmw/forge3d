@@ -1,0 +1,221 @@
+{
+  "protocol": "forge.scan-final-host-evidence/1",
+  "scope": "host only, not physical proof",
+  "p95_head": "fa4757be0739ca52244b47fd4d409256a72ad798",
+  "scan_capture": {
+    "sha256": "ba07cd3163eee2936cd170c475b7895419bb248669ae28526a3d07a005592df6",
+    "scene_sha256": "11c01e1529ace6b14704c683797fbfac2d62d39ea4418aef78dd2b0433695868",
+    "frame_sha256": "b6a9c032ee395051e79c9dc499fa5b35c6defc4775dbfbdff4a34c7d1adf4e2e",
+    "wall_ms": 402865.55450000014,
+    "first_full_host_ms": 113284.403956,
+    "threads": 4,
+    "host_load_start": {
+      "utc": "2027-01-02T15:15:21.548081+00:00",
+      "loadavg": [
+        7.64111328125,
+        11.001953125,
+        9.34375
+      ],
+      "cpu_count": 9,
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+    },
+    "host_load_end": {
+      "utc": "2027-01-02T15:22:04.305515+00:00",
+      "loadavg": [
+        3.74072265625,
+        5.6806640625,
+        7.376953125
+      ],
+      "cpu_count": 9,
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+    },
+    "stages": [
+      {
+        "stage": "compile",
+        "wall_ms": 13370.892318998813,
+        "exit_code": 0,
+        "log_sha256": "c350da9dfe03a543aee752c891ce8a827d32fb793a41978bc48343b2abf55d6e"
+      },
+      {
+        "stage": "retarget",
+        "wall_ms": 1890.5871780007146,
+        "exit_code": 0,
+        "log_sha256": "f62cfd20230ff6c28edba7cca34ada285a4e1a67f162a2b48ebfebecfc4b8bec"
+      },
+      {
+        "stage": "render",
+        "wall_ms": 381771.14131800045,
+        "exit_code": 0,
+        "log_sha256": "7f7f3385e9309325e3daabb2fb879553d07273411c2942d8e1eef1f2d4d901d5"
+      },
+      {
+        "stage": "encode",
+        "wall_ms": 1371.2433090004197,
+        "exit_code": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "movie": {
+      "protocol": "forge.human-movie-audit/1",
+      "frames": 4,
+      "fps": 30,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "codec": "ffv1",
+      "pixel_exact": true,
+      "render_seconds": 381.77114131800045,
+      "encode_seconds": 1.3712433090004197,
+      "render_encode_realtime_factor": 0.0003479994348919053,
+      "hour_export": "UNMEASURED",
+      "movie_sha256": "92fed0b57a34f5996d5593e52c99581be140140f05969d623b1da2c0319cd51f"
+    },
+    "claim": {
+      "protocol": "forge.proof-claim/1",
+      "passed": false,
+      "gates": {
+        "manifest": true,
+        "artifact_integrity": true,
+        "beauty_tier": true,
+        "full_resolution_decoded": true,
+        "fresh_process": true,
+        "independent_signature": false,
+        "physical_clock_log_full_scene": false,
+        "human_quality": false,
+        "separable_parts": false,
+        "physics": false,
+        "optical_timing": false,
+        "frontier_cost_export": false
+      },
+      "details": {
+        "resolution": [
+          1920,
+          1080
+        ]
+      },
+      "capture_sha256": "ba07cd3163eee2936cd170c475b7895419bb248669ae28526a3d07a005592df6",
+      "note": "All gates are required. Director scores, preview renders and host timers are not optical evidence."
+    },
+    "sampled_seam_max_m": 0.0
+  },
+  "body_candidate": {
+    "capture_sha256": "40084f995888d6270eb28fb6824e23375c1dedf52ffacdbadf1e4fe61ad46606",
+    "body_report": {
+      "protocol": "forge.inferred-body/1",
+      "source_scene_sha256": "1a3021b7df53f01dd0e54f9f19b72537f67f3e157a0559525aab5b9be9b666c4",
+      "output_sha256": "d18bb3a541451b54d9b34bbe6b597fc7a36ce22e6815b6f25b23c33728204598",
+      "source_commit": "a8bc2d54ff0ac92e78ff71431b1023eda42bf482",
+      "vertices": 13380,
+      "faces": 13378,
+      "visible_mask_vertices": 6100,
+      "radial_scale": 0.92,
+      "projection": {
+        "margin_m": 0.012,
+        "corrected_vertices": 2495,
+        "no_hit_vertices": 123,
+        "ambiguous_vertices": 0,
+        "max_correction_m": 0.08247598609980357,
+        "status": "CANDIDATE_NOT_COLLISION_CERTIFIED"
+      },
+      "identity": "VISIBLE_SCAN_RETAINED_HIDDEN_BODY_INFERRED",
+      "collision": "FAIL_NOT_CERTIFIED",
+      "physical": "FAIL_NOT_CAPTURED"
+    },
+    "audit": {
+      "protocol": "forge.inferred-body-audit/1",
+      "scene_sha256": "19bdfaa64407fa05e396a561286b2b1cfbf8bbcc3e82db6c38bfc245741269d6",
+      "frames": [
+        {
+          "frame": 1,
+          "visible_body_vertices": 3918,
+          "intersection_pairs": {
+            "jacket": 105,
+            "trousers": 513,
+            "shoes": 22,
+            "headwear": 0
+          }
+        },
+        {
+          "frame": 10,
+          "visible_body_vertices": 3918,
+          "intersection_pairs": {
+            "jacket": 107,
+            "trousers": 845,
+            "shoes": 22,
+            "headwear": 0
+          }
+        },
+        {
+          "frame": 19,
+          "visible_body_vertices": 3918,
+          "intersection_pairs": {
+            "jacket": 141,
+            "trousers": 916,
+            "shoes": 38,
+            "headwear": 0
+          }
+        },
+        {
+          "frame": 28,
+          "visible_body_vertices": 3918,
+          "intersection_pairs": {
+            "jacket": 280,
+            "trousers": 613,
+            "shoes": 49,
+            "headwear": 0
+          }
+        },
+        {
+          "frame": 37,
+          "visible_body_vertices": 3918,
+          "intersection_pairs": {
+            "jacket": 108,
+            "trousers": 1521,
+            "shoes": 24,
+            "headwear": 0
+          }
+        }
+      ],
+      "sampled_no_intersections": false,
+      "correctives_current": null,
+      "continuous_collision": "FAIL_NOT_TESTED",
+      "identity": "HIDDEN_SHAPE_INFERRED",
+      "physical": "FAIL_NOT_CAPTURED"
+    },
+    "claim": {
+      "protocol": "forge.proof-claim/1",
+      "passed": false,
+      "gates": {
+        "manifest": true,
+        "artifact_integrity": true,
+        "beauty_tier": true,
+        "full_resolution_decoded": true,
+        "fresh_process": true,
+        "independent_signature": false,
+        "physical_clock_log_full_scene": false,
+        "human_quality": false,
+        "separable_parts": false,
+        "physics": false,
+        "optical_timing": false,
+        "frontier_cost_export": false
+      },
+      "details": {
+        "resolution": [
+          1920,
+          1080
+        ]
+      },
+      "capture_sha256": "40084f995888d6270eb28fb6824e23375c1dedf52ffacdbadf1e4fe61ad46606",
+      "note": "All gates are required. Director scores, preview renders and host timers are not optical evidence."
+    },
+    "author_visual_score_out_of_10": 5,
+    "visual_issue": "inferred skin visibly intersects trousers",
+    "status": "FAIL_UNVERIFIED"
+  },
+  "limitations": [
+    "No physical display or synchronized optical recording",
+    "No independent 8+/10 review, frontier cost comparison or hour export",
+    "Host was shared; four frames are not a one-hour benchmark"
+  ]
+}

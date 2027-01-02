@@ -110,8 +110,23 @@ function evaluateProofClaim(root, options={}) {
             'assets/human-scan-pins.json','assets/cmu-walk-pins.json','tools/render-human-scan.py',
             'tools/retarget-human-walk.py','tools/render-human-frames.py','tools/scan-walk-capture.py',
             'src/proof-claim.js','tools/evaluate-proof-claim.js'];
+          const withBody=manifest.body_profile==='cc0-inferred';
+          if(withBody) {
+            if(!['body-core-report.json','motion-report.json','_work/base/scene.blend','_work/scene-core.blend']
+                .every(n=>SHA.test(hashes[n]||'')) ||
+              !['forge/parametric_body.py','assets/makehuman-core-pins.json','tools/import-human-body.py']
+                .every(n=>SHA.test(p.source_files?.[n]||'') && fileSha(root,'_work/source/'+n)===p.source_files[n]))return false;
+            const body=JSON.parse(read(root,'body-core-report.json'));
+            const motion=JSON.parse(read(root,'motion-report.json'));
+            const pins=JSON.parse(read(root,'_work/source/assets/makehuman-core-pins.json'));
+            if(body.protocol!=='forge.inferred-body/1' || body.source_commit!==pins.commit ||
+               body.source_scene_sha256!==hashes['_work/base/scene.blend'] ||
+               body.output_sha256!==hashes['_work/scene-core.blend'] ||
+               motion.source_scene_sha256!==body.output_sha256 ||
+               motion.output_sha256!==hashes['scene.blend'])return false;
+          }
           return p.protocol==='forge.scan-walk-processes/1' && Array.isArray(p.steps) &&
-            p.steps.map(s=>s.stage).join(',')==='compile,retarget,render,encode' &&
+            p.steps.map(s=>s.stage).join(',')===(withBody?'compile,underbody,retarget,render,encode':'compile,retarget,render,encode') &&
             p.steps.every(s=>s.exit_code===0 && !!hashes[s.log] && hashes[s.log]===s.log_sha256) &&
             required.every(n=>SHA.test(p.source_files?.[n]||'') &&
               fileSha(root,'_work/source/'+n)===p.source_files[n]);
