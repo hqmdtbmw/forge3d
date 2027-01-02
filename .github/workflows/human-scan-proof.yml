@@ -1,0 +1,46 @@
+name: Human scan proof contract
+on:
+  push:
+    paths:
+      - 'forge/human_*.py'
+      - 'src/proof-claim.js'
+      - 'assets/*-pins.json'
+      - 'tools/*human*'
+      - 'tools/scan-walk-capture.py'
+      - 'tools/run-scan-benchmarks.py'
+      - 'benchmarks/results/human-scan/**'
+      - 'tools/*proof-claim*'
+      - 'tests/*human*'
+      - 'tests/proof-claim.test.js'
+      - '.github/workflows/human-scan-proof.yml'
+  pull_request:
+    paths:
+      - 'forge/human_*.py'
+      - 'src/proof-claim.js'
+      - 'assets/*-pins.json'
+      - 'tools/*human*'
+      - 'tools/scan-walk-capture.py'
+      - 'tools/run-scan-benchmarks.py'
+      - 'benchmarks/results/human-scan/**'
+      - 'tools/*proof-claim*'
+      - 'tests/*human*'
+      - 'tests/proof-claim.test.js'
+      - '.github/workflows/human-scan-proof.yml'
+jobs:
+  contract:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: python -m pip install numpy pytest
+      - run: python -m pytest -q tests/test_human_scan.py
+      - run: node --test tests/proof-claim.test.js tests/human-scan.test.js
+      - run: python -m compileall -q forge/human_scan.py forge/human_rig.py tools

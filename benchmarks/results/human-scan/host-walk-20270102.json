@@ -1,0 +1,243 @@
+{
+  "protocol": "forge.human-diagnostic-summary/1",
+  "recorded_utc": "2027-01-02",
+  "scope": "Host-only diagnostic, not a physical capture or passing proof",
+  "capture_sha256": "40862013c6103910c03e597280e778f410e887bbe5a0a130511d8851ee647eea",
+  "source_scan": "HSRD-100 / HSR0042-Body-011, CC BY 4.0",
+  "source_motion": "CMU 07_01, retargeted; raw BVH not redistributed",
+  "scene_sha256": "f54fa3f0336278c435f4e76b0aef6438eacbc455a6a0fa9fdd312036fb2e22e9",
+  "render_sha256": "85263ac037af429a63695c4c8182fc831354e606dbb4cb1824dd1302aa7d5035",
+  "source_files": {
+    "forge/__init__.py": "f7a74770601e9fb47679bfac04613caee1e9af5f35badb60c03e09731ce792e6",
+    "forge/human_scan.py": "994b8935a3d8bfb985906c32330e529cd0e25ad10586c04affd9a584a8193008",
+    "forge/human_rig.py": "5dd24e629f3fb0eeca49366b4f7b7ff652f9aed77010ea81c820c228bc71ef59",
+    "assets/human-scan-pins.json": "6befc8eae9caa485548094fb4337fe67fe8a897c7e1a3f6f1e0983eb13184e92",
+    "assets/cmu-walk-pins.json": "eeba9fb47be2aaa50c4d165e87e79f2ed72b3b0957f9c22647b4bea30eabe773",
+    "tools/render-human-scan.py": "446a4e3db20a426ae17d91f4c2ab4eae3447abcaa91b958f608f5561c1f95b3c",
+    "tools/retarget-human-walk.py": "b5244522cd5976461cb3fe9398b4d0ffa1fab078d14b94a892979d8d868dce00",
+    "tools/render-human-frames.py": "9c70954bad4c32f253098c770b60009b641aff639363822d76927231c90b9e58",
+    "tools/scan-walk-capture.py": "8fffb7ee56cabeab2dc1a9ef7f88be8afec0f1fe7c0b5283502c223cc95eb42c",
+    "src/proof-claim.js": "cdfb19e06dfffdf1d175c8aaa7eb06fe9b343989e46dc75eb8378eb8800624f0",
+    "tools/evaluate-proof-claim.js": "0058b80ffd8164c66f5fca1578371f5d0cf07c56464d875d07e831b158edbbe0"
+  },
+  "wall_ms": 251504.7441409988,
+  "stages": [
+    {
+      "stage": "compile",
+      "wall_ms": 8970.251478000137,
+      "exit_code": 0,
+      "log_sha256": "c350da9dfe03a543aee752c891ce8a827d32fb793a41978bc48343b2abf55d6e"
+    },
+    {
+      "stage": "retarget",
+      "wall_ms": 2012.2924579991377,
+      "exit_code": 0,
+      "log_sha256": "43e29252d3da244f5020994e7cdd94c56e9529f555d942d6bc04f8ff857a2d4d"
+    },
+    {
+      "stage": "render",
+      "wall_ms": 234580.8342929995,
+      "exit_code": 0,
+      "log_sha256": "5dfc9b21008d8be0c2f7cf8d2eb463df0ca1915e70f6b7595380463946ceb020"
+    },
+    {
+      "stage": "encode",
+      "wall_ms": 2002.9912110003352,
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "host_first_full_frame_ms": 84126.19047599946,
+  "frame_events": [
+    {
+      "event": "frame_complete",
+      "frame": 1,
+      "file": "frame-000001.png",
+      "sha256": "85263ac037af429a63695c4c8182fc831354e606dbb4cb1824dd1302aa7d5035",
+      "host_render_ms": 72509.73814199824
+    },
+    {
+      "event": "frame_complete",
+      "frame": 2,
+      "file": "frame-000002.png",
+      "sha256": "5e6c06e7186078f4f127d8c8cec1109150e5975c75bd96947544b2b0df0feb2d",
+      "host_render_ms": 54617.36831599774
+    },
+    {
+      "event": "frame_complete",
+      "frame": 3,
+      "file": "frame-000003.png",
+      "sha256": "4c2fa932a99cad9e2dac9841e7bac8a773d1bbf89be25b2f0638cbf276de14b3",
+      "host_render_ms": 50459.05550500174
+    },
+    {
+      "event": "frame_complete",
+      "frame": 4,
+      "file": "frame-000004.png",
+      "sha256": "c5c93691f6dd18a59598e961cb1bb078bebf8e729c78ff1668592715e8ed677a",
+      "host_render_ms": 56134.38527400285
+    }
+  ],
+  "movie": {
+    "protocol": "forge.human-movie-audit/1",
+    "frames": 4,
+    "fps": 30,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "codec": "ffv1",
+    "pixel_exact": true,
+    "render_seconds": 234.5808342929995,
+    "encode_seconds": 2.002991211000335,
+    "render_encode_realtime_factor": 0.0005635775524776063,
+    "hour_export": "UNMEASURED",
+    "movie_sha256": "9532371da704969ad7f4f74d065f10a52eef9ed2ec6bd9f6465f10908717c90c"
+  },
+  "camera": {
+    "protocol": "forge.human-camera-audit/1",
+    "scene_sha256": "f54fa3f0336278c435f4e76b0aef6438eacbc455a6a0fa9fdd312036fb2e22e9",
+    "vertical_fov_deg": 20.861693160903005,
+    "coordinate_adapter": "Blender Z-up -> FORGE Y-up: x,z,-y",
+    "frames": [
+      {
+        "frame": 1,
+        "vertices_checked": 51084,
+        "outside_frame": 0,
+        "projection_probes": 32,
+        "max_error_px": 0.00023993982093184485,
+        "max_depth_error_m": 3.056693316239034e-07
+      },
+      {
+        "frame": 10,
+        "vertices_checked": 51084,
+        "outside_frame": 0,
+        "projection_probes": 32,
+        "max_error_px": 0.000200769905520648,
+        "max_depth_error_m": 3.2377210157363834e-07
+      },
+      {
+        "frame": 19,
+        "vertices_checked": 51084,
+        "outside_frame": 0,
+        "projection_probes": 32,
+        "max_error_px": 0.00024219631908017902,
+        "max_depth_error_m": 2.373221459350816e-07
+      },
+      {
+        "frame": 28,
+        "vertices_checked": 51084,
+        "outside_frame": 0,
+        "projection_probes": 32,
+        "max_error_px": 0.00021574177312633225,
+        "max_depth_error_m": 6.280044910766946e-07
+      },
+      {
+        "frame": 37,
+        "vertices_checked": 51084,
+        "outside_frame": 0,
+        "projection_probes": 32,
+        "max_error_px": 0.00022100720521667228,
+        "max_depth_error_m": 6.553892593075261e-07
+      }
+    ],
+    "passed": true,
+    "scope": "sampled camera projection and framing only; not physical or beauty"
+  },
+  "contact": {
+    "protocol": "forge.human-contact-samples/1",
+    "scene_sha256": "f54fa3f0336278c435f4e76b0aef6438eacbc455a6a0fa9fdd312036fb2e22e9",
+    "motion_file": "motion-report.json",
+    "motion_sha256": "e2110939e1050c8ce5bd0c8eb0c1b2ae9c5a556f1b4ed17d0b03bfd722e95897",
+    "ground_z": 0.0,
+    "measurement": {
+      "sample_hz": 60,
+      "max_penetration_m": 0.04552660882472992,
+      "stance_slip_m_s": {
+        "p95": 0.08437487952982985,
+        "p99": 0.10430013580791256,
+        "max": 0.11160026020069373,
+        "active_contact_pairs": 356
+      },
+      "whole_sole_motion_m_s": {
+        "p95": 0.0810121502996457,
+        "p99": 0.10540502510954744,
+        "max": 0.11160026020069373
+      },
+      "stance_frames": {
+        "L": 22,
+        "R": 1
+      },
+      "contact_detection": "sole minimum z <= 0.015 m; proxy, not independent ground truth"
+    },
+    "cross_part_samples": [
+      {
+        "time_s": 0.0,
+        "cross_part_pairs": 17,
+        "new_vs_first_frame": 0
+      },
+      {
+        "time_s": 0.2,
+        "cross_part_pairs": 92,
+        "new_vs_first_frame": 91
+      },
+      {
+        "time_s": 0.4,
+        "cross_part_pairs": 115,
+        "new_vs_first_frame": 114
+      },
+      {
+        "time_s": 0.6,
+        "cross_part_pairs": 472,
+        "new_vs_first_frame": 471
+      },
+      {
+        "time_s": 0.8,
+        "cross_part_pairs": 277,
+        "new_vs_first_frame": 273
+      },
+      {
+        "time_s": 1.0,
+        "cross_part_pairs": 444,
+        "new_vs_first_frame": 441
+      },
+      {
+        "time_s": 1.2,
+        "cross_part_pairs": 243,
+        "new_vs_first_frame": 238
+      }
+    ],
+    "rest_cross_part_pairs": 17,
+    "physical_review": "FAIL_NOT_PERFORMED",
+    "continuous_collision": "FAIL_SAMPLED_ONLY"
+  },
+  "quality_review": {
+    "score_out_of_10": 6,
+    "reviewer": "author visual inspection, not independent",
+    "reasons": [
+      "Face and fabric are derived from a real scan",
+      "Leg and garment deformation, contact and floor artifacts remain visibly wrong",
+      "Hidden anatomy, hair and garment interiors are not reconstructed"
+    ]
+  },
+  "gates": {
+    "manifest": true,
+    "artifact_integrity": true,
+    "beauty_tier": true,
+    "full_resolution_decoded": true,
+    "fresh_process": true,
+    "independent_signature": false,
+    "physical_clock_log_full_scene": false,
+    "human_quality": false,
+    "separable_parts": false,
+    "physics": false,
+    "optical_timing": false,
+    "frontier_cost_export": false
+  },
+  "limitations": [
+    "No physical display/camera capture or optical timestamps",
+    "No 20-run complete cold/warm study in this record",
+    "No independent human-quality review or frontier-AI cost comparison",
+    "No one-hour export; four lossless frames are not a one-hour benchmark"
+  ]
+}

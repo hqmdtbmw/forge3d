@@ -1,0 +1,17 @@
+{
+  "protocol": "forge.human-scan-pins/1",
+  "repository": "digitalrealitylab/HSRD-100",
+  "commit": "30afa4d7d40a2096bd9394c1d62a27002928a381",
+  "license": "CC-BY-4.0",
+  "credit": "Digital Reality Lab / Human Scan Repository, HSRD-100, HSR0042-Body-011",
+  "source": "https://huggingface.co/datasets/digitalrealitylab/HSRD-100",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "archive_path": "data/HSR0042/HSR0042-Body-011/scans/HSR0042-Body-011-Scan-LOD1.zip",
+  "archive_sha256": "c35f75ce2faeb1703a611110e296bafd458e2c6bf6456472d11d57011e2ae8d4",
+  "files": {
+    "HSR0042-Body-011_LOD1.obj": "02b24ec21b81c104dfe24d93bf38a88eefddfb86beeaeb9393ce9d94abe1f29b",
+    "HSR0042-Body-011_LOD1_u0_v0_diffuse.png": "e7d6ebec95442936a155b13e837ace76edf5d3c8888a120d4c25f2fcca140f8c",
+    "pose_metadata.json": "46eefcfb8bbe64e5ece69be3a0d42ce3eb314c08db1a2c8c8b27ebecbbc40ee2",
+    "person_metadata.json": "53afb505b2dc88257b71a1619f49bddfead761355672506259f1a33d2236f74c"
+  }
+}
