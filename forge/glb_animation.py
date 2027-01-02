@@ -62,3 +62,20 @@ def convert(source,destination):
         raise ValueError("fresh output and bounded input required")
     result=join(a.read_bytes())
     with b.open("xb") as f:f.write(result)
+
+
+def with_asset_metadata(raw, *, copyright, provenance):
+    """Add standard attribution without changing any binary geometry or pixels."""
+    if not isinstance(copyright,str) or not copyright.strip() or not isinstance(provenance,dict):
+        raise ValueError("explicit copyright and provenance required")
+    doc,binary=split(raw)
+    asset=doc.get("asset")
+    if not isinstance(asset,dict) or "copyright" in asset or "forge_provenance" in asset.get("extras",{}):
+        raise ValueError("existing attribution must be reconciled explicitly")
+    asset["copyright"]=copyright
+    asset.setdefault("extras",{})["forge_provenance"]=copy.deepcopy(provenance)
+    js=json.dumps(doc,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+    js+=b" "*((-len(js))%4)
+    total=12+8+len(js)+8+len(binary)
+    return (struct.pack("<4sII",b"glTF",2,total)+struct.pack("<II",len(js),JSON)+js+
+            struct.pack("<II",len(binary),BIN)+binary)
