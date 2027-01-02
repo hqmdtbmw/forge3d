@@ -4,7 +4,7 @@ The source graph owns initial conditions and time. Projections are disposable
 render inputs, never a second editable source. Unsupported physics or skinning
 fails closed instead of silently showing a frozen or fabricated world.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from .scenegraph import compile_graph
 from .semantic_domains import sample_motion
 
@@ -15,6 +15,7 @@ class WorldEvaluation:
     projection: object
     time_seconds: float
     poses: dict
+    deformed_parts: dict = field(default_factory=dict)
 
 
 def _stage_nodes(graph, stage):
@@ -31,8 +32,8 @@ def evaluate_world(graph, *, strict=True):
     """Project the world at its canonical clock time.
 
     The v1 executable contact capability is one sphere and one horizontal plane
-    per solver binding. Rig poses are sampled but not skinned; strict mode
-    rejects motion until a verified skin-deformation backend is available.
+    per solver binding. Bound mesh/surface parts use linear-blend skinning.
+    Unbound moving parts fail in strict mode; cloth dynamics are not implied.
     """
     ids = graph.world_ids()
     if ids is None:
@@ -49,8 +50,38 @@ def evaluate_world(graph, *, strict=True):
             todo.extend(graph.nodes[key].inputs)
     poses = {key: sample_motion(graph, key, time) for key in sorted(extras)
              if graph.nodes[key].kind == "motion"}
-    if strict and poses:
-        raise ValueError("motion sampled but skin deformation is not implemented")
+    motions={}
+    for key in poses:
+        rig=graph.nodes[key].inputs[0]
+        if rig in motions:
+            raise ValueError(f"{rig}: multiple active motions need an explicit blend")
+        motions[rig]=key
+    deformed={}
+    from .skin_kernel import deform
+    from .scenegraph import digest
+    for key in sorted(extras):
+        char=graph.nodes[key]
+        if char.kind!="character":continue
+        for part_id in char.inputs:
+            part=graph.nodes[part_id]
+            if part.kind not in {"body","garment","hair","accessory"}:continue
+            instance,rig=part.inputs[:2]
+            if rig not in motions:continue
+            skin=next((x for x in part.inputs[2:] if graph.nodes[x].kind=="skin"),None)
+            if skin is None:
+                if strict:raise ValueError(f"{part_id}: motion sampled but skin deformation is not implemented for an unbound part")
+                continue
+            source_geom=graph.nodes[instance].inputs[0]
+            if source_geom not in nodes:raise ValueError("skinned part is outside the stage")
+            derived="skinpose."+digest({"skin":skin,"motion":motions[rig],"time":time})[:24]
+            if derived in graph.nodes or derived in nodes:raise ValueError("derived skin identity collision")
+            geom=graph.nodes[source_geom].spec()
+            geom["id"]=derived
+            geom["params"]["vertices"]=deform(graph,skin,poses[motions[rig]])
+            nodes[derived]=geom
+            nodes[instance]["inputs"][0]=derived
+            deformed[part_id]={"source_geometry":source_geom,"projected_geometry":derived,
+                               "skin":skin,"motion":motions[rig]}
     attachments = {}
     for key in extras:
         node=graph.nodes[key]
@@ -115,4 +146,4 @@ def evaluate_world(graph, *, strict=True):
     settings = graph.scene_settings()
     projection = compile_graph({"version":1, "nodes":[nodes[k] for k in sorted(nodes)],
                                 "outputs":[ids["stage"]], "settings":settings}, previous=graph)
-    return WorldEvaluation(graph.source_hash, projection, time, poses)
+    return WorldEvaluation(graph.source_hash, projection, time, poses, deformed)

@@ -3,7 +3,7 @@
 These are views of canonical kernel operations, not a second scene database.
 """
 KIND_TO_ACTION={
-    "sphere":"solid.define","box":"solid.define","cylinder":"solid.define","mesh":"solid.define",
+    "sphere":"solid.define","box":"solid.define","cylinder":"solid.define","mesh":"solid.define","surface":"surface.define",
     "union":"solid.define","intersection":"solid.define","difference":"solid.define",
     "material":"material.define","instance":"instance.place","group":"group.define"}
 EDIT_FIELDS={"sphere":{"center","radius"},"box":{"center","size"},
@@ -11,6 +11,15 @@ EDIT_FIELDS={"sphere":{"center","radius"},"box":{"center","size"},
              "instance":{"translation"}}
 
 CONTRACTS={
+    "surface.define":{
+        "applicability":"Open oriented triangle fabric surfaces; not CSG solids.",
+        "preconditions":["manifold edges","stable vertex and face IDs"],
+        "effects":["create a separate editable fabric surface"],
+        "protected":["surface identity","boundary topology","vertex IDs"],
+        "dependencies":[],"provenance":"canonical surface node",
+        "failure":"reject non-manifold or degenerate topology",
+        "acceptance":["sampled surface intersections match"],
+    },
     "solid.define":{
         "applicability":"Bounded Y-up CRR primitives, closed identified triangle meshes and binary CSG.",
         "preconditions":["validated parameters","ordered existing solid operands"],

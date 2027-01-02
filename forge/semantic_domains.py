@@ -8,7 +8,8 @@ import math
 import re
 
 KINDS = frozenset({"world", "camera", "environment", "rig", "motion", "body",
-                   "garment", "hair", "accessory", "character", "physics", "intelligence", "layer", "layer_set", "composition", "field", "detail_layer"})
+                   "garment", "hair", "accessory", "character", "physics", "intelligence", "layer", "layer_set", "composition", "field", "detail_layer",
+                   "skin", "pattern"})
 PARTS = frozenset({"body", "garment", "hair", "accessory"})
 EXTRAS = frozenset({"character", "motion", "physics", "intelligence"})
 LAYER_PAYLOAD = {
@@ -81,7 +82,7 @@ def validate_spec(n, validate_camera):
             if min(p["radiance"]) < 0:
                 raise ValueError(f"{key}: negative radiance")
     elif kind == "rig":
-        fields(p, {"joints"}, key)
+        fields(p, {"joints","fit"} if "fit" in p else {"joints"}, key)
         if not isinstance(p["joints"], list) or not p["joints"]:
             raise ValueError(f"{key}: rig needs joints")
         seen = set()
@@ -94,6 +95,15 @@ def validate_spec(n, validate_camera):
             vec(joint["translation"], 3, key)
             quat(joint["rotation"], key)
             seen.add(joint["id"])
+        if "fit" in p:
+            from .rig_fit import validate_fit
+            validate_fit(p)
+    elif kind == "skin":
+        from .skin_kernel import validate_params
+        validate_params(p,key)
+    elif kind == "pattern":
+        from .garment_pattern import validate
+        validate(p,key)
     elif kind == "motion":
         fields(p, {"duration", "tracks"}, key)
         if not number(p["duration"]) or p["duration"] <= 0:
@@ -219,6 +229,16 @@ def validate_edges(n, specs):
         ok = kinds == ["layer"] if "lens_mm" in n["params"] else not refs
     elif kind == "environment":
         ok = kinds == ["layer"] if n["params"].get("model")=="nishita" else not refs
+    elif kind == "skin":
+        ok = kinds == ["instance","rig"]
+        if ok:
+            from .skin_kernel import validate_binding
+            validate_binding(n,specs)
+    elif kind == "pattern":
+        ok = kinds == ["surface"]
+        if ok:
+            from .garment_pattern import bind
+            bind(n["params"],specs[refs[0]])
     elif kind == "rig":
         ok = not refs
     elif kind == "layer":
@@ -242,13 +262,21 @@ def validate_edges(n, specs):
             if any(t["joint"] not in joints for t in n["params"]["tracks"]):
                 raise ValueError(f"{key}: motion references an unknown rig joint")
     elif kind in PARTS:
-        ok = kinds == ["instance", "rig"]
+        ok = (len(kinds)>=2 and kinds[:2]==["instance","rig"]
+              and kinds[2:] in ([],["skin"],["pattern"],["skin","pattern"])
+              and ("pattern" not in kinds or kind=="garment"))
+        if ok:
+            for ref,k in zip(refs[2:],kinds[2:]):
+                if k=="skin" and specs[ref]["inputs"]!=refs[:2]:
+                    raise ValueError(f"{key}: skin must bind this instance and rig")
+                if k=="pattern" and specs[ref]["inputs"]!=[specs[refs[0]]["inputs"][0]]:
+                    raise ValueError(f"{key}: pattern must bind this garment surface")
     elif kind == "character":
         ok = bool(kinds) and kinds[0] == "body" and all(
             k in (PARTS - {"body"}) | {"motion"} for k in kinds[1:])
         if ok:
-            if any(len(specs[r]["inputs"]) != (2 if k in PARTS else 1)
-                   for r,k in zip(refs,kinds)):
+            if any((not 2<=len(specs[r]["inputs"])<=4) if k in PARTS
+                   else len(specs[r]["inputs"])!=1 for r,k in zip(refs,kinds)):
                 raise ValueError(f"{key}: invalid part or motion binding")
             rig = specs[refs[0]]["inputs"][1]
             pieces = []
@@ -338,7 +366,7 @@ def validate_worlds(specs, outputs, settings):
             for part_id in n["inputs"]:
                 part = specs[part_id]
                 if part["kind"] in PARTS:
-                    instance, rig = part["inputs"]
+                    instance, rig = part["inputs"][:2]
                     if instance not in instances or instance in owned:
                         raise ValueError(f"{key}: missing or multiply owned stage instance {instance}")
                     owned.add(instance)
@@ -353,6 +381,13 @@ def validate_worlds(specs, outputs, settings):
     for key in extras:
         n = specs[key]
         if n["kind"] == "character":
+            part_nodes=[specs[p] for p in n["inputs"] if specs[p]["kind"] in PARTS]
+            if part_nodes:
+                origin=specs[part_nodes[0]["inputs"][0]]["params"]["translation"]
+                for part in part_nodes:
+                    if any(specs[x]["kind"]=="skin" for x in part["inputs"][2:]) and (
+                            specs[part["inputs"][0]]["params"]["translation"]!=origin):
+                        raise ValueError(f"{key}: skinned parts must share the character frame")
             parts=[specs[p]["inputs"][0] for p in n["inputs"] if specs[p]["kind"] in PARTS]
             if parts and parts[0] in simulated and any(p in simulated for p in parts[1:]):
                 raise ValueError(f"{key}: attached parts cannot have independent physics owners")
