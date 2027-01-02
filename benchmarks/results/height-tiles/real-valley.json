@@ -1,0 +1,70 @@
+{
+  "benchmark_law": {
+    "ai_api_calls": 0,
+    "ai_token_cost": 0,
+    "build_preview_video_export": "not measured",
+    "contextual_enhancement": "bitwise-equal height samples; other quality not evaluated",
+    "largest_ai_comparator": "not measured; no paired frontier run",
+    "local_energy_cost": "unmeasured",
+    "model_tier": "none: deterministic compiler only",
+    "separability": "height, original height and other graph nodes remain separate"
+  },
+  "changed_tiles": 1,
+  "dtype": "<f4",
+  "edit": {
+    "after_m": 5.1016845703125,
+    "before_m": 4.8516845703125,
+    "col": 410,
+    "row": 520
+  },
+  "external_assets_present": 4,
+  "external_assets_total": 59,
+  "flat_result_npy_bytes": 4194432,
+  "frontier_comparison": false,
+  "grid_shape": [
+    1024,
+    1024
+  ],
+  "history_verified": true,
+  "legacy_export_bitwise_equal": true,
+  "logical_bitwise_equal_to_flat": true,
+  "new_manifest_bytes": 27934,
+  "new_tile_object_bytes": 16512,
+  "note": "Structural data study only. Byte counts exclude prior tiles, original height, graph, receipts and archive overhead. Journal validation scans the full asset closure; timings are one local run, not display or physical-device proof.",
+  "original_height_unchanged": true,
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.height-tile-study/1",
+  "realism": "FAIL",
+  "scale_law": {
+    "billion_fold_achieved": false,
+    "measured_new_height_data_ratio": 94.37141700040499,
+    "scope": "new height tile objects plus full manifest vs flat edited NPY only",
+    "target_ratio": 1000000000
+  },
+  "single_run_wall_seconds": {
+    "journal_edit": 0.24180906899999854,
+    "migration": 0.4094280819999767
+  },
+  "source_hash": "1457ecdfcdd594a5ebbc18af03657ba7f1c9ff3deda145bf5a0946bf80ff899e",
+  "source_height": {
+    "bytes": 4194432,
+    "dtype": "<f4",
+    "object": "fa32db4e3e020581f0235e034fe2e856e3770f665fd9dcaea99c59137da4277c",
+    "shape": [
+      1024,
+      1024
+    ]
+  },
+  "source_input_pins": {
+    "usgs/naip4.tif": "8cf0a3c3b146a63c4dbeab5092d798d8404ffe8ac1dd08936feabbf933c2b91b",
+    "usgs/nhd9-all.json": "941547bdd40c77efdb0a31c5c5e4000cc77b2f0b35ed9b951781d50dcf6a4991",
+    "usgs/ortho.jpg": "ee672b66293298aaf610b0e3e2b04b82b3ae4cfb15a715722921cb4a56bc3871",
+    "usgs/yosemite_dem.tif": "ba751abe81be2227405d90040d7b5d7504e28c43cc41a1d35ff891c858966420"
+  },
+  "structural_check_passed": true,
+  "tile_count": 256,
+  "tile_shape": [
+    64,
+    64
+  ]
+}

@@ -180,6 +180,16 @@ def archive_graph(graph, roots, blobs, *, require_external=True):
                 if not np.isfinite(value) or value <= 0 or value == original[row[0], 4]:
                     raise ValueError("invalid archived overlay scale")
                 last = row[0]
+        elif storage == "height-tiles/1":
+            from .height_tiles import manifest as tile_manifest, read_tile
+            if size > MAX_MANIFEST:
+                raise ValueError("height tile manifest exceeds archive budget")
+            path = add(sha, size, "objects/" + sha + ".json", "height-tiles")
+            obj = tile_manifest(desc, path)
+            for tile in obj["tiles"]:
+                tile_path = add(tile["object"], tile["bytes"],
+                                "objects/" + tile["object"] + ".npy", "height-tile")
+                read_tile(obj, tile, tile_path)
         else:
             raise ValueError("unsupported archived array storage")
 
@@ -259,6 +269,11 @@ def verify_catalog(graph, catalog, blobs, verified=None):
                 path = blobs.verify(desc["object"], desc["bytes"])
                 base = json.loads(path.read_bytes())["base"]
                 expected[base["object"]] = base["bytes"]
+            elif desc.get("storage") == "height-tiles/1":
+                from .height_tiles import manifest as tile_manifest
+                obj = tile_manifest(desc, blobs.verify(desc["object"], desc["bytes"]))
+                for tile in obj["tiles"]:
+                    expected[tile["object"]] = tile["bytes"]
     for row in catalog["external"]:
         if type(row.get("present")) is not bool:
             raise ValueError("invalid external asset presence")
@@ -294,11 +309,16 @@ def restore_files(graph, catalog, blobs, destination, *, require_complete=True):
     def array(desc):
         sha, size = desc["object"], desc["bytes"]
         storage = desc.get("storage")
-        ext = ".json" if storage == "instance-scale-overlay/1" else ".npy"
+        ext = ".json" if storage in ("instance-scale-overlay/1", "height-tiles/1") else ".npy"
         include("objects/" + sha + ext, sha, size)
-        if storage:
+        if storage == "instance-scale-overlay/1":
             base = json.loads(blobs.verify(sha, size).read_bytes())["base"]
             array(base)
+        elif storage == "height-tiles/1":
+            from .height_tiles import manifest as tile_manifest
+            obj = tile_manifest(desc, blobs.verify(sha, size))
+            for tile in obj["tiles"]:
+                include("objects/" + tile["object"] + ".npy", tile["object"], tile["bytes"])
     for node in graph.nodes.values():
         if node.kind == "layer":
             for desc in node.spec()["params"]["payload"].values():

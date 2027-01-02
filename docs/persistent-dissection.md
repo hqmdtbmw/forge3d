@@ -23,10 +23,11 @@ wire, source specifications, archived assets and receipt remain addressable.
   guides, cylinder rims are analytic circles, and planes are unbounded.
   Unsupported operations fail rather than becoming display-only changes.
 * **Terrain wires:** pin a bounded window of actual heightfield samples and
-  grid edges. Editing a selected sample writes a new canonical NPY, keeps
-  the original height and other samples unchanged, and replays the exact
-  change. The v1 write streams the full grid; tile-local storage is not yet
-  implemented. Windows are limited to 4,096 samples.
+  grid edges. Edits keep the original height and other samples unchanged and
+  replay the exact change. Flat NPY edits stream the whole grid; explicit
+  lossless migration to height-tiles/1 copies only touched tile data plus a
+  new manifest on later edits. Samples have one owner, and wire edges can
+  cross tile boundaries. Wire windows are limited to 4,096 samples.
 * **Physics:** inspect the existing supported solver's deterministic projection
   at a chosen historical revision and time. Editing a physics parameter uses
   the same journal. A time query does not alter the head. Unsupported solvers
@@ -65,7 +66,14 @@ targets the node in the pinned wire. For an instance-local CSG box edit:
 The wire must be pinned to the selected box; the operand path must actually
 reach it. Offsets are in the primitive's local coordinates. A definition-level
 `offset_box` intentionally affects every instance sharing that definition.
-For a heightfield, use `grid-wire NODE_ID --window ROW COL ROWS COL`,
+Optionally migrate a flat heightfield before editing it:
+
+~~~sh
+python -m forge.dissection --store /data/dissection tile-grid NODE_ID \
+  --expected REVISION_HASH --tile-shape 64 64
+~~~
+
+Then use `grid-wire NODE_ID --window ROW COL ROWS COL`,
 then `apply-grid --expected REVISION --view WIRE_HASH --changes FILE`.
 The changes file is a JSON array of objects with integer `row`, integer
 `col` and finite numeric `value` in metres. Only samples in the pinned
@@ -99,3 +107,45 @@ a human or elephant, rendering, or a physical device has passed.
 Physical timed-instant and realism remain **FAIL** until independent real
 capture passes the existing gates. A structural test, CPU time, or synthetic
 scene is not a substitute.
+
+## Height tile storage and measurement
+
+The canonical layer's `height` descriptor references a hash-verified manifest
+with shape, dtype, tile shape and a complete ordered list of NPY objects.
+Tiles contain non-overlapping sample ranges, including smaller edge tiles.
+`TileArray.read_window` reads only intersecting tiles; the cache is bounded.
+`materialize` and the #25 legacy world export explicitly flatten the data.
+The immutable `original_height` stays independent. Migration is independently
+recomputed on replay, and a forged manifest, stale view or corrupt tile fails.
+
+This version reduces **new data writes**, not necessarily total latency:
+the manifest is currently a flat list, and journal asset validation still
+scans the full closure. A future hierarchical manifest and incremental
+verification are needed for very large worlds. The original flat height
+is retained in history. No billion-sample, physical-device, rendering,
+realism or frontier-AI claim follows from this change.
+
+The reproducible structural study at
+[real-valley.json](../benchmarks/results/height-tiles/real-valley.json)
+uses the pinned #25 world compiler and four verified USGS/NAIP/NHD inputs.
+55 of 59 external assets are absent; the run explicitly records incomplete
+closure. It compares an independently edited flat NPY with the tiled result,
+checks every sample and legacy export byte-for-byte, and replays history.
+New bytes exclude prior tiles, original height, graph, receipts and archive
+overhead. Physical timed-instant and realism remain **FAIL**.
+
+With the #25 world modules and manifest available in a separate integration
+checkout, build and run:
+
+```sh
+python -m forge.world --assets /data/pinned-assets --out /data/world
+python -m forge.world_graph pack --source /data/world --out /data/package
+python -m forge.measure_height_tiles --package /data/package \
+  --asset-root /data/pinned-assets --sample 520 410 --delta 0.25 \
+  --tile-shape 64 64 --allow-missing-external --out /data/new-study.json
+```
+
+The normal world compiler verifies all 59 assets. To reproduce the partial
+study with only the four published source rasters, verify those four hashes
+against the pinned manifest first, then call `compile_world(..., verify=False)`
+and `pack_world` explicitly. Do not describe this as complete asset closure.

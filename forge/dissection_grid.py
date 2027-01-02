@@ -29,7 +29,9 @@ def grid_source(graph, node, blobs):
         raise ValueError("expected a canonical heightfield layer")
     p = spec["params"]
     desc = p["payload"].get("height")
-    if not isinstance(desc, dict) or set(desc) != {"object","bytes","dtype","shape"}:
+    from .height_tiles import STORAGE, TileArray
+    if not isinstance(desc, dict) or (set(desc) != {"object","bytes","dtype","shape"}
+            and not (set(desc)=={"storage","object","bytes","dtype","shape"} and desc["storage"]==STORAGE)):
         raise ValueError("unsupported heightfield storage")
     shape = desc["shape"]
     if (not isinstance(shape, list) or len(shape) != 2 or min(shape) < 2
@@ -39,9 +41,13 @@ def grid_source(graph, node, blobs):
     width, height = attrs.get("width_m"), attrs.get("height_m")
     if not all(_finite(x) and x > 0 for x in (width,height)):
         raise ValueError("heightfield needs metric dimensions")
-    path = blobs.verify(desc["object"], desc["bytes"])
-    array = np.load(path, mmap_mode="r", allow_pickle=False)
-    if list(array.shape) != shape or array.dtype.str != desc["dtype"] or not array.flags.c_contiguous:
+    if desc.get("storage") == STORAGE:
+        array = TileArray(desc, blobs)
+    else:
+        path = blobs.verify(desc["object"], desc["bytes"])
+        array = np.load(path, mmap_mode="r", allow_pickle=False)
+    if (list(array.shape) != shape or array.dtype.str != desc["dtype"]
+            or (isinstance(array, np.ndarray) and not array.flags.c_contiguous)):
         raise ValueError("heightfield object does not match descriptor")
     return desc, array, width, height
 
@@ -99,6 +105,9 @@ def grid_edit(graph, node, window, changes, blobs, *, persist=False):
         selected[y,x] = value
     if all(a[y,x] == v for (y,x),v in selected.items()):
         raise ValueError("grid edit has no representable effect")
+    if desc.get("storage") == "height-tiles/1":
+        from .height_tiles import edit
+        return edit(desc, selected, blobs, persist=persist)
     with tempfile.TemporaryDirectory(prefix="forge-grid-edit-") as td:
         target = Path(td)/"height.npy"
         out = np.lib.format.open_memmap(target, mode="w+", dtype=a.dtype, shape=a.shape)

@@ -141,3 +141,24 @@ def test_heightfield_wire_edits_canonical_samples_without_mutating_history(world
         with pytest.raises(ValueError):
             journal.apply_grid(head, current, changes)
     assert journal.head() == head
+
+
+def test_tiled_height_exports_to_legacy_world_without_loss(world_assets, tmp_path):
+    graph, baseline, assets, _ = world_assets
+    from forge.world_kernel_bridge import export_world
+    from forge.world_graph import load_graph
+    j = DissectionJournal(tmp_path/"journal")
+    base = j.create(graph, asset_roots=[baseline, assets])
+    tiled = j.tile_grid(base, "world/terrain", [2,3])
+    view = j.pin_grid(tiled, "world/terrain", [1,1,3,3])
+    head = j.apply_grid(tiled, view, [{"row":2,"col":3,"value":17.25}])
+    restored = j.restore_assets(head, tmp_path/"restored")
+    exported = export_world(j.checkout(head), baseline, tmp_path/"export", object_store=restored)
+    legacy = load_graph(exported)
+    payload = legacy["nodes"]["world/terrain"]["payload"]
+    actual = np.load(exported/"objects"/(payload["height"]["object"]+".npy"), allow_pickle=False)
+    expected = np.arange(16,dtype=np.float32).reshape(4,4)
+    expected[2,3] = 17.25
+    np.testing.assert_array_equal(actual, expected)
+    assert payload["original_height"] == graph.nodes["world/terrain"].spec()["params"]["payload"]["original_height"]
+    assert j.verify_history(head)["revisions"] == 3
