@@ -80,6 +80,14 @@ OP={"oneOf":[
 OPS={"type":"array","maxItems":128,"items":OP}
 MAT4={"type":"array","minItems":4,"maxItems":4,
       "items":{"type":"array","minItems":4,"maxItems":4,"items":NUM}}
+RATIONAL={"type":"array","items":INT,"minItems":2,"maxItems":2}
+CAMERA=obj({"position":VEC3,"look_at":VEC3,"up":VEC3,"fov_deg":NUM,
+            "width":INT,"height":INT},("position","look_at","up","fov_deg","width","height"))
+VIDEO_CUT=obj({"frame":INT,"camera":CAMERA},("frame","camera"))
+VIDEO_TIMELINE=obj({"fps":RATIONAL,"start":RATIONAL,"frames":INT,
+                    "width":INT,"height":INT,"samples":INT,
+                    "cuts":{"type":"array","maxItems":240,"items":VIDEO_CUT}},
+                   ("fps","start","frames","width","height","samples","cuts"))
 RGBD_SOURCE=obj({"name":S,"url":S,"license":S,"attribution":S},("name","url","license","attribution"))
 RGBD_CONFIG=obj({"bounds":{"type":"array","minItems":2,"maxItems":2,"items":VEC3},
                  "voxel_m":NUM,"truncation_m":NUM,"min_weight":INT,"depth_range_m":VEC2,"depth_units_per_m":NUM,
@@ -129,6 +137,8 @@ TOOLS=[
     {"name":"forge_studio_verify_pose","description":"Compare a posed GLB import with the canonical Blender render and a wrong-time control.",
      "inputSchema":obj(dict(TARGET,character=S,motion=S,seconds={"type":"number","minimum":0},config=POSE_CONFIG),
                        ("project","revision","character","motion","seconds"))},
+    {"name":"forge_studio_export_video","description":"Render a canonical world timeline to lossless silent FFV1 video and an editable source bundle.",
+     "inputSchema":obj(dict(TARGET,timeline=VIDEO_TIMELINE),("project","revision","timeline"))},
     {"name":"forge_studio_export","description":"Export a verified editable static PBR or skinned character GLB.",
      "inputSchema":obj(dict(TARGET,profile={"type":"string","enum":["static_pbr","character","character_pbr"]},
         character=S,motion=S),("project","revision","profile"))},
@@ -459,6 +469,29 @@ class Studio:
                            ("character.glb","model/gltf-binary","glb"))}
         return {"report":report,"artifacts":artifacts}
 
+    def export_video(self,a):
+        fields(a,("project","revision","timeline"),("project","revision","timeline"))
+        p,j,g=self.checked(a)
+        from . import video_timeline
+        spec=a["timeline"]
+        fields(spec,("fps","start","frames","width","height","samples","cuts"),
+               ("fps","start","frames","width","height","samples","cuts"))
+        plan=dict(spec,protocol=video_timeline.PROTOCOL,source_hash=g.source_hash)
+        video_timeline.validate(g,plan,max_frames=240)
+        with tempfile.TemporaryDirectory(prefix=".video-",dir=p) as td:
+            root=Path(td);out=root/"export";archive=root/"bundle.zip"
+            report=video_timeline.export(g,j.blobs,plan,out,blender=self.blender,max_frames=240)
+            check=video_timeline.bundle(g,j.blobs,out,archive,max_bytes=MAX_ARTIFACT,max_frames=240)
+            paths=(out/"video.mkv",out/"timeline.json",archive)
+            if any(not 0<x.stat().st_size<=MAX_ARTIFACT for x in paths):
+                raise ValueError("video artifact exceeds studio budget")
+            video=self.artifact(p,j,a["revision"],paths[0].read_bytes(),"video/x-matroska","lossless-video")
+            manifest=self.artifact(p,j,a["revision"],paths[1].read_bytes(),"application/json","video-timeline")
+            bundle=self.artifact(p,j,a["revision"],paths[2].read_bytes(),"application/zip","editable-video-bundle")
+        return {"video":video,"manifest":manifest,"bundle":bundle,"verification":check,
+                "video_check":report["video_check"],"timing":report["timing"],
+                "physical_timed_instant":"FAIL","realism":"FAIL"}
+
     def export(self,a):
         fields(a,("project","revision","profile","character","motion"),("project","revision","profile"))
         p,j,g=self.checked(a)
@@ -507,6 +540,7 @@ class Studio:
         if name=="forge_studio_rig_fit":return self.rig(a)
         if name=="forge_studio_garment":return self.garment(a)
         if name=="forge_studio_render":return self.render(a)
+        if name=="forge_studio_export_video":return self.export_video(a)
         if name=="forge_studio_export":return self.export(a)
         if name=="forge_studio_verify_pose":return self.verify_pose(a)
         if name=="forge_studio_read":return self.read(a)
