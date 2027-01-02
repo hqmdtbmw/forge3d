@@ -111,6 +111,8 @@ def _probes(graph, ids):
 
 def plan_scene(graph,*,width=128,height=96,samples=8,artifacts=("blend","glb","png")):
     config=_config(width,height,samples,artifacts)
+    if any(n.kind in ("mesh","surface") and "streams" in n.spec()["params"] for n in graph.nodes.values()):
+        raise ValueError("Blender bridge cannot discard vertex streams")
     if len(graph.nodes)>MAX_NODES or any(n.kind not in KINDS for n in graph.nodes.values()):
         raise ValueError("unsupported Blender scene node; no semantic bindings may be discarded")
     ids=_instances(graph)

@@ -59,6 +59,8 @@ def validate_binding(skin, specs):
     geom=specs[instance["inputs"][0]]
     if geom["kind"] not in ("mesh","surface"):
         raise ValueError("skin requires a direct identified mesh or surface")
+    if set(geom["params"].get("streams",{})) & {"NORMAL","TANGENT"}:
+        raise ValueError("skin requires a normal/tangent stream deformation backend")
     ids=set(geom["params"]["vertex_ids"]);joints={j["id"] for j in rig["params"]["joints"]}
     weights=skin["params"]["weights"]
     if set(weights)!=ids or any(x["joint"] not in joints for row in weights.values() for x in row):
@@ -77,6 +79,8 @@ def auto_bind(graph,instance_id,rig_id,skin_id,*,influences=4,power=2.):
     geom=graph.nodes[inst.inputs[0]]
     if geom.kind not in ("mesh","surface"):
         raise ValueError("automatic binding requires identified vertices")
+    if set(geom.spec()["params"].get("streams",{})) & {"NORMAL","TANGENT"}:
+        raise ValueError("skin requires a normal/tangent stream deformation backend")
     joints=rig.spec()["params"]["joints"];rest=matrices(joints)
     children={j["id"]:[] for j in joints}
     for j in joints:

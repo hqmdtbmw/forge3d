@@ -79,6 +79,13 @@ def apply_patches(graph, patches, *, expected_source_hash):
                     raise ValueError("invalid input patch")
             else:
                 raise ValueError("unsupported patch path")
+    for key,old in graph.nodes.items():
+        if old.kind not in ("mesh","surface") or key not in nodes:continue
+        before=old.spec()["params"];after=nodes[key]["params"]
+        frames=set(before.get("streams",{})) & {"NORMAL","TANGENT"}
+        if frames and any(before.get(k)!=after.get(k) for k in ("vertices","triangles","vertex_ids","face_ids")):
+            if any(after.get("streams",{}).get(role) in (None,before["streams"][role]) for role in frames):
+                raise ValueError("geometry edits require explicit normal/tangent stream rebind")
     doc["nodes"] = [nodes[k] for k in sorted(nodes)]
     compiled = compile_graph(doc, previous=graph)
     return PatchResult(doc, compiled, tuple(batch))

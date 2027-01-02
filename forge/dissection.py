@@ -42,7 +42,7 @@ ENGINE_MODULES = (
     "world_runtime.py", "physics/__init__.py", "physics/contact.py", "dissection.py",
     "dissection_assets.py", "dissection_grid.py", "height_tiles.py",
     "merkle_arrays.py", "dissection_arrays.py", "closure_delta.py", "mesh_solid.py",
-    "dissection_mesh.py", "skin_kernel.py", "garment_pattern.py", "rig_fit.py", "mesh_pages.py", "pbr_kernel.py",
+    "dissection_mesh.py", "skin_kernel.py", "garment_pattern.py", "rig_fit.py", "mesh_pages.py", "pbr_kernel.py", "mesh_streams.py",
 )
 OPTIONAL_ENGINE_MODULES = ("world_kernel_bridge.py", "world_instances.py", "world_overlay.py",
                            "world_graph.py", "world_assets.py", "world.py", "world_detail.py")

@@ -21,7 +21,8 @@ def _finite(x):
 
 def validate(params, *, closed=True):
     required={"vertices","triangles","vertex_ids","face_ids"}
-    if not isinstance(params,dict) or set(params) not in (required,required|{"provenance"}):
+    if (not isinstance(params,dict) or not required<=set(params) or
+        set(params)-required-{"provenance","streams"}):
         raise ValueError("invalid mesh fields")
     if "provenance" in params:
         p=params["provenance"]
@@ -36,6 +37,9 @@ def validate(params, *, closed=True):
         not isinstance(vids,list) or len(vids)!=len(vertices) or
         not isinstance(fids,list) or len(fids)!=len(faces)):
         raise ValueError("mesh exceeds budget or lacks identities")
+    if "streams" in params:
+        from .mesh_streams import validate_bindings
+        validate_bindings(params["streams"],len(vertices))
     for ids in (vids,fids):
         if any(not isinstance(x,str) or not ID.fullmatch(x) for x in ids) or len(set(ids))!=len(ids):
             raise ValueError("invalid or duplicate mesh identity")

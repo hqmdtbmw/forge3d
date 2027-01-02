@@ -132,6 +132,7 @@ def encode(graph, character_id, motion_id):
         if geom.kind not in {"mesh","surface"}:
             raise ValueError("character export requires identified triangle geometry")
         p = geom.spec()["params"]
+        if "streams" in p:raise ValueError("character GLB exporter must preserve vertex streams")
         precision=_position_loss(p["vertices"],p["triangles"])
         weights = graph.nodes[skin_id].spec()["params"]["weights"]
         ji, wt = [], []

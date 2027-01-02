@@ -91,6 +91,7 @@ def bind(path,asset_root,blobs):
     result=compile_graph(out)
     report={"protocol":"forge.gltf-pbr-bind/1","source_files":evidence["source_files"],
             "source_graph_hash":graph.source_hash,"graph_hash":result.source_hash,
+            "mapping":evidence["mapping"],
             "materials":slots_by_material,"textures":len(texture_ids),
             "remaining_source_only":["vertex streams (UV, normals, tangents, colours)",
                                      "scene hierarchy and linear transforms where applicable"],

@@ -21,7 +21,10 @@ def wire(graph,revision,node,vertex_ids):
 def move(spec,changes,allowed=None):
     if spec["kind"] not in ("mesh","surface") or not isinstance(changes,list) or not 1<=len(changes)<=4096:
         raise ValueError("invalid mesh edit")
-    p=spec["params"];lookup={v:i for i,v in enumerate(p["vertex_ids"])}
+    p=spec["params"]
+    if set(p.get("streams",{})) & {"NORMAL","TANGENT"}:
+        raise ValueError("vertex edits require explicit normal/tangent stream rebind")
+    lookup={v:i for i,v in enumerate(p["vertex_ids"])}
     vertices=copy.deepcopy(p["vertices"]);seen=set();changed=False
     for c in changes:
         if not isinstance(c,dict) or set(c)!={"id","point"}:
