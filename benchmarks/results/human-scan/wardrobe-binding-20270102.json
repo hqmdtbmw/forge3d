@@ -1,0 +1,24 @@
+{
+  "protocol": "forge.wardrobe-binding-audit/1",
+  "body_geometry_unchanged": true,
+  "scene_sha256": "05da592a3401cb6433f08f68b6abcdf0a096ad32dc931179cabe98ee73f16780",
+  "parts": {
+    "jacket": {
+      "dressed_vertices": 1059,
+      "revealed_vertices": 2834,
+      "reveals_body": true
+    },
+    "trousers": {
+      "dressed_vertices": 1059,
+      "revealed_vertices": 2143,
+      "reveals_body": true
+    },
+    "shoes": {
+      "dressed_vertices": 1059,
+      "revealed_vertices": 3241,
+      "reveals_body": true
+    }
+  },
+  "passed": true,
+  "physical_verified": false
+}

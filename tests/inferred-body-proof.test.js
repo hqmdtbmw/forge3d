@@ -12,6 +12,7 @@ test('inferred body must be hash-bound to the compiled and retargeted scene',()=
  try{
   const names=['forge/__init__.py','forge/human_scan.py','forge/human_rig.py',
    'forge/scan_binding.py','forge/scan_segmentation.py','forge/parametric_body.py',
+   'forge/wardrobe_coverage.py','forge/blender_wardrobe.py',
    'assets/human-scan-pins.json','assets/cmu-walk-pins.json','assets/makehuman-core-pins.json',
    'tools/render-human-scan.py','tools/import-human-body.py','tools/retarget-human-walk.py',
    'tools/render-human-frames.py','tools/scan-walk-capture.py','src/proof-claim.js',
@@ -20,7 +21,7 @@ test('inferred body must be hash-bound to the compiled and retargeted scene',()=
   const files={};const base=files['_work/base/scene.blend']=put('_work/base/scene.blend','base');
   const core=files['_work/scene-core.blend']=put('_work/scene-core.blend','core');
   const scene=files['scene.blend']=put('scene.blend','retarget');
-  const body={protocol:'forge.inferred-body/1',source_commit:'pinned',source_scene_sha256:base,output_sha256:core};
+  const body={protocol:'forge.inferred-body/1',source_commit:'pinned',wardrobe:{protocol:'forge.wardrobe-visibility/1'},source_scene_sha256:base,output_sha256:core};
   files['body-core-report.json']=put('body-core-report.json',body);
   files['motion-report.json']=put('motion-report.json',{source_scene_sha256:core,output_sha256:scene});
   const steps=['compile','underbody','retarget','render','encode'].map(stage=>{
@@ -31,8 +32,22 @@ test('inferred body must be hash-bound to the compiled and retargeted scene',()=
   put('capture.json',capture);
   assert.equal(evaluateProofClaim(root).gates.fresh_process,true);
   assert.equal(evaluateProofClaim(root).passed,false);
+  body.wardrobe.protocol='wrong';
+  files['body-core-report.json']=put('body-core-report.json',body);put('capture.json',capture);
+  assert.equal(evaluateProofClaim(root).gates.fresh_process,false);
+  body.wardrobe.protocol='forge.wardrobe-visibility/1';
   body.output_sha256='0'.repeat(64);
   files['body-core-report.json']=put('body-core-report.json',body);put('capture.json',capture);
   assert.equal(evaluateProofClaim(root).gates.fresh_process,false);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('masked or sampled-only body checks cannot certify physical clearance',()=>{
+ const {validBodyCollision}=require('../src/proof-claim');
+ const x={protocol:'forge.inferred-body-audit/2',scene_sha256:'a'.repeat(64),
+  unmasked_for_collision:true,sampled_no_intersections:true,continuous_collision:'PASS'};
+ assert.equal(validBodyCollision(x,x.scene_sha256),true);
+ for(const change of [{unmasked_for_collision:false},{sampled_no_intersections:false},
+  {continuous_collision:'FAIL_NOT_TESTED'},{scene_sha256:'b'.repeat(64)}])
+  assert.equal(validBodyCollision({...x,...change},x.scene_sha256),false);
 });

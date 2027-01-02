@@ -12,6 +12,7 @@ from mathutils.bvhtree import BVHTree
 
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from forge.parametric_body import read_base,fit_body,constrain_nearest,TARGETS
+from forge.blender_wardrobe import bind as bind_wardrobe
 
 def sha(path):
     h=hashlib.sha256()
@@ -80,6 +81,7 @@ def main():
     feet=ob.vertex_groups.new(name="Visible without shod feet")
     feet.add(np.flatnonzero(~covered).tolist(),1,"REPLACE")
     m=ob.modifiers.new("Occluded feet while shoes are present","MASK");m.vertex_group=feet.name
+    wardrobe=bind_wardrobe(ob,{n:bpy.data.objects["Human_"+n] for n in ("jacket","trousers","shoes")})
     m=ob.modifiers.new("Shared editable rig","ARMATURE");m.object=rig;m.use_deform_preserve_volume=True
     mat=bpy.data.materials.new("Inferred skin (not observed)");mat.use_nodes=True
     bs=mat.node_tree.nodes.get("Principled BSDF")
@@ -97,7 +99,7 @@ def main():
       "output_sha256":sha(a.out),"source_commit":pins["commit"],
       "vertices":len(mesh.vertices),"faces":len(mesh.polygons),
       "visible_mask_vertices":int(data["visible_mask"].sum()),
-      "radial_scale":data["radial_scale"],"projection":data["nearest_projection"],
+      "radial_scale":data["radial_scale"],"projection":data["nearest_projection"],"wardrobe":wardrobe,
       "identity":"VISIBLE_SCAN_RETAINED_HIDDEN_BODY_INFERRED",
       "collision":"FAIL_NOT_CERTIFIED","physical":"FAIL_NOT_CAPTURED"}
     a.report.write_text(json.dumps(report,indent=2)+"\n")

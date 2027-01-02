@@ -33,7 +33,7 @@ def check_scene():
         raise ValueError("full 1920x1080, 32-sample, 6-bounce Cycles profile required")
     body=bpy.data.objects.get("Human_inferred_body")
     pins=json.loads((ROOT/"assets/makehuman-core-pins.json").read_text())
-    if body is None or body.get("source_commit")!=pins["commit"] or not any(m.type=="ARMATURE" for m in body.modifiers):
+    if (body is None or body.get("source_commit")!=pins["commit"] or body.get("wardrobe_policy")!="forge.wardrobe-visibility/1" or not any(m.type=="ARMATURE" for m in body.modifiers)):
         raise ValueError("separate pinned inferred body and rig required")
     return s
 def prepare_reference(path,expected):
