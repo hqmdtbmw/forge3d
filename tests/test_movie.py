@@ -128,3 +128,26 @@ def test_native_load_survives_an_unwritable_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(rn, "_TRIED", False)
     lib = rn.load()          # builds in a temporary folder, or returns None: never raises
     assert lib is None or hasattr(lib, "forge_render")
+
+
+def test_socket_restricted_export_preserves_render_and_is_bounded(tmp_path, monkeypatch):
+    """A host denying AF_UNIX must not force unsafe fork or lose frames."""
+    import forge.movie as mv
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg not installed")
+    monkeypatch.setattr(mv, "_forkserver_available", lambda: False)
+    real_submit = mv.ThreadPoolExecutor.submit
+    counts = {"live": 0, "max": 0}
+    def submit(self, fn, *args, **kwargs):
+        fut = real_submit(self, fn, *args, **kwargs)
+        counts["live"] += 1
+        counts["max"] = max(counts["max"], counts["live"])
+        fut.add_done_callback(lambda _: counts.__setitem__("live", counts["live"] - 1))
+        return fut
+    monkeypatch.setattr(mv.ThreadPoolExecutor, "submit", submit)
+    sc = scene(64, 36)
+    report = mv.export_movie(sc, bake(sc, samples=8), tmp_path / "thread.mp4",
+                             seconds=1, fps=8, workers=2, use_native=False)
+    assert report["renderer"] == "python-threads-socket-fallback"
+    assert report["frames"] == 8 and report["bytes"] > 0
+    assert counts["max"] <= 5

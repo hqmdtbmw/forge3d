@@ -22,7 +22,7 @@ import shutil
 import subprocess
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -40,6 +40,19 @@ def _init(scene_dict, bake_state):
 
 
 BATCH = 4   # frames per task; at most BATCH * 2 * workers frames are ever held in memory
+
+
+def _forkserver_available():
+    """A forkserver needs Unix sockets. Restricted runtimes may deny them."""
+    import multiprocessing as mp
+    import socket
+    if "forkserver" not in mp.get_all_start_methods() or not hasattr(socket, "AF_UNIX"):
+        return False
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM):
+            return True
+    except OSError:
+        return False
 
 
 def _frames(args):
@@ -94,16 +107,33 @@ def export_movie(scene, bake_state, out: Path, seconds: float = 10.0, fps: int =
             enc.stdin.write(native.render_srgb8(orbit_camera(scene, 360.0 * i / n)).tobytes())
     else:
         import multiprocessing as mp
-        # forkserver, not fork: forking a process that has threads running (OpenMP, say) can deadlock
-        ctx = mp.get_context("forkserver") if "forkserver" in mp.get_all_start_methods() else None
-        with ProcessPoolExecutor(workers, mp_context=ctx, initializer=_init,
-                                 initargs=(_scene_to_dict(scene), bake_state)) as pool:
-            # stream: at most a few frames per worker in flight, written in order, so memory
-            # stays the same for a 10-second clip and a 10-hour film
+        # A forkserver avoids forking a threaded numerical runtime. On
+        # socket-restricted hosts, use threads instead of silently abandoning
+        # export or falling back to an unsafe fork. Both paths retain the
+        # identical bounded, ordered frame stream and pixel renderer.
+        import multiprocessing as mp
+        import threading
+        if _forkserver_available():
+            pool_factory = ProcessPoolExecutor(workers, mp_context=mp.get_context("forkserver"),
+                initializer=_init, initargs=(_scene_to_dict(scene), bake_state))
+            render_batch = _frames
+        else:
+            from .runtime import FastRuntime
+            from .compile import orbit_camera
+            local = threading.local()
+            def render_batch(bounds):
+                if not hasattr(local, "rt"):
+                    local.rt = FastRuntime(scene, bake_state)
+                i0, i1, count = bounds
+                return b"".join(local.rt.render_srgb8(orbit_camera(scene, 360.0 * i / count)).tobytes()
+                                for i in range(i0, i1))
+            renderer = "python-threads-socket-fallback"
+            pool_factory = ThreadPoolExecutor(workers)
+        with pool_factory as pool:
             batch, window = BATCH, workers * 2
             pending = deque()
             for i0 in range(0, n, batch):
-                pending.append(pool.submit(_frames, (i0, min(n, i0 + batch), n)))
+                pending.append(pool.submit(render_batch, (i0, min(n, i0 + batch), n)))
                 if len(pending) >= window:
                     enc.stdin.write(pending.popleft().result())
             while pending:
