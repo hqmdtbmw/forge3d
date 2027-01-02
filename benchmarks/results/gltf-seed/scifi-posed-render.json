@@ -1,0 +1,130 @@
+{
+  "motion": "synthetic one-joint rigid pose",
+  "passed": true,
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.posed-character-study/1",
+  "realism": "FAIL",
+  "result": {
+    "binary_verification_hash": "25c39364d4ef8ddce0263af9af07060d6c61a9722fc277e266df87abf5ddcf9b",
+    "evidence_hash": "20c1aab8c3fa866b9f486e5764df4d8c022746f16ce15434ce137e5f4e8098ad",
+    "foreground": {
+      "background_rgb": [
+        127.0,
+        127.0,
+        127.0
+      ],
+      "fraction": 0.3856608072916667,
+      "rgb_std": 62.721741218410564
+    },
+    "frontier_comparator": "UNMEASURED",
+    "nonblank": true,
+    "passed": true,
+    "physical_timed_instant": "FAIL",
+    "protocol": "forge.character-render-verify/1",
+    "realism": "FAIL",
+    "request": {
+      "character": "character",
+      "glb_sha256": "12a947371d37407d73c6654341d1dc762220a7109b15645f381da69c276a1c55",
+      "motion": "motion",
+      "negative_time_seconds": 0.0,
+      "pbr_worker_sha256": "c7ee61894852eadddccfa8f5280f618422e67b298ec39987d1a1183b5cc4efcb",
+      "plan_hash": "a949f10c21cf1a97c8775fc8eaaffa1d39a296636568fe164d46dcd0d00b2c95",
+      "projection_hash": "78f090de89c6e5e75428d63e16f3eff39f32874f29f53cb14092aef0179da5e6",
+      "protocol": "forge.character-render-plan/1",
+      "source_hash": "3c06e07f1155448bf228e3c6bd705f5f4bed54d6a53536b6ff8ad72ff78d1ed2",
+      "time_graph_hash": "3c06e07f1155448bf228e3c6bd705f5f4bed54d6a53536b6ff8ad72ff78d1ed2",
+      "time_seconds": 0.5,
+      "worker_sha256": "3b5575b6b779d8f87ed3209f5a13b3ac00b38d08b7180675f95a010878e9ec5a"
+    },
+    "scope": "Aligned fitted studio view at one sampled time; no physical capture, continuous motion or anatomical certification.",
+    "score": {
+      "candidate": {
+        "bytes": 44872,
+        "sha256": "2e54965e0444bf034d9b10dbb5c259a8c69121c2d3f28844ca518b9c7dd9f752"
+      },
+      "gates": {
+        "delta_e": true,
+        "rmse": true,
+        "ssim": true
+      },
+      "metrics": {
+        "alpha_iou": null,
+        "linear_rmse": 5.961184375539468e-05,
+        "mean_delta_e2000": 0.0007865786053845921,
+        "ssim": 0.9999992757984768
+      },
+      "passed": true,
+      "protocol": "forge.reference-score/1",
+      "reference": {
+        "bytes": 44868,
+        "sha256": "d3962da81d7c2db7f874448d3bd74e8cc2c7d9b8f10d3226eda18cff1770e59b"
+      },
+      "resolution": [
+        192,
+        192
+      ],
+      "scope": "single aligned sRGB view; not identity, unseen geometry, motion or physical realism",
+      "thresholds": {
+        "max_delta_e": 2.0,
+        "max_rmse": 0.02,
+        "min_iou": null,
+        "min_ssim": 0.97
+      }
+    },
+    "wall_seconds": 46.93883271300001,
+    "worker": {
+      "blender": "4.3.2",
+      "images": {
+        "reference.png": "d3962da81d7c2db7f874448d3bd74e8cc2c7d9b8f10d3226eda18cff1770e59b",
+        "wrong-time.png": "fbed77da3135e3d5437d4744194454e4f94a145482bcdb2fe2c2fc7323a5e2c4"
+      },
+      "request_hash": "8707d5537e8477708eaba8b021d3a6b0cd129626ba1849ea7f40f4f570164633"
+    },
+    "wrong_time_control": {
+      "candidate": {
+        "bytes": 44872,
+        "sha256": "2e54965e0444bf034d9b10dbb5c259a8c69121c2d3f28844ca518b9c7dd9f752"
+      },
+      "gates": {
+        "delta_e": false,
+        "rmse": false,
+        "ssim": false
+      },
+      "metrics": {
+        "alpha_iou": null,
+        "linear_rmse": 0.24923799898505825,
+        "mean_delta_e2000": 7.878988753977118,
+        "ssim": 0.6382268970648085
+      },
+      "passed": false,
+      "protocol": "forge.reference-score/1",
+      "reference": {
+        "bytes": 45418,
+        "sha256": "fbed77da3135e3d5437d4744194454e4f94a145482bcdb2fe2c2fc7323a5e2c4"
+      },
+      "resolution": [
+        192,
+        192
+      ],
+      "scope": "single aligned sRGB view; not identity, unseen geometry, motion or physical realism",
+      "thresholds": {
+        "max_delta_e": 2.0,
+        "max_rmse": 0.02,
+        "min_iou": null,
+        "min_ssim": 0.97
+      }
+    }
+  },
+  "scope": "Numerical Blender-import render parity at one time/view; not anatomy or physical proof.",
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/SciFiHelmet",
+  "source_commit": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "source_geometry": "real CC0 helmet",
+  "source_sha256": {
+    "SciFiHelmet.bin": "6a7af42896359f8e0d9ba65260cbb7b1a1d36aa787439d3775a48aba1f9a25ba",
+    "SciFiHelmet.gltf": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a",
+    "SciFiHelmet_AmbientOcclusion.png": "95823e77b0a6e45308b53be4fdf1b7a7b6ac085c190dc1c5ef47097d0e35eb2f",
+    "SciFiHelmet_BaseColor.png": "bda08dd029775ea0964d5721b779a639da091222eaa750233ba34e01e3eeace2",
+    "SciFiHelmet_MetallicRoughness.png": "f38f025af3201697679e2a04ba4cf01b4506e68ce4e0e0f09c268a7dfb80b2c3",
+    "SciFiHelmet_Normal.png": "437c034b60900b503bb41be3328011ab3b7602c8454f8eebcab98929ea25fe99"
+  }
+}
