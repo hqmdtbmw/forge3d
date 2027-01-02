@@ -1,0 +1,14 @@
+{
+  "camera": {"position": [0.0, 1.1, 3.6], "look_at": [0.0, 0.35, 0.0], "fov_deg": 38, "width": 320, "height": 180},
+  "materials": [{"albedo": [0.97, 0.96, 0.91], "metallic": 1.0, "roughness": 0.05},
+                {"albedo": [0.98, 0.78, 0.34], "metallic": 1.0, "roughness": 0.3},
+                {"albedo": [0.75, 0.12, 0.10], "metallic": 0.0, "roughness": 0.15},
+                {"albedo": [0.95, 0.64, 0.54], "metallic": 1.0, "roughness": 0.75},
+                {"albedo": [0.5, 0.5, 0.5]}],
+  "spheres": [{"center": [-1.35, 0.4, 0.0], "radius": 0.4, "material": 0},
+              {"center": [-0.45, 0.4, 0.0], "radius": 0.4, "material": 1},
+              {"center": [0.45, 0.4, 0.0], "radius": 0.4, "material": 2},
+              {"center": [1.35, 0.4, 0.0], "radius": 0.4, "material": 3}],
+  "planes": [{"point": [0, 0, 0], "normal": [0, 1, 0], "material": 4}],
+  "environment": [0.9, 0.9, 0.9]
+}
