@@ -31,7 +31,7 @@ def grid_source(graph, node, blobs):
     desc = p["payload"].get("height")
     from .height_tiles import STORAGE, TileArray
     if not isinstance(desc, dict) or (set(desc) != {"object","bytes","dtype","shape"}
-            and not (set(desc)=={"storage","object","bytes","dtype","shape"} and desc["storage"]==STORAGE)):
+            and not (set(desc)=={"storage","object","bytes","dtype","shape"} and desc["storage"] in (STORAGE,"height-tiles/2"))):
         raise ValueError("unsupported heightfield storage")
     shape = desc["shape"]
     if (not isinstance(shape, list) or len(shape) != 2 or min(shape) < 2
@@ -43,6 +43,9 @@ def grid_source(graph, node, blobs):
         raise ValueError("heightfield needs metric dimensions")
     if desc.get("storage") == STORAGE:
         array = TileArray(desc, blobs)
+    elif desc.get("storage") == "height-tiles/2":
+        from .merkle_arrays import ArrayPages
+        array = ArrayPages(desc,blobs)
     else:
         path = blobs.verify(desc["object"], desc["bytes"])
         array = np.load(path, mmap_mode="r", allow_pickle=False)
@@ -107,6 +110,9 @@ def grid_edit(graph, node, window, changes, blobs, *, persist=False):
         raise ValueError("grid edit has no representable effect")
     if desc.get("storage") == "height-tiles/1":
         from .height_tiles import edit
+        return edit(desc, selected, blobs, persist=persist)
+    if desc.get("storage") == "height-tiles/2":
+        from .merkle_arrays import edit
         return edit(desc, selected, blobs, persist=persist)
     with tempfile.TemporaryDirectory(prefix="forge-grid-edit-") as td:
         target = Path(td)/"height.npy"

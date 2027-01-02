@@ -162,3 +162,28 @@ def test_tiled_height_exports_to_legacy_world_without_loss(world_assets, tmp_pat
     np.testing.assert_array_equal(actual, expected)
     assert payload["original_height"] == graph.nodes["world/terrain"].spec()["params"]["payload"]["original_height"]
     assert j.verify_history(head)["revisions"] == 3
+
+
+def test_paged_height_and_instances_export_exact_legacy_world(world_assets,tmp_path):
+    graph,baseline,assets,_=world_assets
+    from forge.world_kernel_bridge import export_world
+    from forge.world_graph import load_graph
+    from forge.merkle_arrays import ArrayPages
+    j=DissectionJournal(tmp_path/"journal")
+    base=j.create(graph,asset_roots=[baseline,assets])
+    h=j.page_array(base,"world/terrain","height",[2,3])
+    p=j.page_array(h,"world/trees","trees",[1,7])
+    j.index_closure(p)
+    v=j.pin_grid(p,"world/terrain",[1,2,2,2])
+    edited=j.apply_grid(p,v,[{"row":2,"col":3,"value":17.25}])
+    w=j.pin_instances(edited,"world/trees","trees",[0,2])
+    head=j.apply_instances(edited,w,[{"row":1,"scale":3.5}])
+    restored=j.restore_assets(head,tmp_path/"restored")
+    out=export_world(j.checkout(head),baseline,tmp_path/"export",object_store=restored)
+    legacy=load_graph(out)
+    for node,field in (("world/terrain","height"),("world/trees","trees")):
+        d=legacy["nodes"][node]["payload"][field]
+        actual=np.load(out/"objects"/(d["object"]+".npy"),allow_pickle=False)
+        expected=ArrayPages(j.checkout(head).nodes[node].spec()["params"]["payload"][field],j.blobs).materialize()
+        assert actual.dtype==expected.dtype and actual.tobytes()==expected.tobytes()
+    assert j.verify_history(head)["verified"]

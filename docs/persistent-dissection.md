@@ -149,3 +149,84 @@ The normal world compiler verifies all 59 assets. To reproduce the partial
 study with only the four published source rasters, verify those four hashes
 against the pinned manifest first, then call `compile_world(..., verify=False)`
 and `pack_world` explicitly. Do not describe this as complete asset closure.
+
+## Hierarchical arrays and incremental closure (v2)
+
+`page-array` performs a one-time, lossless migration of a heightfield or an
+instance layer to a 32-way Merkle vector. The manifest binds the original
+descriptor, dtype, shape and page shape. A height page owns its samples;
+an instance page owns complete seven-column rows. Instance IDs are bound
+to the original descriptor and row, not a reorderable array position in a
+new source. The migration is recomputed against the archived source on replay.
+Only instance scale is editable in this version. Other transforms, topology
+and animation need their own typed operations.
+
+A page edit copies its page and ancestor nodes, not a flat manifest. The
+same kernel transaction still owns the result. The journal's immutable
+history retains old pages; restoring an older value can recover its original
+content hash. Legacy world export flattens the current pages explicitly.
+
+```sh
+python -m forge.dissection --store /data/journal page-array world/terrain height \
+  --expected REV --page-shape 64 64
+python -m forge.dissection --store /data/journal page-array world/trees trees \
+  --expected REV --page-shape 256 7
+python -m forge.dissection --store /data/journal index-closure --revision REV
+python -m forge.dissection --store /data/journal grid-wire world/terrain \
+  --revision REV --window 520 410 2 2
+python -m forge.dissection --store /data/journal apply-grid \
+  --expected REV --view GRID_HASH --changes /data/height-changes.json
+python -m forge.dissection --store /data/journal instance-wire world/trees trees \
+  --revision REV --window 17 1
+python -m forge.dissection --store /data/journal apply-instances \
+  --expected REV --view INSTANCE_HASH --changes /data/scale-changes.json
+python -m forge.dissection --store /data/journal verify-step \
+  --trusted-parent PARENT_REV --revision CHILD_REV
+```
+
+Use the new revision returned by each operation for the next command. The
+instance change file is e.g. `[{"row":17,"scale":1.25}]`; the grid file
+contains `row`, `col`, and `value` in metres. A wire is bound to its revision.
+A stale wire is rejected. `index-closure` is a **one-time full audit and
+index build**, not a free operation. The next edit uses the checkpoint
+only if it is bound to that exact revision. Subsequent v2 edits inherit it.
+Unsupported operations fall back to a full closure audit and need a new
+checkpoint before another incremental sequence.
+
+### Verification and trust
+
+The v2 index is an append-only content-addressed set of all objects retained
+by the checkpoint and subsequent revisions. The graph, not the index, defines
+the live scene. `asset_catalog` and `restore-assets` explicitly materialize the
+current live closure and scan it. Missing external assets retain the
+checkpoint's presence record; they are never silently promoted by a fast edit.
+
+The verifier replays the typed edit, checks the kernel receipt, authenticates
+the changed Merkle paths and page bytes, and independently derives the new
+index and exact additions. Equal subtree hashes skip their descendants.
+`verify-step` takes an **already audited, trusted parent revision**; for the
+first transition it reconstructs checkpoint metadata from that parent's
+catalog, not all asset bytes. Trusting an arbitrary parent hash is not an
+audit. `verify` replays from genesis, validating each transition and its
+checkpoint. Fast edits do not detect later physical corruption of an untouched
+blob; reads or a full history audit do. This is integrity against the trusted
+hash chain, not a signed external attestation.
+
+### Measured scope
+
+The [Real Valley study](../benchmarks/results/incremental-closure/real-valley.json)
+compares identical paged graphs and edits with and without the checkpoint.
+It uses four pinned USGS/NAIP/NHD inputs; 55/59 external assets are missing.
+The 1024×1024 heightfield has 256 pages and the 9,724 tree rows have 38 pages.
+The full path scanned all 15 scene nodes for closure per edit; the incremental
+path performed zero full closure scans. Exact hash bytes, repeated page
+validations and Merkle node visits are recorded in the report. Initial
+migration and checkpoint costs are separate. These are CAS verification
+bytes, not total disk I/O or renderer performance. Kernel checkout/compilation
+still materializes the graph and is capped at 20,000 nodes. The vector permits
+large logical page counts, but no billion-node or billion-page execution was
+measured. Physical timed-instant and realism remain **FAIL**.
+
+Run `python -m forge.measure_incremental_closure --help` after integrating
+the pinned #25 world modules and source assets described above. The script
+compares the full and incremental canonical results and verifies both histories.
