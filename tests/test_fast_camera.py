@@ -63,7 +63,7 @@ def test_capture_preparation_is_explicit_and_receipt_is_replayable(tmp_path):
     prep=s.prepare_camera()
     try:
         _,log=s.run("view","reuse",time.perf_counter_ns(),"test")
-        assert log["camera_compile"]=="checkpoint"
+        assert log["camera_compile"]=="checkpoint-projection"
         assert log["camera_checkpoint_preparation_seconds"]==prep
         assert not log["camera_checkpoint_prepared_inside_trigger"]
         assert log["physical_timed_instant"]=="FAIL"

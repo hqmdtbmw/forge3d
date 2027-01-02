@@ -66,7 +66,7 @@ class Session:
         self.command=list(command if command is not None else sys.argv)
         if process_mode not in ("fresh","persistent"):raise ValueError("invalid renderer process mode")
         self.process_mode=process_mode;self.renderer=None
-        self.cached=None;self.camera_index=None;self.camera_preparation_seconds=None
+        self.cached=None;self.camera_index=None;self.projection_index=None;self.camera_preparation_seconds=None
         self.count=0;self.lock=threading.Lock()
 
     def open_renderer(self):
@@ -76,10 +76,12 @@ class Session:
 
     def prepare_camera(self):
         """Explicit pre-trigger checkpoint. This cost must be shown in the capture log."""
-        from .fast_camera import CameraCheckpoint
+        from .camera_projection_checkpoint import CameraProjectionCheckpoint
+        if "camera_b" not in self.plan:raise ValueError("camera preparation requires a canonical camera plan")
         started=time.perf_counter()
         base=self.journal.checkout(self.plan["revision"])
-        self.camera_index=CameraCheckpoint(base);self.cached=self.camera_index.graph
+        self.projection_index=CameraProjectionCheckpoint(base,self.journal.blobs)
+        self.camera_index=self.projection_index.index;self.cached=self.camera_index.graph
         self.camera_preparation_seconds=time.perf_counter()-started
         return self.camera_preparation_seconds
 
@@ -120,7 +122,7 @@ class Session:
                 base=self.cached
             if base.source_hash!=self.journal.revision(self.plan["revision"])["source_hash"]:
                 raise ValueError("cached source revision mismatch")
-            graph=base
+            graph=base;projection=None
             if operation=="edit":
                 graph=commit(base,self.plan["edit_patches"],expected_source_hash=base.source_hash).graph
                 if graph.source_hash==base.source_hash:raise ValueError("edit has no effect")
@@ -132,16 +134,18 @@ class Session:
                     if current["position"]==target["position"] and current["look_at"]==target["look_at"]:
                         raise ValueError("camera proof requires a changed viewpoint, not zoom alone")
                     if cache_mode=="reuse":
-                        from .fast_camera import CameraCheckpoint
-                        if self.camera_index is None or self.camera_index.base_hash!=base.source_hash:
+                        from .camera_projection_checkpoint import CameraProjectionCheckpoint
+                        if self.projection_index is None or self.projection_index.base_hash!=base.source_hash:
                             started_checkpoint=time.perf_counter()
-                            self.camera_index=CameraCheckpoint(base)
+                            self.projection_index=CameraProjectionCheckpoint(base,self.journal.blobs)
+                            self.camera_index=self.projection_index.index
                             self.camera_preparation_seconds=time.perf_counter()-started_checkpoint
                             log["camera_checkpoint_preparation_seconds"]=self.camera_preparation_seconds
                             log["camera_checkpoint_prepared_inside_trigger"]=True
                         else:log["camera_checkpoint_prepared_inside_trigger"]=False
-                        result,work=self.camera_index.cut(target,expected_source_hash=base.source_hash)
-                        graph=result.graph;log["camera_compile"]="checkpoint";log["camera_work"]=work
+                        projected=self.projection_index.cut(target,expected_source_hash=base.source_hash)
+                        result=projected.transaction;graph=result.graph;projection=projected.projection
+                        log["camera_compile"]="checkpoint-projection";log["camera_work"]=projected.work
                         log["camera_transaction"]=result.receipt
                     else:
                         result=camera_cut(base,target);graph=result.graph
@@ -151,7 +155,8 @@ class Session:
             else:
                 view=self.plan["view_b"] if operation=="view" else self.plan["view_a"]
                 camera_mode="fit";options={"view":view}
-            projection=evaluate_world(graph,blobs=self.journal.blobs).projection if graph.world_ids() else graph
+            if projection is None:
+                projection=evaluate_world(graph,blobs=self.journal.blobs).projection if graph.world_ids() else graph
             if self.process_mode=="persistent":
                 if self.renderer is None:raise ValueError("persistent renderer must be started before triggering")
                 receipt=self.renderer.render(projection,self.journal.blobs,folder/"render",
