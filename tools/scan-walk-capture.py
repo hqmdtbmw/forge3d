@@ -17,6 +17,8 @@ import time
 from datetime import datetime, timezone
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from forge.render_admission import run_exclusive
 
 def sha(p):
     h=hashlib.sha256()
@@ -46,7 +48,7 @@ def main():
     snapshot=work/"source"
     source_files=("forge/__init__.py","forge/human_scan.py","forge/human_rig.py",
       "forge/scan_binding.py","forge/scan_segmentation.py",
-      "forge/parametric_body.py","forge/wardrobe_coverage.py","forge/blender_wardrobe.py",
+      "forge/parametric_body.py","forge/wardrobe_coverage.py","forge/blender_wardrobe.py","forge/render_admission.py",
       "assets/makehuman-core-pins.json","tools/import-human-body.py",
       "assets/human-scan-pins.json","assets/cmu-walk-pins.json","tools/render-human-scan.py",
       "tools/retarget-human-walk.py","tools/render-human-frames.py","tools/scan-walk-capture.py",
@@ -170,4 +172,4 @@ def main():
         (out/"failure.json").write_text(json.dumps({"error":str(e),"steps":steps,"utc":utc()},indent=2))
         event("failed",error=str(e));raise
 
-if __name__=="__main__":main()
+if __name__=="__main__":run_exclusive("scan-walk-capture",main)

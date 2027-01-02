@@ -5,7 +5,10 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
-import time
+import time,sys
+
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+from forge.render_admission import run_exclusive
 
 def sha(p):
     h=hashlib.sha256()
@@ -34,4 +37,4 @@ def main():
     print(json.dumps(receipt),flush=True)
     raise SystemExit(result.returncode)
 
-if __name__=="__main__":main()
+if __name__=="__main__":run_exclusive("measure-human-session",main)

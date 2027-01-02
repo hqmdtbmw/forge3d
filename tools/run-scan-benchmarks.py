@@ -54,10 +54,15 @@ def main():
     out=a.out.resolve();out.mkdir(parents=True);tools=out/"tools";tools.mkdir()
     for n in ("blender-beauty-session.py","measure-human-session.py"):
         shutil.copyfile(ROOT/"tools"/n,tools/n)
+    # The frozen session runner imports its admission lock from the snapshot.
+    runtime=out/"forge";runtime.mkdir()
+    for n in ("__init__.py","render_admission.py"):
+        shutil.copyfile(ROOT/"forge"/n,runtime/n)
     report={"protocol":"forge.scan-host-benchmarks/1","started":now().isoformat(),
        "platform":platform.platform(),"cpu_count":os.cpu_count(),"blender_threads":a.threads,
        "scene_sha256":sha(scene),"capture_sha256":sha(capture/"capture.json"),
        "scripts":{n:sha(tools/n) for n in ("blender-beauty-session.py","measure-human-session.py")},
+       "runtime_files":{n:sha(runtime/n) for n in ("__init__.py","render_admission.py")},
        "requested_runs_per_cohort":a.runs,"deadline_utc":deadline.isoformat(),
        "cache":"fresh output; OS and host cache uncontrolled","physical_timing":"FAIL_NOT_CAPTURED",
        "cold":[],"warm":{},"load_start":load()}

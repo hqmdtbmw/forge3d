@@ -10,6 +10,8 @@ import bpy
 from mathutils import Quaternion,Vector
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from forge.render_admission import render_slot,RenderBusy,run_exclusive
 
 def sha(path):
     h=hashlib.sha256()
@@ -128,12 +130,18 @@ def main():
             event("available",id=id)
     if a.mode=="once":
         if not a.id or not a.op:raise ValueError("once requires id and op")
-        run(a.id,a.op,"cold");return
+        run_exclusive("scan-proof-cold",lambda:run(a.id,a.op,"cold"));return
     prepare()
     for line in sys.stdin:
+        q={}
         try:
-            q=json.loads(line);run(q["id"],q["operation"],"warm")
+            q=json.loads(line)
+            with render_slot("scan-proof-warm"):
+                run(q["id"],q["operation"],"warm")
+        except RenderBusy as exc:
+            event("error",message=str(exc),id=q.get("id"),status="BUSY")
+            event("available",id=q.get("id"))
         except Exception as exc:
-            event("error",message=str(exc),id=q.get("id") if "q" in locals() else None)
+            event("error",message=str(exc),id=q.get("id"))
             prepare()
 if __name__=="__main__":main()

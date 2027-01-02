@@ -11,7 +11,7 @@ test('inferred body must be hash-bound to the compiled and retargeted scene',()=
    const f=path.join(root,n);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,b);return sha(b);};
  try{
   const names=['forge/__init__.py','forge/human_scan.py','forge/human_rig.py',
-   'forge/scan_binding.py','forge/scan_segmentation.py','forge/parametric_body.py',
+   'forge/scan_binding.py','forge/scan_segmentation.py','forge/render_admission.py','forge/parametric_body.py',
    'forge/wardrobe_coverage.py','forge/blender_wardrobe.py',
    'assets/human-scan-pins.json','assets/cmu-walk-pins.json','assets/makehuman-core-pins.json',
    'tools/render-human-scan.py','tools/import-human-body.py','tools/retarget-human-walk.py',
