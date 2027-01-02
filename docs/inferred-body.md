@@ -59,3 +59,17 @@ was unchanged. Five sampled poses still contain unmasked collisions; the
 rendered scene remains below the realism target. See the hash-bound reports in
 benchmarks/results/human-scan/wardrobe-*.json. No physical display, frontier
 comparison or hour-long export was verified.
+
+## Gait anatomy proxy
+
+The optional tools/audit-human-anatomy.py samples 120 Hz hip, knee, ankle and
+toe rig positions. It measures finite-segment capsule clearance, lateral
+ordering, knee flexion and shortest-arc angular velocity. Fixed capsule radii
+are conservative approximations, not measured skin or clothing surfaces.
+The proof gate checks the scene and implementation hashes, all sampled rows and
+an independent anatomy review. Continuous collision clearance is still required.
+
+On the saved wardrobe candidate, 145 samples found 37.77 mm maximum proxy
+overlap at 1.1833 s, exceeding the 5 mm proxy allowance. The gait proxy FAILS.
+The complete hash-bound rows are in the wardrobe-gait-proxy report. This is
+not physical capture or an anatomical certification.
