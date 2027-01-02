@@ -67,6 +67,7 @@ class Session:
         if process_mode not in ("fresh","persistent"):raise ValueError("invalid renderer process mode")
         self.process_mode=process_mode;self.renderer=None
         self.cached=None;self.camera_index=None;self.projection_index=None;self.camera_preparation_seconds=None
+        self.plan_index=None;self.plan_preparation_seconds=None
         self.count=0;self.lock=threading.Lock()
 
     def open_renderer(self):
@@ -77,6 +78,7 @@ class Session:
     def prepare_camera(self):
         """Explicit pre-trigger checkpoint. This cost must be shown in the capture log."""
         from .camera_projection_checkpoint import CameraProjectionCheckpoint
+        if self.plan_index is not None:raise ValueError("render plan already prepared")
         if "camera_b" not in self.plan:raise ValueError("camera preparation requires a canonical camera plan")
         started=time.perf_counter()
         base=self.journal.checkout(self.plan["revision"])
@@ -85,7 +87,23 @@ class Session:
         self.camera_preparation_seconds=time.perf_counter()-started
         return self.camera_preparation_seconds
 
+    def prepare_render_plan(self):
+        """Prestage canonical PBR assets; the preparation cost is logged separately."""
+        from .camera_plan_checkpoint import CameraPlanCheckpoint
+        if self.plan_index is not None:raise ValueError("render plan already prepared")
+        if "camera_b" not in self.plan or self.process_mode!="persistent" or self.renderer is None:
+            raise ValueError("render-plan preparation requires a canonical camera and running persistent renderer")
+        started=time.perf_counter();base=self.journal.checkout(self.plan["revision"])
+        self.plan_index=CameraPlanCheckpoint(base,self.journal.blobs,width=self.plan["width"],
+                                              height=self.plan["height"],samples=self.plan["samples"])
+        self.projection_index=self.plan_index.projection
+        self.camera_index=self.projection_index.index;self.cached=self.camera_index.graph
+        self.plan_preparation_seconds=time.perf_counter()-started
+        self.camera_preparation_seconds=self.plan_preparation_seconds
+        return self.plan_preparation_seconds
+
     def close(self):
+        if self.plan_index:self.plan_index.close();self.plan_index=None
         if self.renderer:self.renderer.close();self.renderer=None
 
     def run(self,operation,cache_mode,trigger_ns,trigger_kind):
@@ -105,8 +123,11 @@ class Session:
              "renderer_cache":"fresh-process" if self.process_mode=="fresh" else "persistent-process/fresh-scene",
              "renderer_start_seconds":self.renderer.startup_seconds if self.renderer else None,
              "camera_checkpoint_preparation_seconds":self.camera_preparation_seconds,
+             "render_plan_preparation_seconds":self.plan_preparation_seconds,
              "os_cache":"uncontrolled","trigger_kind":trigger_kind,"trigger_host_ns":trigger_ns,
-             "start_utc":started,"command":self.command,"entry_point":"forge.blender_pbr.render",
+             "start_utc":started,"command":self.command,
+             "entry_point":"forge.blender_pbr.render" if self.process_mode=="fresh" else
+                           "forge.persistent_pbr.PersistentRenderer.render",
              "revision":self.plan["revision"],"plan_hash":digest(self.plan),
              "physical_visible_ns":None,"physical_verified":False,
              "physical_timed_instant":"FAIL","realism":"FAIL"}
@@ -159,9 +180,19 @@ class Session:
                 projection=evaluate_world(graph,blobs=self.journal.blobs).projection if graph.world_ids() else graph
             if self.process_mode=="persistent":
                 if self.renderer is None:raise ValueError("persistent renderer must be started before triggering")
-                receipt=self.renderer.render(projection,self.journal.blobs,folder/"render",
-                    width=self.plan["width"],height=self.plan["height"],samples=self.plan["samples"],
-                    camera_mode=camera_mode,**options)
+                if self.plan_index is not None and operation=="view" and cache_mode=="reuse":
+                    receipt=self.plan_index.render_cut(self.renderer,self.plan["camera_b"],folder/"render",
+                                                       expected_source_hash=base.source_hash)
+                    if receipt["source_hash"]!=graph.source_hash or receipt["projection_hash"]!=projection.source_hash:
+                        raise ValueError("camera render checkpoint binding mismatch")
+                    log["asset_staging"]="checkpoint-hardlink-or-copy"
+                    log["asset_work"]={k:receipt["work"][k] for k in ("asset_bytes_linked","asset_bytes_copied")}
+                    log["entry_point"]="forge.camera_plan_checkpoint.CameraPlanCheckpoint.render_cut"
+                else:
+                    receipt=self.renderer.render(projection,self.journal.blobs,folder/"render",
+                        width=self.plan["width"],height=self.plan["height"],samples=self.plan["samples"],
+                        camera_mode=camera_mode,**options)
+                    log["asset_staging"]="full"
             else:
                 receipt=blender_pbr.render(projection,self.journal.blobs,folder/"render",blender=self.blender,
                     width=self.plan["width"],height=self.plan["height"],samples=self.plan["samples"],
@@ -319,6 +350,9 @@ def display(session):
                         "CACHE graph="+log["graph_cache"],"RENDER "+log["renderer_cache"],
                         "CAMERA "+log.get("camera_compile","not a cut"),
                         "CAMERA RECEIPT "+log.get("camera_transaction",{}).get("receipt_hash","none"),
+                        "ASSET STAGING "+log.get("asset_staging","unverified"),
+                        "ASSET BYTES "+str(log.get("asset_work",{})),
+                        "PLAN PREP S "+str(log.get("render_plan_preparation_seconds")),
                         "CHECKPOINT PREP S "+str(log.get("camera_checkpoint_preparation_seconds")),
                         f"UI SUBMITTED {elapsed:.1f} ms","PHYSICAL TIME UNMEASURED",
                         "HOST ONLY / REALISM UNVERIFIED","RENDER complete; physical FAIL"]))
@@ -346,8 +380,11 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--journal",type=Path);p.add_argument("--plan",type=Path,required=True)
     p.add_argument("--out",type=Path);p.add_argument("--blender",default="blender")
-    p.add_argument("--prepare-camera",action="store_true",
-                   help="audit a camera checkpoint before triggers; preparation time is logged separately")
+    prep=p.add_mutually_exclusive_group()
+    prep.add_argument("--prepare-camera",action="store_true",
+                      help="audit a camera checkpoint before triggers; preparation time is logged separately")
+    prep.add_argument("--prepare-render-plan",action="store_true",
+                      help="prestage PBR assets for camera cuts; requires persistent process")
     p.add_argument("--process",choices=("fresh","persistent"),default="fresh",
                    help="persistent starts before the trigger; measure startup separately")
     p.add_argument("--summarize",type=Path,help="summarize local runs without opening a display")
@@ -362,6 +399,7 @@ def main():
     try:
         session.open_renderer()
         if a.prepare_camera:session.prepare_camera()
+        if a.prepare_render_plan:session.prepare_render_plan()
         display(session)
     finally:session.close()
 
