@@ -75,7 +75,7 @@ def load():
     f.argtypes = [ctypes.c_int, ctypes.c_int, P, P, P, P, ctypes.c_float, ctypes.c_float,
                   ctypes.c_int, P, P, P, P, P, P, P,
                   ctypes.c_int, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int,
-                  P, P, P, P, P, ctypes.c_int]
+                  P, P, P, P, P, P, P, P, ctypes.c_int]
     f.restype = None
     g = lib.forge_render_live
     g.argtypes = [ctypes.c_int, ctypes.c_int, P, P, P, P, ctypes.c_float, ctypes.c_float,
@@ -119,6 +119,13 @@ class NativeRuntime:
             self.gy = self.gcx = self.gcz = 0.0
             self.ghalf, self.gn = 1.0, 1
             self.ggrid, self.galb = f32(np.zeros(3)), f32(np.zeros(3))
+        views = getattr(fast, "views", None) or [None] * len(sc.spheres)
+        self.vdims = np.ascontiguousarray([list(v.shape[:4]) if v is not None else [0, 0, 0, 0] for v in views]
+                                          or [[0, 0, 0, 0]], dtype=np.int32)
+        vs = [v.reshape(-1) for v in views if v is not None]
+        self.views = f32(np.concatenate(vs) if vs else np.zeros(1))
+        sizes = [0 if v is None else v.size for v in views]
+        self.voff = np.ascontiguousarray(np.cumsum([0] + sizes)[:-1] if views else [0], dtype=np.int64)
         self.sky = f32(fast.sky)
         if fast._lut is None:
             fast.render_srgb8()   # builds the LUT
@@ -141,6 +148,7 @@ class NativeRuntime:
                self.grids.ctypes.data, self.nt.ctypes.data, self.nphi.ctypes.data, self.goff.ctypes.data,
                self.has_ground, self.gy, self.gcx, self.gcz, self.ghalf, self.gn,
                self.ggrid.ctypes.data, self.galb.ctypes.data, self.sky.ctypes.data,
+               self.vdims.ctypes.data, self.views.ctypes.data, self.voff.ctypes.data,
                self.lut.ctypes.data, out.ctypes.data, self.threads)
         return out
 

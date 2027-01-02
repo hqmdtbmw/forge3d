@@ -24,6 +24,37 @@ static inline void bilinear(const float *g, int na, int nb, float a, float b, in
     }
 }
 
+/* 4-D table (theta, phi, view angle, view azimuth) x RGB, bilinear in each pair */
+static inline void view_lookup(const float *T, const int *dims, float th, float ph, float al, float ps, float out[3]) {
+    int nt = dims[0], nph = dims[1], na = dims[2], nps = dims[3];
+    float v[4] = {th / 3.14159265359f * nt - 0.5f, ph / 6.28318530718f * nph - 0.5f,
+                  al / 1.57079632679f * na - 0.5f, ps / 6.28318530718f * nps - 0.5f};
+    int n[4] = {nt, nph, na, nps}, wrap[4] = {0, 1, 0, 1}, i0[4], i1[4];
+    float f[4];
+    for (int d = 0; d < 4; d++) {
+        float x = v[d];
+        if (wrap[d]) {
+            float fl = floorf(x);
+            int a = (int)fl;
+            f[d] = x - fl;
+            i0[d] = ((a % n[d]) + n[d]) % n[d];
+            i1[d] = (i0[d] + 1) % n[d];
+        } else {
+            x = clampf(x, 0.0f, (float)(n[d] - 1));
+            i0[d] = (int)x;
+            i1[d] = i0[d] + 1 < n[d] ? i0[d] + 1 : n[d] - 1;
+            f[d] = x - i0[d];
+        }
+    }
+    out[0] = out[1] = out[2] = 0.0f;
+    for (int c0 = 0; c0 < 2; c0++) for (int c1 = 0; c1 < 2; c1++) for (int c2 = 0; c2 < 2; c2++) for (int c3 = 0; c3 < 2; c3++) {
+        float w = (c0 ? f[0] : 1 - f[0]) * (c1 ? f[1] : 1 - f[1]) * (c2 ? f[2] : 1 - f[2]) * (c3 ? f[3] : 1 - f[3]);
+        long idx = ((((long)(c0 ? i1[0] : i0[0]) * nph + (c1 ? i1[1] : i0[1])) * na + (c2 ? i1[2] : i0[2])) * nps
+                    + (c3 ? i1[3] : i0[3])) * 3;
+        out[0] += w * T[idx]; out[1] += w * T[idx + 1]; out[2] += w * T[idx + 2];
+    }
+}
+
 #define FORGE_FAR 1e30f   /* "no hit" distance: finite, so the file can be built with -ffast-math */
 
 /* One row at a time, in structure-of-arrays passes, so the compiler can run
@@ -36,6 +67,7 @@ void forge_render(int w, int h, const float *eye, const float *fwd, const float 
                   const float *grids, const int *nt, const int *nphi, const long *goff,
                   int has_ground, float gy, float gcx, float gcz, float ghalf, int gn,
                   const float *ggrid, const float *galb, const float *sky,
+                  const int *vdims, const float *views, const long *voff,
                   const uint8_t *lut, uint8_t *out, int threads) {
     if (threads < 1) threads = 1;
     const float e0 = eye[0], e1 = eye[1], e2 = eye[2];
@@ -98,7 +130,18 @@ void forge_render(int w, int h, const float *eye, const float *fwd, const float 
             for (int j = 0; j < w; j++) {
                 float L[3] = {sky[0], sky[1], sky[2]};
                 int k = hit[j];
-                if (k >= 0 && k < ns) {
+                if (k >= 0 && k < ns && vdims[4 * k] > 0) {
+                    /* metal or glossy: outgoing light from the view table, by surface point and view */
+                    float st = sinf(th[j]), ct = cosf(th[j]), sp = sinf(ph[j]), cp = cosf(ph[j]);
+                    float n[3] = {st * cp, ct, st * sp}, et[3] = {ct * cp, -st, ct * sp}, ep[3] = {-sp, 0.0f, cp};
+                    float wo[3] = {-dx[j], -dy[j], -dz[j]};
+                    float cz = clampf(wo[0] * n[0] + wo[1] * n[1] + wo[2] * n[2], 0.0f, 1.0f);
+                    float al = acosf(cz);
+                    float ps = atan2f(wo[0] * ep[0] + wo[1] * ep[1] + wo[2] * ep[2],
+                                      wo[0] * et[0] + wo[1] * et[1] + wo[2] * et[2]);
+                    if (ps < 0) ps += 6.28318530718f;
+                    view_lookup(views + voff[k], vdims + 4 * k, th[j], ph[j], al, ps, L);
+                } else if (k >= 0 && k < ns) {
                     float g[3];
                     bilinear(grids + goff[k], nt[k], nphi[k], th[j] / 3.14159265359f * nt[k],
                              ph[j] / 6.28318530718f * nphi[k], 1, g);
