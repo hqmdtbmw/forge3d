@@ -67,6 +67,6 @@ class TestRecipe(unittest.TestCase):
                      dict(op="union", left=BOX), dict(op="mesh")):
             with self.assertRaises(ValueError):
                 solid(node)
-        for version in ("true", "2", '1,"version":1'):
+        for version in ("true", "3", '1,"version":1'):
             with self.assertRaises(ValueError):
                 compile_recipe('{"version":' + version + ',"solid":' + json.dumps(BALL) + '}')

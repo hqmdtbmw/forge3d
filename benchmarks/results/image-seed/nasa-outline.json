@@ -1,0 +1,196 @@
+{
+  "annotation": {
+    "colour": "embedded ICC converted to sRGB, metadata removed",
+    "crop": [
+      140,
+      8,
+      315,
+      183
+    ],
+    "mask_filter": "nearest",
+    "photo_filter": "Lanczos",
+    "polygon": [
+      [
+        165,
+        64
+      ],
+      [
+        177,
+        43
+      ],
+      [
+        206,
+        24
+      ],
+      [
+        229,
+        16
+      ],
+      [
+        251,
+        18
+      ],
+      [
+        271,
+        28
+      ],
+      [
+        286,
+        42
+      ],
+      [
+        299,
+        62
+      ],
+      [
+        302,
+        81
+      ],
+      [
+        294,
+        101
+      ],
+      [
+        279,
+        118
+      ],
+      [
+        270,
+        136
+      ],
+      [
+        258,
+        152
+      ],
+      [
+        251,
+        165
+      ],
+      [
+        228,
+        176
+      ],
+      [
+        203,
+        174
+      ],
+      [
+        185,
+        163
+      ],
+      [
+        173,
+        146
+      ],
+      [
+        163,
+        128
+      ],
+      [
+        153,
+        109
+      ],
+      [
+        152,
+        84
+      ]
+    ],
+    "resample": [
+      32,
+      32
+    ],
+    "type": "hand-drawn coarse outline"
+  },
+  "blender": {
+    "blender_probes": {
+      "count": 27,
+      "failed": 0,
+      "failures": [],
+      "max_distance_error": 3.3657827108735106e-08,
+      "passed": true
+    },
+    "glb_probes": {
+      "count": 27,
+      "failed": 0,
+      "failures": [],
+      "max_distance_error": 1.4901161138336505e-09,
+      "passed": true
+    },
+    "structural_pass": true,
+    "version": "4.3.2",
+    "wall_seconds": 5.75505182500001
+  },
+  "bundle_replay": {
+    "physical_proof": false,
+    "realism_pass": false,
+    "silhouette_pass": true,
+    "source_hash": "5d38fb00bb1e6f477f7e204ccecd3b36ce16597c60e64519a0554555915a44e0",
+    "verified": true
+  },
+  "identity": "UNVERIFIED",
+  "mesh_history_revisions": 2,
+  "mesh_history_verified": true,
+  "note": "Real photograph, approximate mask, single-view depth prior. Front IoU is not independent identity or 3D evidence. No anatomical or motion claim.",
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.image-seed-study/1",
+  "realism": "FAIL",
+  "seed": {
+    "bundle_hash": "79a0cc18bba61570ba664934633c868b2c969bfe1df0b4ffdb5ecaee6064b6bd",
+    "calibration": "registered orthographic axes; one pixel per cubic cell",
+    "cell_m": 0.01,
+    "depth_cells": 8,
+    "implementation_sha256": {
+      "image_seed.py": "af764d7b9b92ba4b11b48141269b1a89e84a659968d9f9351a183bba35b7a03f",
+      "mesh_solid.py": "5d00a4af3b92a45f027d66b4622d46843e8fae9f382dabf4b862def02eb2bbed"
+    },
+    "inferred": [
+      "all unobserved geometry",
+      "material albedo",
+      "surface between samples",
+      "depth extrusion"
+    ],
+    "mask_mode": "luma",
+    "min_iou": 0.9,
+    "note": "Visual hull seed only; hidden concavities, identity, texture, rig and motion are unverified.",
+    "observed": [
+      "front"
+    ],
+    "occupied_cells": 4576,
+    "physical_proof": false,
+    "protocol": "forge.image-seed/1",
+    "realism_pass": false,
+    "silhouette_iou": {
+      "front": 1.0
+    },
+    "silhouette_pass": true,
+    "source_hash": "5d38fb00bb1e6f477f7e204ccecd3b36ce16597c60e64519a0554555915a44e0",
+    "threshold": 128,
+    "triangles": 14728,
+    "vertices": 7366,
+    "views": {
+      "front": {
+        "foreground_pixels": 572,
+        "image": {
+          "bytes": 2599,
+          "height": 32,
+          "sha256": "68c9a0ddeacc631dfeaa55f099400a12fd19af3ad19a7ffdb7a8a07dac653df8",
+          "width": 32
+        },
+        "mask": {
+          "bytes": 172,
+          "height": 32,
+          "sha256": "f1d2b67f8ae2c682b2d8a38755e37197defd79356df4403357aba2bb3b5f2662",
+          "width": 32
+        }
+      }
+    },
+    "volume_shape_zyx": [
+      8,
+      32,
+      32
+    ]
+  },
+  "source_license": "public domain per scikit-image/NASA",
+  "source_sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5",
+  "source_url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/astronaut.png"
+}

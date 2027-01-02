@@ -3,7 +3,7 @@
 These are views of canonical kernel operations, not a second scene database.
 """
 KIND_TO_ACTION={
-    "sphere":"solid.define","box":"solid.define","cylinder":"solid.define",
+    "sphere":"solid.define","box":"solid.define","cylinder":"solid.define","mesh":"solid.define",
     "union":"solid.define","intersection":"solid.define","difference":"solid.define",
     "material":"material.define","instance":"instance.place","group":"group.define"}
 EDIT_FIELDS={"sphere":{"center","radius"},"box":{"center","size"},
@@ -12,7 +12,7 @@ EDIT_FIELDS={"sphere":{"center","radius"},"box":{"center","size"},
 
 CONTRACTS={
     "solid.define":{
-        "applicability":"Bounded Y-up CRR primitives and binary CSG only.",
+        "applicability":"Bounded Y-up CRR primitives, closed identified triangle meshes and binary CSG.",
         "preconditions":["validated parameters","ordered existing solid operands"],
         "effects":["construct Blender mesh or exact Boolean modifier graph"],
         "protected":["semantic IDs","operand ordering","source hash"],

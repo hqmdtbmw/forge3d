@@ -124,13 +124,19 @@ def _fields(obj, names):
         raise ValueError(f"expected fields {names}")
 
 
-def _compile(node, depth=0):
+def _compile(node, depth=0, version=1):
     if depth > 64 or not isinstance(node, dict):
         raise ValueError("invalid solid or nesting beyond 64")
     op = node.get("op")
     if op in ("union", "intersection", "difference"):
         _fields(node, "op left right")
-        return _combine(op, _compile(node["left"], depth + 1), _compile(node["right"], depth + 1))
+        return _combine(op, _compile(node["left"], depth + 1, version),
+                        _compile(node["right"], depth + 1, version))
+    if op == "mesh" and version == 2:
+        _fields(node, "op vertices triangles vertex_ids face_ids" +
+                (" provenance" if "provenance" in node else ""))
+        from .mesh_solid import compile_mesh
+        return compile_mesh({k:v for k,v in node.items() if k!="op"}).boundaries
     if op == "box":
         _fields(node, "op center size")
         half = tuple(_positive(v) / 2 for v in _vector(node["size"]))
@@ -163,9 +169,9 @@ def _unique(items):
 def compile_recipe(source: str) -> Solid:
     recipe = json.loads(source, object_pairs_hook=_unique)
     _fields(recipe, "version solid")
-    if type(recipe["version"]) is not int or recipe["version"] != 1:
-        raise ValueError("expected CRR version 1")
-    return Solid(_compile(recipe["solid"]))
+    if type(recipe["version"]) is not int or recipe["version"] not in (1,2):
+        raise ValueError("expected CRR version 1 or 2")
+    return Solid(_compile(recipe["solid"],version=recipe["version"]))
 
 
 def combine_solids(op: str, left: Solid, right: Solid) -> Solid:

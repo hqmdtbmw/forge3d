@@ -24,7 +24,7 @@ from .scenegraph import canonical, compile_graph, digest
 from .graph_render import fit_camera
 from .blender_contracts import KIND_TO_ACTION, EDIT_FIELDS, EDIT_OP, describe
 
-SOLIDS={"sphere","box","cylinder","union","intersection","difference"}
+SOLIDS={"sphere","box","cylinder","mesh","union","intersection","difference"}
 KINDS=SOLIDS|{"material","instance","group"}
 WORKER=Path(__file__).with_name("_blender_worker.py")
 MAX_NODES=4096
@@ -37,7 +37,7 @@ def capabilities():
         "contracts":describe(),
         "coordinate_system":"FORGE legacy Y-up -> Blender Z-up",
         "verification":["source-hash","typed-actions","analytic-ray-probes","artifact-hashes"],
-        "limitations":["no world bindings, planes, animation, rigs, garments or arbitrary meshes",
+        "limitations":["no world bindings, planes, animation, rigs, garments or open meshes",
                        "mesh tessellation is finite; ray gates measure sampled geometry only",
                        "PNG comparison is not identity or physical-realism certification"]}
 
@@ -201,8 +201,15 @@ def apply_actions(graph, envelope, *, parent_receipt=None):
         if key not in graph.nodes:
             raise ValueError("unknown semantic node")
         node=graph.nodes[key];kind=node.kind
-        want=EDIT_OP.get(kind)
         params=action["params"]
+        if kind=="mesh" and action["op"]=="mesh.move":
+            from .dissection_mesh import move
+            if not isinstance(params,dict) or set(params)!={"vertices"}:
+                raise ValueError("invalid mesh move action")
+            vertices=move(node.spec(),params["vertices"])
+            patches.append({"op":"set","node":key,"path":["params","vertices"],"value":vertices})
+            continue
+        want=EDIT_OP.get(kind)
         if (want is None or action["op"]!=want or not isinstance(params,dict) or not params
                 or set(params)-allowed[kind]):
             raise ValueError("unsupported typed Blender edit")
@@ -428,7 +435,7 @@ def execute(graph,output,*,blender="blender",width=128,height=96,samples=8,
                  "loss_manifest":{"geometry":"finite tessellation; sampled probes only",
                    "material":"legacy albedo; fixed roughness 0.5, metallic 0",
                    "glb_csg":"evaluated mesh; editable construction remains in plan and blend",
-                   "unsupported":["rigs","garments","animation","arbitrary meshes","world simulation"]},
+                   "unsupported":["rigs","garments","animation","open/non-manifold meshes","world simulation"]},
                  "worker_wall_seconds":elapsed,
                  "wall_seconds":time.perf_counter()-total_started,
                  "physical_proof":False,"realism_pass":False}

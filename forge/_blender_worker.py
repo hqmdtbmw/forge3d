@@ -24,7 +24,9 @@ def xyz(v):
 def mesh_for(n):
     p,kind=n["params"],n["kind"]
     vertices=[];faces=[];smooth=False
-    if kind=="box":
+    if kind=="mesh":
+        vertices=p["vertices"];faces=p["triangles"]
+    elif kind=="box":
         c=p["center"];h=[v/2 for v in p["size"]]
         signs=[(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),
                (-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]
@@ -83,7 +85,7 @@ def run(plan,out):
     if p["protocol"]!="forge.blender-plan/1":
         raise ValueError("unsupported plan protocol")
     nodes={}
-    kinds={"solid.define":{"sphere","box","cylinder","union","intersection","difference"},
+    kinds={"solid.define":{"sphere","box","cylinder","mesh","union","intersection","difference"},
            "material.define":{"material"},"instance.place":{"instance"},"group.define":{"group"}}
     for a in p["actions"]:
         if set(a)!={"op","id","kind","params","inputs"} or a["op"] not in kinds:
@@ -121,7 +123,7 @@ def run(plan,out):
         return o
     def solid(key,translation,instance):
         n=nodes[key];kind=n["kind"]
-        if kind in ("sphere","box","cylinder"):
+        if kind in ("sphere","box","cylinder","mesh"):
             if key not in mesh_cache:mesh_cache[key]=mesh_for(n)
             o=link(bpy.data.objects.new("FORGE "+key,mesh_cache[key]))
             o.location=xyz(translation)
