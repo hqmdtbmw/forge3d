@@ -1,0 +1,78 @@
+{
+  "bundle_replay": {
+    "evidence_hash": "ae20584b8a035b19b43f1d726fd24dd82db131c19093169c3e08f4456dda7471",
+    "full_fidelity_pass": false,
+    "graph_hash": "11dd5e76f24b13547b16659aa57fd729084fb75d5d328fb72f673718a863223d",
+    "physical_proof": false,
+    "verified": true
+  },
+  "evidence_hash": "ae20584b8a035b19b43f1d726fd24dd82db131c19093169c3e08f4456dda7471",
+  "full_fidelity": "FAIL",
+  "geometry_parity": {
+    "instances": 1,
+    "max_world_error_m": 0.0,
+    "passed": true,
+    "scope": "positions, triangle winding, instance bindings and base-colour factors only",
+    "vertices_checked": 70074
+  },
+  "graph_hash": "11dd5e76f24b13547b16659aa57fd729084fb75d5d328fb72f673718a863223d",
+  "license": "CC0-1.0",
+  "losses": [
+    {
+      "action": "retained-in-original-source-only",
+      "feature": "geometry.NORMAL",
+      "protected": true
+    },
+    {
+      "action": "retained-in-original-source-only",
+      "feature": "geometry.TANGENT",
+      "protected": true
+    },
+    {
+      "action": "retained-in-original-source-only",
+      "feature": "geometry.TEXCOORD_0",
+      "protected": true
+    },
+    {
+      "action": "retained-in-original-source-only",
+      "feature": "material.base_color_texture",
+      "protected": true
+    },
+    {
+      "action": "retained-in-original-source-only",
+      "feature": "material.metal_rough_factors",
+      "protected": true
+    },
+    {
+      "action": "retained-in-original-source-only",
+      "feature": "material.metal_rough_texture",
+      "protected": true
+    },
+    {
+      "action": "retained-in-original-source-only",
+      "feature": "material.normalTexture",
+      "protected": true
+    },
+    {
+      "action": "retained-in-original-source-only",
+      "feature": "material.occlusionTexture",
+      "protected": true
+    }
+  ],
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.gltf-seed-study/1",
+  "realism": "FAIL",
+  "scope": "Real static source geometry; original PBR textures and vertex streams are retained in the source bundle, not rendered or reconstructed by this adapter.",
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/SciFiHelmet",
+  "source_bytes": 30286979,
+  "source_commit": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "source_sha256": {
+    "SciFiHelmet.bin": "6a7af42896359f8e0d9ba65260cbb7b1a1d36aa787439d3775a48aba1f9a25ba",
+    "SciFiHelmet.gltf": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a",
+    "SciFiHelmet_AmbientOcclusion.png": "95823e77b0a6e45308b53be4fdf1b7a7b6ac085c190dc1c5ef47097d0e35eb2f",
+    "SciFiHelmet_BaseColor.png": "bda08dd029775ea0964d5721b779a639da091222eaa750233ba34e01e3eeace2",
+    "SciFiHelmet_MetallicRoughness.png": "f38f025af3201697679e2a04ba4cf01b4506e68ce4e0e0f09c268a7dfb80b2c3",
+    "SciFiHelmet_Normal.png": "437c034b60900b503bb41be3328011ab3b7602c8454f8eebcab98929ea25fe99"
+  },
+  "wall_seconds": 12.85375115900024
+}
