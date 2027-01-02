@@ -1,0 +1,28 @@
+{
+  "protocol": "forge.observed-visit-glb/1",
+  "scene_sha256": "66b6084a1f571900bb1a5eae6c22f69b5ac76cf4e376f821d4d35bc3922e5974",
+  "export_sha256": "5ed01827d351e099e804ff29bba564e082e765710355b05b29079773c210e1ed",
+  "bytes": 77350704,
+  "parts": {
+    "Visit | boots": 3359,
+    "Visit | denim": 9488,
+    "Visit | exposed_skin": 8586,
+    "Visit | handheld": 231,
+    "Visit | head_hair": 2412,
+    "Visit | knit_hat": 3467,
+    "Visit | outerwear": 23940,
+    "Visit | uncertain": 1105
+  },
+  "morph_channels": 8,
+  "fps": 24.0,
+  "frames": [
+    1,
+    90
+  ],
+  "wall_ms": 19849.57055799987,
+  "blender": "4.3.2",
+  "portable_pose": "UNVERIFIED_REIMPORT_REQUIRED",
+  "physical": "FAIL_NOT_CAPTURED",
+  "realism": "FAIL_UNVALIDATED",
+  "scope": "Observed surface pieces only; no hidden body or anatomical rig."
+}

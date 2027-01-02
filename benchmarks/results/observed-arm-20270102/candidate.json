@@ -1,0 +1,51 @@
+{
+  "protocol": "forge.observed-arm-candidate/1",
+  "source_scene_sha256": "1b5d005fa77c3303532bf631558ac1f355a5e7fd694a70d72e4622ed52b69a33",
+  "source_obj_sha256": "82b2f4d603fd305d507f83f492e90604458a8c5c15f86f7e5ea53028ffbaf6ea",
+  "output_scene_sha256": "66b6084a1f571900bb1a5eae6c22f69b5ac76cf4e376f821d4d35bc3922e5974",
+  "implementation_sha256": "25594694486283b99631a8749bc235e29add7a546cde259e981c446ee03dd7c2",
+  "solver_sha256": "e97e148e045c87a5e1c1a94c83e566ea3dabde8e70fe6969e864e2225a71810a",
+  "seed_vertices": 1814,
+  "blend_radius_m": 0.075,
+  "angle_degrees": 6.0,
+  "max_source_delta_m": 0.03471454326005527,
+  "parts": {
+    "Visit | boots": {
+      "affected_vertices": 0,
+      "vertices": 3359
+    },
+    "Visit | denim": {
+      "affected_vertices": 0,
+      "vertices": 9488
+    },
+    "Visit | outerwear": {
+      "affected_vertices": 1329,
+      "vertices": 23940
+    },
+    "Visit | head_hair": {
+      "affected_vertices": 0,
+      "vertices": 2412
+    },
+    "Visit | knit_hat": {
+      "affected_vertices": 0,
+      "vertices": 3467
+    },
+    "Visit | exposed_skin": {
+      "affected_vertices": 1173,
+      "vertices": 8586
+    },
+    "Visit | handheld": {
+      "affected_vertices": 231,
+      "vertices": 231
+    },
+    "Visit | uncertain": {
+      "affected_vertices": 0,
+      "vertices": 1105
+    }
+  },
+  "wall_ms": 14786.723832999996,
+  "motion_realism": "FAIL_UNVALIDATED",
+  "collision": "UNVERIFIED",
+  "physical_timed_visible": "FAIL_NOT_CAPTURED",
+  "scope": "Candidate phone-arm movement; no full anatomy or general motion claim."
+}

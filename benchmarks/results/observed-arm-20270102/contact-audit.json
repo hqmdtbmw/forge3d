@@ -1,0 +1,72 @@
+{
+  "protocol": "forge.observed-arm-audit/1",
+  "scene_sha256": "66b6084a1f571900bb1a5eae6c22f69b5ac76cf4e376f821d4d35bc3922e5974",
+  "scan_sha256": "82b2f4d603fd305d507f83f492e90604458a8c5c15f86f7e5ea53028ffbaf6ea",
+  "audit_sha256": "4492feacaf02007a915ecd4783a7cc3002d5be1b01a034b7c80b92ae27d439e9",
+  "moving_triangles": 3596,
+  "fixed_triangles": 95174,
+  "excluded_transition_triangles": 1228,
+  "rows": [
+    {
+      "frame": 1,
+      "baseline_pairs": 0,
+      "candidate_pairs": 0,
+      "new_pairs": 0,
+      "removed_pairs": 0,
+      "new_pair_witnesses": [],
+      "seam_max_m": 0.0,
+      "max_lift_displacement_m": 0.0,
+      "max_fixed_vertex_displacement_m": 0.0
+    },
+    {
+      "frame": 20,
+      "baseline_pairs": 0,
+      "candidate_pairs": 0,
+      "new_pairs": 0,
+      "removed_pairs": 0,
+      "new_pair_witnesses": [],
+      "seam_max_m": 0.0,
+      "max_lift_displacement_m": 0.010414393965930127,
+      "max_fixed_vertex_displacement_m": 0.0
+    },
+    {
+      "frame": 38,
+      "baseline_pairs": 0,
+      "candidate_pairs": 0,
+      "new_pairs": 0,
+      "removed_pairs": 0,
+      "new_pair_witnesses": [],
+      "seam_max_m": 0.0,
+      "max_lift_displacement_m": 0.03471452274031204,
+      "max_fixed_vertex_displacement_m": 0.0
+    },
+    {
+      "frame": 58,
+      "baseline_pairs": 0,
+      "candidate_pairs": 0,
+      "new_pairs": 0,
+      "removed_pairs": 0,
+      "new_pair_witnesses": [],
+      "seam_max_m": 0.0,
+      "max_lift_displacement_m": 0.02950732575737323,
+      "max_fixed_vertex_displacement_m": 0.0
+    },
+    {
+      "frame": 76,
+      "baseline_pairs": 0,
+      "candidate_pairs": 0,
+      "new_pairs": 0,
+      "removed_pairs": 0,
+      "new_pair_witnesses": [],
+      "seam_max_m": 0.0,
+      "max_lift_displacement_m": 0.0,
+      "max_fixed_vertex_displacement_m": 0.0
+    }
+  ],
+  "sampled_core_contact_gate": "PASS",
+  "seam_gate": "PASS",
+  "motion_realism": "FAIL_UNVALIDATED",
+  "physical_timed_visible": "FAIL_NOT_CAPTURED",
+  "scope": "Static triangle overlap at sampled frames, core vs fixed only; transitions and continuous contacts unverified.",
+  "wall_ms": 14652.837058999921
+}
