@@ -1,0 +1,41 @@
+{
+  "evidence_hash": "e10cb67060166cde7869a803336a0ee75628cc3a0b1c6f8293f0a2ae1772cc07",
+  "local_wall_seconds": {
+    "migrate": 6.145292784000048,
+    "verify": 6.178777705999892
+  },
+  "migration": {
+    "asset_bytes": 29161718,
+    "asset_objects": 7,
+    "evidence_hash": "08a4722ecc8d2f0332b7cfb9bcf6e835aeca0478c0b1b5b58e86a0a1081f04a8",
+    "history_replayed": false,
+    "protocol": "forge.journal-migration/1",
+    "scope": "Verified snapshot under the current compiler; retain the source journal for historical receipts.",
+    "source_assets": "957d9a4bd8aa35107f3a5643be6ba39648fce64d0f11086239ff61dfaf33e22f",
+    "source_engine": "fe15fc002046a8a60ac5f68e4bd5c547953b5e4c2a2b4030f3b9a57cfba85d4b",
+    "source_hash": "9b16150771b4153804706da7343f6c1b9a959e5a5e8ebbe363460f49627747e0",
+    "source_revision": "266029060398f35db96bb4e3bddf2f431f639196aa7caafd9a2b322a76829e28",
+    "target_assets": "957d9a4bd8aa35107f3a5643be6ba39648fce64d0f11086239ff61dfaf33e22f",
+    "target_engine": "b09c34916694990b7b5514ae1ddd8251d57f0239fb5d6b1bf2fb8916d7e0eda7",
+    "target_revision": "5806e3b99d58fd6c192d8ad5ac0c350a79167406c722c3b782c8b2f1ccb24549"
+  },
+  "old_checkout_rejected": true,
+  "passed": true,
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.journal-migration-study/1",
+  "realism": "FAIL",
+  "scope": "Real CC0 asset closure; incompatible runtime marker is simulated. No historical execution or visual/physical equivalence is claimed.",
+  "simulated_old_runtime": true,
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/SciFiHelmet",
+  "source_commit": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "source_sha256": {
+    "SciFiHelmet.bin": "6a7af42896359f8e0d9ba65260cbb7b1a1d36aa787439d3775a48aba1f9a25ba",
+    "SciFiHelmet.gltf": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a",
+    "SciFiHelmet_AmbientOcclusion.png": "95823e77b0a6e45308b53be4fdf1b7a7b6ac085c190dc1c5ef47097d0e35eb2f",
+    "SciFiHelmet_BaseColor.png": "bda08dd029775ea0964d5721b779a639da091222eaa750233ba34e01e3eeace2",
+    "SciFiHelmet_MetallicRoughness.png": "f38f025af3201697679e2a04ba4cf01b4506e68ce4e0e0f09c268a7dfb80b2c3",
+    "SciFiHelmet_Normal.png": "437c034b60900b503bb41be3328011ab3b7602c8454f8eebcab98929ea25fe99"
+  },
+  "source_unchanged": true,
+  "verified": true
+}
