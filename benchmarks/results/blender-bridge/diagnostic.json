@@ -1,0 +1,79 @@
+{
+  "benchmark_law": {
+    "build_preview_video_export": "one local build only; video not measured",
+    "energy": "not measured",
+    "largest_ai_comparator": "not measured",
+    "model_calls_in_verifier": 0,
+    "model_tier": "none; deterministic verifier",
+    "proposal_cost": "not measured",
+    "quality_enhancement": "no quality gain claimed",
+    "separability": "canonical solid/material/instance IDs; GLB bakes CSG"
+  },
+  "blender_geometry": {
+    "count": 54,
+    "failed": 0,
+    "failures": [],
+    "max_distance_error": 4.234850232303147e-05,
+    "passed": true
+  },
+  "blender_version": "4.3.2",
+  "frontier_comparison": false,
+  "independent_glb_geometry": {
+    "geometry_probes": {
+      "count": 54,
+      "failed": 0,
+      "failures": [],
+      "max_distance_error": 4.234686544694194e-05,
+      "passed": true
+    },
+    "instances": 2,
+    "material_ids_preserved": true,
+    "passed": true
+  },
+  "note": "Synthetic analytic regression only; no reference photograph, character, physical capture, frontier comparison or production visual proof. No render is presented as a proof.",
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.blender-regression-study/1",
+  "realism": "FAIL",
+  "reference_loop_seconds": 4.860642323000093,
+  "reference_runs": [
+    {
+      "geometry_passed": true,
+      "index": 0,
+      "metrics": {
+        "alpha_iou": 0.5111111111111111,
+        "linear_rmse": 0.07992433124019667,
+        "mean_delta_e2000": 1.6390632556717877,
+        "ssim": 0.8866321332104876
+      },
+      "passed": false
+    },
+    {
+      "geometry_passed": true,
+      "index": 1,
+      "metrics": {
+        "alpha_iou": 1.0,
+        "linear_rmse": 0.0,
+        "mean_delta_e2000": 0.0,
+        "ssim": 1.0
+      },
+      "passed": true
+    }
+  ],
+  "resolution": [
+    64,
+    48
+  ],
+  "runtime": {
+    "machine": "x86_64",
+    "platform": "linux",
+    "python": "3.12.16"
+  },
+  "samples": 4,
+  "selected": 1,
+  "source": "repository analytic CSG regression fixture",
+  "source_hash": "09e9360366dff25d1913ca925060ddc1cf57d4569be9b9e4601b2d2caf248188",
+  "structural_pass": true,
+  "vertical_fov_deg": 39.99999849896589,
+  "wall_seconds": 3.92494775199998,
+  "worker_sha256": "02f4f5a364a0e5d7024cb60e835d2954a85bf9b18a2de3c24fed249555d72f13"
+}
