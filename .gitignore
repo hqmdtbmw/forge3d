@@ -3,3 +3,5 @@ node_modules/
 proofs/frames-mechanism/
 *.log
 .DS_Store
+__pycache__/
+*.pyc

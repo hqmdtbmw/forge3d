@@ -32,6 +32,17 @@ class Motion:
     facing: np.ndarray = field(default_factory=lambda: FORWARD.copy())
 
 
+def turned(m: Motion, yaw: float, offset=(0.0, 0.0)) -> Motion:
+    """The same motion walked in another direction: turned by yaw radians about +y
+    (0 keeps +x; pi/2 faces -z) and moved by offset (x, z)."""
+    c, s = np.cos(yaw), np.sin(yaw)
+    R = np.array([[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]])
+    o = np.array([offset[0], 0.0, offset[1]])
+    fc = np.asarray(m.facing, dtype=float)
+    return Motion(m.t, {k: v @ R.T + o for k, v in m.joints.items()}, m.biped, m.ground_y,
+                  m.label + f" turned {np.degrees(yaw):.0f} deg", fc @ R.T)
+
+
 def _minjerk(s):
     s = np.clip(s, 0, 1)
     return s ** 3 * (10 - 15 * s + 6 * s * s)

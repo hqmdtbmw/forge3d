@@ -58,12 +58,21 @@ def _bone_ref(parent: str):
     return FORWARD
 
 
-def bone_transforms(joints_now: dict, rest: dict, b: Biped) -> dict:
-    """For each bone (parent, child): rotation R and the parent's position, rest -> now."""
+def facing_at(m: Motion, f: int) -> np.ndarray:
+    """The direction the character faces at frame f (one vector, or one per frame)."""
+    fc = np.asarray(m.facing, dtype=float)
+    return fc[f] if fc.ndim == 2 else fc
+
+
+def bone_transforms(joints_now: dict, rest: dict, b: Biped, facing=None) -> dict:
+    """For each bone (parent, child): rotation R and the parent's position, rest -> now.
+    A bone's twist is fixed by the direction the character faces now (the rest pose
+    faces +x), so a character walking any way skins like one walking along +x."""
+    ref_now = FORWARD if facing is None else np.asarray(facing, dtype=float)
     out = {}
     for parent, child, _ in b.bones():
         r0 = _frame(rest[child] - rest[parent], _bone_ref(parent))
-        r1 = _frame(joints_now[child] - joints_now[parent], _bone_ref(parent))
+        r1 = _frame(joints_now[child] - joints_now[parent], ref_now)
         out[(parent, child)] = (r1 @ r0.T, rest[parent], joints_now[parent])
     return out
 
@@ -101,8 +110,8 @@ def bind(parts, b: Biped, garments=None) -> list[BoundPart]:
     return out
 
 
-def deform(bound: list[BoundPart], joints_now: dict, b: Biped) -> list[np.ndarray]:
-    tr = bone_transforms(joints_now, rest_joints(b), b)
+def deform(bound: list[BoundPart], joints_now: dict, b: Biped, facing=None) -> list[np.ndarray]:
+    tr = bone_transforms(joints_now, rest_joints(b), b, facing)
     out = []
     for p in bound:
         if p.blend is None:
@@ -246,7 +255,7 @@ def surface_report(bound: list[BoundPart], m: Motion, every: int = 1) -> dict:
     frames = range(0, len(m.t), every)
     for f in frames:
         now = {k: v[f] for k, v in m.joints.items()}
-        Vs = deform(bound, now, b)
+        Vs = deform(bound, now, b, facing_at(m, f))
         low = min(V[:, 1].min() for V in Vs) - m.ground_y
         if low < -1e-4:
             counts["ground_penetration"] += 1
@@ -262,7 +271,7 @@ def surface_report(bound: list[BoundPart], m: Motion, every: int = 1) -> dict:
                 counts["volume_change"] += 1
                 worst["volume_change"] = max(worst["volume_change"], dv)
         if touching:
-            tr = bone_transforms(now, rest, b)
+            tr = bone_transforms(now, rest, b, facing_at(m, f))
             for i, j, J in touching:
                 gap = float(np.linalg.norm(_carry(bound[i], J, tr) - _carry(bound[j], J, tr)))
                 if gap > 0.002:
