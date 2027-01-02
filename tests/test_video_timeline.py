@@ -70,6 +70,19 @@ def test_missing_or_linked_frame_never_decodes_as_valid(tmp_path):
     with pytest.raises(ValueError,match="linked"):video.confined(root,"frames","outside")
 
 
+@pytest.mark.parametrize("fps",[(1,1),(2,1),(24000,1001)])
+def test_short_lossless_stream_uses_average_rate_and_checks_pts(tmp_path,fps):
+    if not all(shutil.which(x) for x in ("ffmpeg","ffprobe")):
+        pytest.skip("FFmpeg required")
+    from PIL import Image
+    frames=tmp_path/"frames";frames.mkdir()
+    for i in range(2):
+        Image.new("RGB",(64,48),(i*100,30,40)).save(frames/f"frame-{i:06d}.png")
+    video.encode(frames,tmp_path/"video.mkv",Fraction(*fps),"ffmpeg")
+    result=video.verify_video(tmp_path,{"fps":list(fps),"frames":2,"width":64,"height":48})
+    assert result["pixel_exact"] and result["fps"]==str(Fraction(*fps))
+
+
 def test_bundle_contains_editable_source_and_lossless_frames(tmp_path):
     if not all(shutil.which(x) for x in ("blender","ffmpeg","ffprobe")):
         pytest.skip("Blender and FFmpeg required")
