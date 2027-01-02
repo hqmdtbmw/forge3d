@@ -16,7 +16,7 @@ dev = ["pytest>=7"]
 include = ["forge*"]
 
 [tool.setuptools.package-data]
-forge = ["scenes/*.json"]
+forge = ["scenes/*.json", "runtime_native.c"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

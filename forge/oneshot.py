@@ -96,6 +96,8 @@ def main(argv=None) -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("asset", type=Path)
     ap.add_argument("--json", type=Path)
+    ap.add_argument("--diagnostic", action="store_true",
+                    help="exit 0 when every measured gate passes, leaving unverified gates out")
     a = ap.parse_args(argv)
     rep = run(a.asset)
     for name, g in rep["gates"].items():
@@ -107,7 +109,9 @@ def main(argv=None) -> int:
     print(f"one-shot gate: {'PASS' if rep['one_shot_passed'] else 'NOT YET (unverified gates count as fails)'}")
     if a.json:
         a.json.write_text(json.dumps(rep, indent=2, default=float))
-    return 0
+    if a.diagnostic:   # unverified gates are reported, not passed
+        return 0 if all(g["passed"] for g in rep["gates"].values() if g.get("status") != "UNVERIFIED") else 1
+    return 0 if rep["one_shot_passed"] else 1
 
 
 if __name__ == "__main__":

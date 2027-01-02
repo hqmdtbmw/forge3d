@@ -45,6 +45,20 @@ def test_movie_export_is_encoded_invisibly(tmp_path):
     assert r["realtime_factor"] > 0
 
 
+def test_native_runtime_matches_python_runtime():
+    from forge.runtime_native import NativeRuntime, load
+    if load() is None:
+        pytest.skip("no C compiler on this machine")
+    sc = scene(160, 90)
+    b = bake(sc, samples=16)
+    fr = FastRuntime(sc, b)
+    nr = NativeRuntime(fr)
+    for ang in (0, 75, 160, 250):
+        cam = orbit_camera(sc, ang)
+        a = fr.render_srgb8(cam).astype(float) / 255
+        n = nr.render_srgb8(cam).astype(float) / 255
+        assert ssim(a, n) > 0.9999
+        assert np.mean(np.abs(a - n) > 2 / 255) < 1e-3   # a few silhouette pixels may round the other way
 def test_fast_runtime_keeps_off_axis_spheres_whole():
     """Wide lens, sphere far off the optical axis: the screen bounds must not clip it."""
     sc = Scene(camera=Camera(position=(0, 0.5, 0), look_at=(0, 0.5, 1), fov_deg=100, width=160, height=90),
@@ -78,7 +92,39 @@ def test_movie_export_streams_with_bounded_memory(tmp_path):
     mv.ProcessPoolExecutor.submit = counting
     try:
         sc = scene(64, 36)
-        mv.export_movie(sc, bake(sc, samples=8), tmp_path / "m.mp4", seconds=4, fps=24, workers=2)
+        mv.export_movie(sc, bake(sc, samples=8), tmp_path / "m.mp4", seconds=4, fps=24, workers=2, use_native=False)
     finally:
         mv.ProcessPoolExecutor.submit = real_submit
     assert calls["max"] <= 2 * 2 + 1   # tasks in flight (each a batch of mv.BATCH frames)
+
+
+def test_native_runtime_off_axis_inside_sphere_and_thread_limit():
+    from forge.runtime_native import NativeRuntime, load
+    if load() is None:
+        pytest.skip("no C compiler on this machine")
+    sc = scene()
+    b = bake(sc, samples=8)
+    fr = FastRuntime(sc, b)
+    for threads in (1, 3):
+        nr = NativeRuntime(fr, threads=threads)
+        for cam in (Camera(position=(0.0, 0.5, 0.1), look_at=(0, 0.5, 1), width=48, height=27),
+                    Camera(position=(-1.5, 0.5, -1.5), look_at=(1.5, 0.5, 1.5), fov_deg=100, width=64, height=36)):
+            a = fr.render_srgb8(cam).astype(float) / 255
+            n = nr.render_srgb8(cam).astype(float) / 255
+            assert ssim(a, n) > 0.9999
+
+
+def test_native_load_survives_an_unwritable_cache(tmp_path, monkeypatch):
+    import forge.runtime_native as rn
+    real_mkdir = Path.mkdir
+
+    def refuse(self, *a, **k):
+        if "runtime_native" in str(self):
+            raise PermissionError("read-only cache")
+        return real_mkdir(self, *a, **k)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    monkeypatch.setattr(Path, "mkdir", refuse)
+    monkeypatch.setattr(rn, "_LIB", None)
+    monkeypatch.setattr(rn, "_TRIED", False)
+    lib = rn.load()          # builds in a temporary folder, or returns None: never raises
+    assert lib is None or hasattr(lib, "forge_render")
