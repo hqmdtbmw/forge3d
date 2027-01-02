@@ -19,6 +19,7 @@ import tempfile
 import uuid
 
 from . import blender_adapter,blender_pbr,character_glb,character_glb_verify,image_seed
+from . import character_pbr,character_pbr_verify
 from . import pbr_glb,pbr_glb_verify,reference_verifier,rig_fit,skin_kernel,garment_pattern
 from .dissection import DissectionJournal
 from .merkle_arrays import put_bytes
@@ -108,7 +109,7 @@ TOOLS=[
     {"name":"forge_studio_render","description":"Render a pinned static scene with a fixed Blender worker; optionally compare a PNG reference.",
      "inputSchema":obj(dict(TARGET,config=CONFIG,reference_png_base64=S),("project","revision"))},
     {"name":"forge_studio_export","description":"Export a verified editable static PBR or skinned character GLB.",
-     "inputSchema":obj(dict(TARGET,profile={"type":"string","enum":["static_pbr","character"]},
+     "inputSchema":obj(dict(TARGET,profile={"type":"string","enum":["static_pbr","character","character_pbr"]},
         character=S,motion=S),("project","revision","profile"))},
     {"name":"forge_studio_read","description":"Read a bounded chunk of an artifact by its project-scoped ID.",
      "inputSchema":obj({"project":PROJECT,"artifact":HASH,"offset":{"type":"integer","minimum":0},
@@ -369,6 +370,10 @@ class Studio:
             if "character" not in a or "motion" not in a:raise ValueError("character and motion required")
             raw=character_glb.encode(g,a["character"],a["motion"])
             check=character_glb_verify.verify(g,a["character"],a["motion"],raw)
+        elif a["profile"]=="character_pbr":
+            if "character" not in a or "motion" not in a:raise ValueError("character and motion required")
+            raw=character_pbr.encode(g,j.blobs,a["character"],a["motion"])
+            check=character_pbr_verify.verify(g,j.blobs,a["character"],a["motion"],raw)
         else:raise ValueError("unsupported export profile")
         return {"artifact":self.artifact(p,j,a["revision"],raw,"model/gltf-binary","glb"),"verification":check}
 

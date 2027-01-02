@@ -1,0 +1,26 @@
+name: character-pbr
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  character:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          npm install --prefix "$RUNNER_TEMP/gltf-validator" --ignore-scripts --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
+          python -m pip install -e ".[dev,blender]"
+      - name: Test PBR character binary, Khronos and Blender import
+        env:
+          NODE_PATH: ${{ runner.temp }}/gltf-validator/node_modules
+          FORGE_GLTF_VALIDATOR: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: python -m pytest -q tests/test_character_pbr.py tests/test_studio_mcp.py
