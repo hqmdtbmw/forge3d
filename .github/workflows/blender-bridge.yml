@@ -10,11 +10,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install real Blender
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y blender
-          blender --version
+      - uses: ./.github/actions/ubuntu-blender
       - run: python -m pip install -e ".[dev,blender]"
       - name: Test actual Blender and independent GLB verification
         env:

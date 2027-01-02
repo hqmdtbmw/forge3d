@@ -13,9 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - uses: ./.github/actions/ubuntu-blender
       - run: |
-          sudo apt-get update
-          sudo apt-get install -y blender
           npm install --prefix "$RUNNER_TEMP/gltf-validator" --ignore-scripts --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
           python -m pip install -e ".[dev,blender]"
       - name: Test binary parity, Khronos validation and Blender import

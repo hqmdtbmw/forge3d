@@ -1,0 +1,15 @@
+name: Install Ubuntu Blender
+description: Bounded Ubuntu-only installation for real Blender tests
+inputs:
+  ffmpeg:
+    description: Also install FFmpeg
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Install Blender from signed Ubuntu repositories
+      shell: bash
+      env:
+        FORGE_INSTALL_FFMPEG: ${{ inputs.ffmpeg }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
