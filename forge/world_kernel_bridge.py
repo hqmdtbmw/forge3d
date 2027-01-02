@@ -139,7 +139,29 @@ def export_world(graph, source_package, destination, *, object_store=None):
         shutil.copyfile(_safe(source,"assets.json"),root/"assets.json")
         (root/"objects").mkdir()
         resolved={}
+        def resolve_tile(sha, size):
+            if (not isinstance(sha,str) or len(sha)!=64
+                    or any(c not in "0123456789abcdef" for c in sha)):
+                raise ValueError("invalid height tile identity")
+            for base in (source, store):
+                if base is None:
+                    continue
+                for ext in (".json", ".npy"):
+                    relative="objects/"+sha+ext
+                    path=base/relative
+                    if path.exists() or path.is_symlink():
+                        found=_safe(base,relative)
+                        if api.file_hash(found)!=(sha,size):
+                            raise ValueError("height tile asset hash mismatch: "+sha)
+                        return found
+            raise FileNotFoundError("height tile asset: "+sha)
         for name,desc in payloads.items():
+            if desc.get("storage")=="height-tiles/1":
+                from .height_tiles import materialize
+                if name!="height":
+                    raise ValueError("height tiles bound to a non-height payload")
+                resolved[name]=api._put_array(root,name,materialize(desc,resolve_tile))
+                continue
             if desc.get("storage")=="instance-scale-overlay/1":
                 from .world_overlay import materialize_overlay
                 array=materialize_overlay(desc,source,store,baseline_payloads[name])

@@ -38,7 +38,7 @@ ENGINE_MODULES = (
     "__init__.py", "crr.py", "scenegraph.py", "scenegraph_edits.py",
     "semantic_domains.py", "multiscale.py", "kernel_transactions.py",
     "world_runtime.py", "physics/__init__.py", "physics/contact.py", "dissection.py",
-    "dissection_assets.py", "dissection_grid.py",
+    "dissection_assets.py", "dissection_grid.py", "height_tiles.py",
 )
 OPTIONAL_ENGINE_MODULES = ("world_kernel_bridge.py", "world_instances.py", "world_overlay.py",
                            "world_graph.py", "world_assets.py", "world.py", "world_detail.py")
@@ -415,9 +415,23 @@ def plan_operations(graph, operations):
                 raise ValueError("grid operation requires a heightfield")
             old = node["params"]["payload"]["height"]
             new = op["result"]
-            if (not isinstance(new,dict) or set(new)!={"object","bytes","dtype","shape"}
-                    or new["dtype"]!=old["dtype"] or new["shape"]!=old["shape"]):
+            if (not isinstance(new,dict) or set(new)!=set(old)
+                    or new.get("storage")!=old.get("storage")
+                    or new.get("dtype")!=old["dtype"] or new.get("shape")!=old["shape"]):
                 raise ValueError("grid result type mismatch")
+            node["params"]["payload"]["height"] = copy.deepcopy(new)
+        elif kind == "tile_grid_storage":
+            if set(op) != {"op","node","tile_shape","result"} or op["node"] not in working:
+                raise ValueError("invalid height tile migration")
+            node = working[op["node"]]
+            if node["kind"] != "layer" or node["params"]["type"] != "heightfield":
+                raise ValueError("height tile migration requires a heightfield")
+            old, new = node["params"]["payload"]["height"], op["result"]
+            if (set(old)!={"object","bytes","dtype","shape"} or not isinstance(new,dict)
+                    or set(new)!={"storage","object","bytes","dtype","shape"}
+                    or new["storage"]!="height-tiles/1"
+                    or new["dtype"]!=old["dtype"] or new["shape"]!=old["shape"]):
+                raise ValueError("height tile migration type mismatch")
             node["params"]["payload"]["height"] = copy.deepcopy(new)
         elif kind == "offset_box":
             if set(op) != {"op", "node", "feature", "delta"} or op["node"] not in working:
@@ -757,6 +771,36 @@ class DissectionJournal:
             raise ValueError("grid result differs from independently rebuilt samples")
         self.blobs.verify(expected["object"], expected["bytes"])
 
+    def _check_tile_migration(self, graph, operations):
+        from .height_tiles import migrate
+        from .dissection_grid import grid_source
+        if len(operations) != 1 or set(operations[0]) != {"op","node","tile_shape","result"}:
+            raise ValueError("height tile migration must be a single operation")
+        op = operations[0]
+        desc, _, _, _ = grid_source(graph, op["node"], self.blobs)
+        if "storage" in desc:
+            raise ValueError("heightfield is already tiled")
+        source = self.blobs.verify(desc["object"], desc["bytes"])
+        expected = migrate(desc, source, op["tile_shape"], self.blobs)
+        if expected != op["result"]:
+            raise ValueError("height tile migration differs from source")
+        # The subsequent asset catalog verifies every tile and the manifest.
+
+    def tile_grid(self, expected_revision, node, tile_shape):
+        """Explicit lossless migration; does not change any height samples."""
+        from .height_tiles import migrate
+        from .dissection_grid import grid_source
+        if self.head() != expected_revision:
+            raise ValueError("stale journal head")
+        graph = self.checkout(expected_revision)
+        desc, _, _, _ = grid_source(graph, node, self.blobs)
+        if "storage" in desc:
+            raise ValueError("heightfield is already tiled")
+        source = self.blobs.verify(desc["object"], desc["bytes"])
+        result = migrate(desc, source, tile_shape, self.blobs, persist=True)
+        return self.apply(expected_revision, [{"op":"tile_grid_storage","node":node,
+                           "tile_shape":tile_shape,"result":result}])
+
     def apply(self, expected_revision, operations, *, view_hash=None, asset_roots=()):
         """Commit canonical operations, persist their receipt, then CAS HEAD."""
         _hash(expected_revision)
@@ -766,6 +810,10 @@ class DissectionJournal:
         if self.head() != expected_revision:
             raise ValueError("stale journal head")
         before = self.checkout(expected_revision)
+        if any(op.get("op") == "tile_grid_storage" for op in operations):
+            if view_hash is not None:
+                raise ValueError("height tile migration cannot use a wire view")
+            self._check_tile_migration(before, operations)
         if view_hash is not None:
             raw_view = self.objects.get(view_hash)
             if raw_view.get("t") == "grid-wire/1":
@@ -906,6 +954,10 @@ class DissectionJournal:
             receipt = self._receipt(rev)
             if receipt is None:
                 raise ValueError("missing kernel receipt")
+            if any(op.get("op") == "tile_grid_storage" for op in event["operations"]):
+                if event["view"] is not None:
+                    raise ValueError("history tile migration has unexpected wire")
+                self._check_tile_migration(graph, event["operations"])
             if event["view"] is not None:
                 raw_view = self.objects.get(event["view"])
                 if raw_view.get("t") == "grid-wire/1":
@@ -976,6 +1028,10 @@ def main(argv=None):
     grid.add_argument("node")
     grid.add_argument("--revision")
     grid.add_argument("--window", type=int, nargs=4, required=True)
+    tile = sub.add_parser("tile-grid")
+    tile.add_argument("node")
+    tile.add_argument("--expected", required=True)
+    tile.add_argument("--tile-shape", type=int, nargs=2, required=True)
     grid_edit = sub.add_parser("apply-grid")
     grid_edit.add_argument("--expected", required=True)
     grid_edit.add_argument("--view", required=True)
@@ -1011,7 +1067,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         journal = DissectionJournal(args.store, branch=args.branch)
-        if args.command == "apply-grid":
+        if args.command == "tile-grid":
+            result = {"revision":journal.tile_grid(args.expected, args.node, args.tile_shape)}
+        elif args.command == "apply-grid":
             result = {"revision": journal.apply_grid(args.expected, args.view,
                       json.loads(args.changes.read_text(encoding="utf-8")))}
         elif args.command == "import-receipt":
