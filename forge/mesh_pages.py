@@ -73,6 +73,8 @@ def _id(v):
 
 def create(params,blobs,*,closed=True,page_size=128):
     """Full, audited import. Preserve exact IDs, coordinates and source provenance."""
+    if "streams" in params:
+        raise ValueError("paged mesh migration must preserve vertex streams; unsupported")
     if type(closed)!=bool or type(page_size)!=int or not 1<=page_size<=MAX_PAGE:
         raise ValueError("invalid mesh paging configuration")
     validate_mesh(params,closed=closed)

@@ -218,6 +218,12 @@ def archive_graph(graph, roots, blobs, *, require_external=True, external_snapsh
             raise ValueError("unsupported archived array storage")
 
     for node in graph.nodes.values():
+        if node.kind in ("mesh","surface") and "streams" in node.spec()["params"]:
+            from .mesh_streams import read_path
+            for role,d in node.spec()["params"]["streams"].items():
+                path=add(d["object"],d["bytes"],"objects/"+d["object"]+".npy","vertex-stream")
+                read_path(role,d,path,decoded=False)
+            continue
         if node.kind=="texture":
             from .pbr_kernel import MIMES,validate_bytes
             p=node.spec()["params"]
@@ -314,6 +320,9 @@ def verify_catalog(graph, catalog, blobs, verified=None):
         raise ValueError("invalid missing asset record")
     expected = dict(derived["manifests"])
     for node in graph.nodes.values():
+        if node.kind in ("mesh","surface") and "streams" in node.spec()["params"]:
+            for d in node.spec()["params"]["streams"].values():expected[d["object"]]=d["bytes"]
+            continue
         if node.kind=="texture":
             p=node.spec()["params"];expected[p["object"]]=p["bytes"]
             continue
@@ -402,6 +411,10 @@ def restore_files(graph, catalog, blobs, destination, *, require_complete=True):
             for tile in obj["tiles"]:
                 include("objects/" + tile["object"] + ".npy", tile["object"], tile["bytes"])
     for node in graph.nodes.values():
+        if node.kind in ("mesh","surface") and "streams" in node.spec()["params"]:
+            for d in node.spec()["params"]["streams"].values():
+                include("objects/"+d["object"]+".npy",d["object"],d["bytes"])
+            continue
         if node.kind=="texture":
             from .pbr_kernel import MIMES
             p=node.spec()["params"]

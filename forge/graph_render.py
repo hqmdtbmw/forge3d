@@ -49,6 +49,9 @@ def fit_camera(graph: CompiledGraph, width=64, height=48, fov_deg=40.) -> Camera
 class GraphScene:
     """Adapter for the path tracer's camera/intersect/normal/material contract."""
     def __init__(self, graph: CompiledGraph, camera=None, environment=None, *, evaluate=True):
+        if any(graph.nodes[k].kind in ("mesh","surface") and
+               "streams" in graph.nodes[k].spec()["params"] for k in graph.reachable()):
+            raise ValueError("vertex streams require a compatible texture-aware renderer")
         self.evaluation = None
         world=graph.world_ids()
         if world and any(graph.nodes[k].kind in {"layer_set","composition"} for k in graph.reachable()):

@@ -175,6 +175,11 @@ def _validate_edges(node, specs):
         raise ValueError(f"{node['id']}: CSG inputs must be finite solid geometry")
     if kind == "instance" and (kinds[0] not in _GEOMETRY or kinds[1] not in ("material","pbr_material")):
         raise ValueError(f"{node['id']}: expected geometry, material")
+    if kind=="instance" and kinds[1]=="pbr_material" and "streams" in specs[refs[0]]["params"]:
+        streams=specs[refs[0]]["params"]["streams"]
+        for slot in specs[refs[1]]["params"]["slots"]:
+            if "TEXCOORD_"+str(slot["texcoord"]) not in streams:
+                raise ValueError(f"{node['id']}: PBR slot requires missing UV stream")
     if kind == "group" and any(k not in ("instance", "group") for k in kinds):
         raise ValueError(f"{node['id']}: group inputs must be instances or groups")
 
@@ -428,6 +433,8 @@ class CompiledGraph:
             if n.kind == "surface":
                 raise ValueError("open surfaces cannot be encoded as CRR solids")
             if n.kind == "mesh":
+                if "streams" in s["params"]:
+                    raise ValueError("CRR lowering cannot discard vertex streams")
                 uses_mesh=True
                 return {"op":"mesh",**s["params"]}
             if n.kind == "plane":

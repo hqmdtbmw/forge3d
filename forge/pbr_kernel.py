@@ -138,7 +138,7 @@ def sample_texture(path,desc,uv,sampler,*,srgb=False,lod=0.):
     return sample_texture_batch(path,desc,[uv],sampler,srgb=srgb,lod=lod)[0]
 
 
-def evaluate(graph,node,uv_sets,blobs,*,lod=0.):
+def evaluate(graph,node,uv_sets,blobs,*,lod=0.,vertex_color=None):
     n=graph.nodes[node]
     if n.kind!="pbr_material":raise ValueError("expected PBR material")
     p=n.spec()["params"];samples={}
@@ -149,11 +149,17 @@ def evaluate(graph,node,uv_sets,blobs,*,lod=0.):
         role=slot["role"]
         samples[role]=sample_texture(path,desc,uv_sets[slot["texcoord"]],slot["sampler"],
                                     srgb=role in ("base_color","emissive"),lod=lod)
-    return _channels(p,samples)
+    return _channels(p,samples,vertex_color=vertex_color)
 
 
-def _channels(p,samples):
+def _channels(p,samples,vertex_color=None):
     base=np.asarray(p["base_color"],float)*samples.get("base_color",np.ones(4))
+    if vertex_color is not None:
+        color=np.asarray(vertex_color,float)
+        if color.shape not in ((3,),(4,)) or not np.isfinite(color).all() or np.any((color< -1e-9)|(color>1+1e-9)):
+            raise ValueError("invalid vertex colour")
+        color=np.clip(color,0,1)
+        base*=np.r_[color,1.] if len(color)==3 else color
     mr=samples.get("metal_rough",np.ones(4))
     normal=np.array([0.,0.,1.])
     if "normal" in samples:
