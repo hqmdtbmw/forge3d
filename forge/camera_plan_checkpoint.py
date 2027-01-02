@@ -62,14 +62,12 @@ class CameraPlanCheckpoint:
     def __enter__(self):return self
     def __exit__(self,*exc):self.close()
 
-    def stage_cut(self,camera,output,*,expected_source_hash):
+    def make_plan(self,camera,*,expected_source_hash):
         if self.closed:raise RuntimeError("camera plan checkpoint closed")
         if digest(self.base_plan["payload"])!=self.base_plan["hash"]:
             raise ValueError("camera plan checkpoint was modified")
         if hashlib_sha(blender_pbr.WORKER)!=self.base_plan["payload"]["worker_sha256"]:
             raise ValueError("camera plan worker revision changed")
-        dest=Path(output).absolute()
-        if dest.exists() or dest.is_symlink():raise FileExistsError(dest)
         projected=self.projection.cut(camera,expected_source_hash=expected_source_hash)
         base=self.projection.base_projection;current=projected.projection
         if (current.nodes is not base.nodes or current.outputs!=base.outputs or
@@ -82,6 +80,12 @@ class CameraPlanCheckpoint:
             "probe":camera_projection.probes(spec,self.width,self.height,self.points),
             "clip":camera_projection.clip_range(spec,self.width,self.height,self.points)}
         plan={"payload":payload,"hash":digest(payload)}
+        return CameraPlan(projected,plan,projected.work)
+
+    def stage_cut(self,camera,output,*,expected_source_hash):
+        dest=Path(output).absolute()
+        if dest.exists() or dest.is_symlink():raise FileExistsError(dest)
+        cut=self.make_plan(camera,expected_source_hash=expected_source_hash)
         dest.parent.mkdir(parents=True,exist_ok=True)
         copied=linked=0;created=False
         try:
@@ -92,12 +96,12 @@ class CameraPlanCheckpoint:
                 try:os.link(path,target);linked+=path.stat().st_size
                 except OSError:
                     shutil.copyfile(path,target);copied+=path.stat().st_size
-            (dest/"plan.json").write_bytes(canonical(plan))
+            (dest/"plan.json").write_bytes(canonical(cut.plan))
         except BaseException:
             if created:shutil.rmtree(dest,ignore_errors=True)
             raise
-        return CameraPlan(projected,plan,dict(projected.work,asset_bytes_linked=linked,
-                                             asset_bytes_copied=copied))
+        return CameraPlan(cut.projected,cut.plan,dict(cut.work,asset_bytes_linked=linked,
+                                                     asset_bytes_copied=copied))
 
     def render_cut(self,renderer,camera,output,*,expected_source_hash):
         """Render a freshly lowered camera cut on an already running Blender worker."""

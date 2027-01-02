@@ -64,13 +64,23 @@ class Session:
         self.journal=journal;self.plan=validate_plan(plan);self.output=Path(output).resolve()
         self.output.mkdir(parents=True,exist_ok=True);self.blender=blender
         self.command=list(command if command is not None else sys.argv)
-        if process_mode not in ("fresh","persistent"):raise ValueError("invalid renderer process mode")
+        if process_mode not in ("fresh","persistent","camera-scene"):raise ValueError("invalid renderer process mode")
         self.process_mode=process_mode;self.renderer=None
         self.cached=None;self.camera_index=None;self.projection_index=None;self.camera_preparation_seconds=None
         self.plan_index=None;self.plan_preparation_seconds=None
         self.count=0;self.lock=threading.Lock()
 
     def open_renderer(self):
+        if self.process_mode=="camera-scene" and self.renderer is None:
+            from .camera_scene_renderer import CameraSceneRenderer
+            if "camera_b" not in self.plan:raise ValueError("camera-scene requires a canonical camera plan")
+            started=time.perf_counter();base=self.journal.checkout(self.plan["revision"])
+            self.renderer=CameraSceneRenderer(base,self.journal.blobs,blender=self.blender,
+                width=self.plan["width"],height=self.plan["height"],samples=self.plan["samples"],
+                max_jobs=256).__enter__()
+            self.projection_index=self.renderer.plan_index.projection
+            self.camera_index=self.projection_index.index;self.cached=self.camera_index.graph
+            self.camera_preparation_seconds=self.plan_preparation_seconds=time.perf_counter()-started
         if self.process_mode=="persistent" and self.renderer is None:
             from .persistent_pbr import PersistentRenderer
             self.renderer=PersistentRenderer(blender=self.blender,max_jobs=256).__enter__()
@@ -78,6 +88,7 @@ class Session:
     def prepare_camera(self):
         """Explicit pre-trigger checkpoint. This cost must be shown in the capture log."""
         from .camera_projection_checkpoint import CameraProjectionCheckpoint
+        if self.process_mode=="camera-scene":raise ValueError("camera scene already prepares the checkpoint")
         if self.plan_index is not None:raise ValueError("render plan already prepared")
         if "camera_b" not in self.plan:raise ValueError("camera preparation requires a canonical camera plan")
         started=time.perf_counter()
@@ -109,6 +120,8 @@ class Session:
     def run(self,operation,cache_mode,trigger_ns,trigger_kind):
         if operation not in ("build","edit","view") or cache_mode not in ("fresh","reuse"):
             raise ValueError("invalid display operation")
+        if self.process_mode=="camera-scene" and (operation!="view" or cache_mode!="reuse"):
+            raise ValueError("camera-scene only supports reuse/view; use fresh or persistent for other cohorts")
         if type(trigger_ns)!=int or trigger_ns<=0 or trigger_kind not in ("keyboard","button","test"):
             raise ValueError("invalid trigger")
         if not self.lock.acquire(blocking=False):raise ValueError("display run already active")
@@ -120,14 +133,17 @@ class Session:
         self.count+=1;started=now()
         log={"protocol":"forge.display-host-run/1","run_id":run_id,"run_count":self.count,
              "operation":operation,"graph_cache":cache_mode,"renderer_mode":self.process_mode,
-             "renderer_cache":"fresh-process" if self.process_mode=="fresh" else "persistent-process/fresh-scene",
+             "renderer_cache":({"fresh":"fresh-process","persistent":"persistent-process/fresh-scene",
+                                "camera-scene":"verified-in-memory-scene/fresh-frame"}[self.process_mode]),
              "renderer_start_seconds":self.renderer.startup_seconds if self.renderer else None,
+             "scene_load_seconds":getattr(self.renderer,"scene_load_seconds",None),
              "camera_checkpoint_preparation_seconds":self.camera_preparation_seconds,
              "render_plan_preparation_seconds":self.plan_preparation_seconds,
              "os_cache":"uncontrolled","trigger_kind":trigger_kind,"trigger_host_ns":trigger_ns,
              "start_utc":started,"command":self.command,
-             "entry_point":"forge.blender_pbr.render" if self.process_mode=="fresh" else
-                           "forge.persistent_pbr.PersistentRenderer.render",
+             "entry_point":({"fresh":"forge.blender_pbr.render",
+                             "persistent":"forge.persistent_pbr.PersistentRenderer.render",
+                             "camera-scene":"forge.camera_scene_renderer.CameraSceneRenderer.render_camera"}[self.process_mode]),
              "revision":self.plan["revision"],"plan_hash":digest(self.plan),
              "physical_visible_ns":None,"physical_verified":False,
              "physical_timed_instant":"FAIL","realism":"FAIL"}
@@ -178,7 +194,14 @@ class Session:
                 camera_mode="fit";options={"view":view}
             if projection is None:
                 projection=evaluate_world(graph,blobs=self.journal.blobs).projection if graph.world_ids() else graph
-            if self.process_mode=="persistent":
+            if self.process_mode=="camera-scene":
+                if self.renderer is None:raise ValueError("camera scene must be prepared before triggering")
+                receipt=self.renderer.render_camera(self.plan["camera_b"],folder/"render",
+                                                    expected_source_hash=base.source_hash)
+                if receipt["source_hash"]!=graph.source_hash or receipt["projection_hash"]!=projection.source_hash:
+                    raise ValueError("in-memory camera binding mismatch")
+                log["asset_staging"]="verified-scene-reuse"
+            elif self.process_mode=="persistent":
                 if self.renderer is None:raise ValueError("persistent renderer must be started before triggering")
                 if self.plan_index is not None and operation=="view" and cache_mode=="reuse":
                     receipt=self.plan_index.render_cut(self.renderer,self.plan["camera_b"],folder/"render",
@@ -236,7 +259,7 @@ def summarize(root,plan):
         if log.get("protocol")!="forge.display-host-run/1" or log.get("plan_hash")!=pin:
             raise ValueError("run plan mismatch")
         mode=log.get("renderer_mode","fresh")
-        if mode not in ("fresh","persistent"):raise ValueError("invalid renderer mode")
+        if mode not in ("fresh","persistent","camera-scene"):raise ValueError("invalid renderer mode")
         renderer_modes.add(mode)
         if len(renderer_modes)>1:raise ValueError("mixed renderer modes must be summarized separately")
         ident=log.get("run_id")
@@ -294,7 +317,8 @@ def display(session):
     text=tk.Text(side,width=49,height=24,wrap="word",font=("TkFixedFont",9),state="disabled")
     text.pack(anchor="n",fill="both",expand=True)
     bottom=ttk.Frame(root,padding=8);bottom.grid(row=2,column=0,columnspan=2,sticky="ew")
-    mode=tk.StringVar(value="fresh");events=queue.Queue();busy=[False];photo=[None]
+    mode=tk.StringVar(value="reuse" if session.process_mode=="camera-scene" else "fresh")
+    events=queue.Queue();busy=[False];photo=[None]
     timer=[None,None]
     controls=[]
     def show(lines):
@@ -310,6 +334,8 @@ def display(session):
         return text.yview()[1]>=.999 and root.winfo_reqheight()<=sh
     def start(op,kind):
         if busy[0]:return
+        if session.process_mode=="camera-scene" and (op!="view" or mode.get()!="reuse"):
+            state.set("Camera scene supports reuse/view only");return
         busy[0]=True
         for b in controls:b.configure(state="disabled")
         trigger=time.perf_counter_ns();timer[:]=[trigger,None]
@@ -322,9 +348,13 @@ def display(session):
         mode_value=mode.get()
         threading.Thread(target=work,daemon=True).start()
     for label,op in (("Build","build"),("Edit","edit"),("View","view")):
-        b=ttk.Button(bottom,text=label,command=lambda op=op:start(op,"button"));b.pack(side="left",padx=3);controls.append(b)
+        b=ttk.Button(bottom,text=label,command=lambda op=op:start(op,"button"));b.pack(side="left",padx=3)
+        if session.process_mode=="camera-scene" and op!="view":b.configure(state="disabled")
+        else:controls.append(b)
     for label,value in (("Fresh graph","fresh"),("Reuse graph","reuse")):
-        b=ttk.Radiobutton(bottom,text=label,value=value,variable=mode);b.pack(side="left",padx=3);controls.append(b)
+        b=ttk.Radiobutton(bottom,text=label,value=value,variable=mode);b.pack(side="left",padx=3)
+        if session.process_mode=="camera-scene" and value!="reuse":b.configure(state="disabled")
+        else:controls.append(b)
     for key,op in (("space","build"),("e","edit"),("v","view")):
         root.bind("<"+key+">",lambda e,op=op:start(op,"keyboard"))
     def poll():
@@ -352,6 +382,7 @@ def display(session):
                         "CAMERA RECEIPT "+log.get("camera_transaction",{}).get("receipt_hash","none"),
                         "ASSET STAGING "+log.get("asset_staging","unverified"),
                         "ASSET BYTES "+str(log.get("asset_work",{})),
+                        "SCENE LOAD S "+str(log.get("scene_load_seconds")),
                         "PLAN PREP S "+str(log.get("render_plan_preparation_seconds")),
                         "CHECKPOINT PREP S "+str(log.get("camera_checkpoint_preparation_seconds")),
                         f"UI SUBMITTED {elapsed:.1f} ms","PHYSICAL TIME UNMEASURED",
@@ -385,12 +416,14 @@ def main():
                       help="audit a camera checkpoint before triggers; preparation time is logged separately")
     prep.add_argument("--prepare-render-plan",action="store_true",
                       help="prestage PBR assets for camera cuts; requires persistent process")
-    p.add_argument("--process",choices=("fresh","persistent"),default="fresh",
+    p.add_argument("--process",choices=("fresh","persistent","camera-scene"),default="fresh",
                    help="persistent starts before the trigger; measure startup separately")
     p.add_argument("--summarize",type=Path,help="summarize local runs without opening a display")
     a=p.parse_args();plan=json.loads(a.plan.read_bytes())
     if a.summarize:
         print(json.dumps(summarize(a.summarize,plan),indent=2,sort_keys=True));return
+    if a.process=="camera-scene" and (a.prepare_camera or a.prepare_render_plan):
+        p.error("camera-scene prepares its own checkpoint")
     if not a.journal or not a.out:p.error("--journal and --out are required for display")
     if not (a.journal/"objects").is_dir() or not (a.journal/"blobs").is_dir():
         raise ValueError("existing journal required")
