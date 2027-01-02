@@ -1,0 +1,47 @@
+{
+  "protocol": "forge.glb-skin-export-comparison/1",
+  "source_scene_sha256": "24c9d7b9e4ad7542a6a4985474e299e797157e07c185d110e7f23ef75b082164",
+  "blender": "4.3.2 official, build 32f5fdce0a0a",
+  "mesh": "Human_trousers",
+  "scope": "Real pinned scan candidate, exported with rig and animation; stream structure only, not deformation parity.",
+  "all_influences": {
+    "protocol": "forge.glb-skin-stream-audit/1",
+    "primitives": [
+      {
+        "node": 19,
+        "primitive": 0,
+        "vertices": 16120,
+        "sets": 2,
+        "max_active": 7,
+        "vertices_over_four": 7005,
+        "max_weight_sum_error": 1.4365650713443756e-07
+      }
+    ],
+    "max_active": 7,
+    "vertices_over_four": 7005,
+    "source_sha256": "96db735c9fe7920a72eb5bac45edabe505bb449bbd075b5ef0179e59f3fd1b6a",
+    "required_max_active": 5,
+    "passed": true
+  },
+  "default_four": {
+    "protocol": "forge.glb-skin-stream-audit/1",
+    "primitives": [
+      {
+        "node": 19,
+        "primitive": 0,
+        "vertices": 16120,
+        "sets": 1,
+        "max_active": 4,
+        "vertices_over_four": 0,
+        "max_weight_sum_error": 1.2433156371116638e-07
+      }
+    ],
+    "max_active": 4,
+    "vertices_over_four": 0,
+    "source_sha256": "4f1b5d812dcfea8ae0f5c78fa19be8df7e7abad988d7dae3ebdbf89c7433f113",
+    "required_max_active": 5,
+    "passed": false
+  },
+  "physical": "FAIL_NOT_CAPTURED",
+  "realism": "FAIL_UNVERIFIED"
+}
