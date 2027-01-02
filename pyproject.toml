@@ -10,7 +10,9 @@ requires-python = ">=3.10"
 dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7"]
+dev = ["pytest>=7", "Pillow>=10", "shapely>=2.1"]
+world = ["Pillow>=10", "shapely>=2.1"]
+capture = ["Pillow>=10", "playwright>=1.50"]
 
 [tool.setuptools.packages.find]
 include = ["forge*"]
