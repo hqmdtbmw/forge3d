@@ -1,0 +1,29 @@
+name: GLB posed parity contract
+on:
+  push:
+    paths:
+      - 'forge/pose_parity.py'
+      - 'tools/audit-glb-pose.py'
+      - 'tests/test_pose_parity.py'
+      - 'docs/glb-pose-audit.md'
+      - 'benchmarks/results/human-scan/glb-pose-parity-20270102.json'
+      - '.github/workflows/glb-pose-audit.yml'
+  pull_request:
+    paths:
+      - 'forge/pose_parity.py'
+      - 'tools/audit-glb-pose.py'
+      - 'tests/test_pose_parity.py'
+      - 'docs/glb-pose-audit.md'
+      - 'benchmarks/results/human-scan/glb-pose-parity-20270102.json'
+      - '.github/workflows/glb-pose-audit.yml'
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy pytest
+      - run: python -m pytest -q tests/test_pose_parity.py
+      - run: python -m compileall -q forge/pose_parity.py tools/audit-glb-pose.py
