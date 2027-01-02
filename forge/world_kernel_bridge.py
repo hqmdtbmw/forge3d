@@ -92,7 +92,7 @@ def _validate_attributes(api, ident, before, after):
     return normalized
 
 
-def export_world(graph, source_package, destination):
+def export_world(graph, source_package, destination, *, object_store=None):
     """Materialize a #25-compatible view from the canonical graph and immutable CAS.
 
     The original package is an immutable source/asset store and validation
@@ -102,6 +102,7 @@ def export_world(graph, source_package, destination):
     api=_api()
     source=Path(source_package).resolve(strict=True)
     baseline=_load_legacy(api,source)["nodes"]
+    store=Path(object_store).resolve(strict=True) if object_store is not None else None
     ids=graph.world_ids()
     if not ids or ids["stage"]!=STAGE or graph.outputs!=(ROOT,) or ids["camera"]!=CAMERA or ids["environment"]!=ENV:
         raise ValueError("not a #25-compatible canonical world; export would discard additional semantic state")
@@ -138,7 +139,16 @@ def export_world(graph, source_package, destination):
         (root/"objects").mkdir()
         for desc in payloads.values():
             sha=desc["object"]
-            src=_safe(source,"objects/"+sha+".npy")
+            relative="objects/"+sha+".npy"
+            # Original objects stay in the immutable source package. Edits may
+            # reference new immutable objects in an explicit content store.
+            # Never substitute a different object when a source is corrupt.
+            if (source/relative).exists() or (source/relative).is_symlink():
+                src=_safe(source,relative)
+            elif store is not None:
+                src=_safe(store,relative)
+            else:
+                raise FileNotFoundError(relative)
             if api.file_hash(src)!=(sha,desc["bytes"]):
                 raise ValueError("legacy asset hash mismatch: "+sha)
             dst=root/"objects"/(sha+".npy")
