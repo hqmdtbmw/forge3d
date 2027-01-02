@@ -17,7 +17,7 @@ blender = ["Pillow>=10"]
 include = ["forge*"]
 
 [tool.setuptools.package-data]
-forge = ["scenes/*.json"]
+forge = ["scenes/*.json", "native/*.cpp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
