@@ -60,11 +60,14 @@ def validate_plan(p):
 
 
 class Session:
-    def __init__(self,journal,plan,output,*,blender="blender",command=None,process_mode="fresh"):
+    def __init__(self,journal,plan,output,*,blender="blender",command=None,process_mode="fresh",cycles_persistent_data=False):
         self.journal=journal;self.plan=validate_plan(plan);self.output=Path(output).resolve()
         self.output.mkdir(parents=True,exist_ok=True);self.blender=blender
         self.command=list(command if command is not None else sys.argv)
         if process_mode not in ("fresh","persistent","camera-scene"):raise ValueError("invalid renderer process mode")
+        if type(cycles_persistent_data)!=bool or (cycles_persistent_data and process_mode!="camera-scene"):
+            raise ValueError("Cycles persistent data requires camera-scene mode")
+        self.cycles_persistent_data=cycles_persistent_data
         self.process_mode=process_mode;self.renderer=None
         self.cached=None;self.camera_index=None;self.projection_index=None;self.camera_preparation_seconds=None
         self.plan_index=None;self.plan_preparation_seconds=None
@@ -77,7 +80,7 @@ class Session:
             started=time.perf_counter();base=self.journal.checkout(self.plan["revision"])
             self.renderer=CameraSceneRenderer(base,self.journal.blobs,blender=self.blender,
                 width=self.plan["width"],height=self.plan["height"],samples=self.plan["samples"],
-                max_jobs=256).__enter__()
+                max_jobs=256,persistent_data=self.cycles_persistent_data).__enter__()
             self.projection_index=self.renderer.plan_index.projection
             self.camera_index=self.projection_index.index;self.cached=self.camera_index.graph
             self.camera_preparation_seconds=self.plan_preparation_seconds=time.perf_counter()-started
@@ -137,6 +140,7 @@ class Session:
                                 "camera-scene":"verified-in-memory-scene/fresh-frame"}[self.process_mode]),
              "renderer_start_seconds":self.renderer.startup_seconds if self.renderer else None,
              "scene_load_seconds":getattr(self.renderer,"scene_load_seconds",None),
+             "cycles_persistent_data":self.cycles_persistent_data,
              "camera_checkpoint_preparation_seconds":self.camera_preparation_seconds,
              "render_plan_preparation_seconds":self.plan_preparation_seconds,
              "os_cache":"uncontrolled","trigger_kind":trigger_kind,"trigger_host_ns":trigger_ns,
@@ -250,7 +254,7 @@ def summarize(root,plan):
     """Verify local output hashes and summarize HOST times; never optical."""
     plan=validate_plan(plan);pin=digest(plan);root=Path(root).resolve(strict=True)
     cohorts={op+"_"+mode:[] for op in ("build","edit","view") for mode in ("fresh","reuse")}
-    failures=[];seen=set();renderer_modes=set()
+    failures=[];seen=set();renderer_modes=set();cycles_modes=set()
     for folder in sorted(root.iterdir()):
         if not folder.is_dir() or folder.is_symlink():continue
         path=folder/"run.json"
@@ -260,8 +264,11 @@ def summarize(root,plan):
             raise ValueError("run plan mismatch")
         mode=log.get("renderer_mode","fresh")
         if mode not in ("fresh","persistent","camera-scene"):raise ValueError("invalid renderer mode")
-        renderer_modes.add(mode)
-        if len(renderer_modes)>1:raise ValueError("mixed renderer modes must be summarized separately")
+        flag=log.get("cycles_persistent_data",False)
+        if type(flag)!=bool:raise ValueError("invalid Cycles data mode")
+        renderer_modes.add(mode);cycles_modes.add(flag)
+        if len(renderer_modes)>1 or len(cycles_modes)>1:
+            raise ValueError("mixed renderer modes must be summarized separately")
         ident=log.get("run_id")
         if ident!=folder.name or ident in seen:raise ValueError("duplicate or mismatched run ID")
         seen.add(ident)
@@ -291,7 +298,7 @@ def summarize(root,plan):
         summary[key]={"runs":len(rows),"host_render":stats([r["render_ms"] for r in rows]),
                       "ui_submit":stats(ui),"logs_fit":all(r["ui_log_fits"] is True for r in rows) if rows else False}
     return {"protocol":"forge.display-host-summary/1","plan_hash":pin,"cohorts":summary,
-            "renderer_mode":next(iter(renderer_modes),None),
+            "renderer_mode":next(iter(renderer_modes),None),"cycles_persistent_data":next(iter(cycles_modes),False),
             "failed_runs":failures,"physical_timed_instant":"FAIL","physical_verified":False,
             "scope":"Unsigned host/UI callbacks only; not optical timing or true cold hardware."}
 
@@ -383,6 +390,7 @@ def display(session):
                         "ASSET STAGING "+log.get("asset_staging","unverified"),
                         "ASSET BYTES "+str(log.get("asset_work",{})),
                         "SCENE LOAD S "+str(log.get("scene_load_seconds")),
+                        "CYCLES PERSISTENT DATA "+str(log.get("cycles_persistent_data")),
                         "PLAN PREP S "+str(log.get("render_plan_preparation_seconds")),
                         "CHECKPOINT PREP S "+str(log.get("camera_checkpoint_preparation_seconds")),
                         f"UI SUBMITTED {elapsed:.1f} ms","PHYSICAL TIME UNMEASURED",
@@ -416,18 +424,23 @@ def main():
                       help="audit a camera checkpoint before triggers; preparation time is logged separately")
     prep.add_argument("--prepare-render-plan",action="store_true",
                       help="prestage PBR assets for camera cuts; requires persistent process")
+    p.add_argument("--cycles-persistent-data",action="store_true",
+                   help="retain Cycles render data in camera-scene mode; frames are still rendered")
     p.add_argument("--process",choices=("fresh","persistent","camera-scene"),default="fresh",
                    help="persistent starts before the trigger; measure startup separately")
     p.add_argument("--summarize",type=Path,help="summarize local runs without opening a display")
     a=p.parse_args();plan=json.loads(a.plan.read_bytes())
     if a.summarize:
         print(json.dumps(summarize(a.summarize,plan),indent=2,sort_keys=True));return
+    if a.cycles_persistent_data and a.process!="camera-scene":
+        p.error("--cycles-persistent-data requires camera-scene")
     if a.process=="camera-scene" and (a.prepare_camera or a.prepare_render_plan):
         p.error("camera-scene prepares its own checkpoint")
     if not a.journal or not a.out:p.error("--journal and --out are required for display")
     if not (a.journal/"objects").is_dir() or not (a.journal/"blobs").is_dir():
         raise ValueError("existing journal required")
     session=Session(DissectionJournal(a.journal),plan,a.out,blender=a.blender,process_mode=a.process,
+                    cycles_persistent_data=a.cycles_persistent_data,
                     command=[sys.executable,"-m","forge.proof_display",*sys.argv[1:]])
     try:
         session.open_renderer()
