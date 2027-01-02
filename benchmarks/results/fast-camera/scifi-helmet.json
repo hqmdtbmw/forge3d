@@ -1,0 +1,346 @@
+{
+  "all_equal": true,
+  "checkpoint": {
+    "max_ms": 1.8751300012809224,
+    "median_ms": 0.437904998761951,
+    "min_ms": 0.28731199927278794,
+    "p95_ms": 1.2752699985867366,
+    "p99_ms": 1.8751300012809224
+  },
+  "checkpoint_preparation_ms": 3285.807908001516,
+  "clean_replay_audit": {
+    "nodes": 11,
+    "source_hash": "cb7f22b5eab6c554befda7c4d33ef2e8b3237bca217bfdca72de83a1482efbbf",
+    "verified": true
+  },
+  "evidence_hash": "918f699e9e9861122777bce34c05ef4ac97950e1a13bedb58fbd0a8a3706f871",
+  "frontier_comparator": "UNMEASURED",
+  "full": {
+    "max_ms": 6493.958920000296,
+    "median_ms": 4030.655456999739,
+    "min_ms": 2817.691095000555,
+    "p95_ms": 4851.845875000436,
+    "p99_ms": 6493.958920000296
+  },
+  "host_compile_1s_gate": true,
+  "median_speedup": 9204.406134653053,
+  "nodes": 11,
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.fast-camera-study/1",
+  "realism": "FAIL",
+  "rows": [
+    {
+      "checkpoint_ms": 0.32624199957353994,
+      "equal": true,
+      "full_ms": 6493.958920000296,
+      "result_hash": "cc78430a86b3041b397ca83f29c454c6045370d2adc3e86c196d258cd928dfc0",
+      "run": 1,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 0.32090300010167994,
+      "equal": true,
+      "full_ms": 4103.503189000548,
+      "result_hash": "02cb893fcbba3de325ef5d6a023a82e7be088cc062ddffc1dc89c73f0a054b11",
+      "run": 2,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 0.3004830014106119,
+      "equal": true,
+      "full_ms": 3698.3384549985203,
+      "result_hash": "bd5b6341fc7521ab12ba2a58f4c96d3f8e645697d6d1c3c19eb4cf1c858ebb55",
+      "run": 3,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 0.6061229996703332,
+      "equal": true,
+      "full_ms": 4851.845875000436,
+      "result_hash": "69d28e70b69c4359a11a1c4217e211769cc59b3b345c63ad7deb64c45c586b39",
+      "run": 4,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 0.3627959995355923,
+      "equal": true,
+      "full_ms": 3215.6750470003317,
+      "result_hash": "8e8b01f90860226d2e36e874cbe882bf61273fa2f01a4a9660584ada8612cc6b",
+      "run": 5,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 622,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1429
+      }
+    },
+    {
+      "checkpoint_ms": 0.46219500109145883,
+      "equal": true,
+      "full_ms": 2817.691095000555,
+      "result_hash": "e82b8b81322d4a0c462c2d8a913022b3e6cb46a8e597ebfaa87afa5dbb27d61e",
+      "run": 6,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 0.7346250004047761,
+      "equal": true,
+      "full_ms": 3178.4739890008495,
+      "result_hash": "ae3356df8ed737def9303eb7b0fd707e3a77880d42bed25efe0dc13f591b7058",
+      "run": 7,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 0.43706899850803893,
+      "equal": true,
+      "full_ms": 4002.928163999968,
+      "result_hash": "a170ac395dd113ac16ed624a8841e48b6776b9f07c35124aa4f4e6712bfdcc23",
+      "run": 8,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 0.9060129996214528,
+      "equal": true,
+      "full_ms": 4518.189964999692,
+      "result_hash": "c9e39572001916fe532a42eae033e3cf4532bbcc1a9d90d8fdbeba7df6c84c93",
+      "run": 9,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 0.43874099901586305,
+      "equal": true,
+      "full_ms": 4216.633202999219,
+      "result_hash": "1425892fe8cc9262722990515385a0fba15779e17bd0e4b2c9ab17d27e792aab",
+      "run": 10,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 622,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1429
+      }
+    },
+    {
+      "checkpoint_ms": 0.6161170003906591,
+      "equal": true,
+      "full_ms": 4134.303257000283,
+      "result_hash": "f605eb986a73fed6b774cda0512e063fb525ee35824c962acf72f96da13489e2",
+      "run": 11,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 1.8751300012809224,
+      "equal": true,
+      "full_ms": 4486.542813001506,
+      "result_hash": "71d39a10e3863fcf1283879266464719749d48ea605d7790d1c869173a9fe94a",
+      "run": 12,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 1.2752699985867366,
+      "equal": true,
+      "full_ms": 4355.2306439996755,
+      "result_hash": "e4bd9802225bb1e81af8079d396182f5f310d3614092145e8470cc463355b81c",
+      "run": 13,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 0.28731199927278794,
+      "equal": true,
+      "full_ms": 3848.1533610010956,
+      "result_hash": "25f51125087f3deceba3a1f266434ba9e19606a2cd47a1515e0d1990fce77257",
+      "run": 14,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 0.31877000037638936,
+      "equal": true,
+      "full_ms": 3410.0982130003104,
+      "result_hash": "bd54f4189b33b3db557c29f532d5f22ee41fdbea66a90338e10c2b06d958858c",
+      "run": 15,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 620,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1427
+      }
+    },
+    {
+      "checkpoint_ms": 0.45541600047727115,
+      "equal": true,
+      "full_ms": 3288.888148001206,
+      "result_hash": "c633fe895e78c5427287b1f71495c77cfdd458f1a8280518b69bd14e80c83a84",
+      "run": 16,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 0.38020200008759275,
+      "equal": true,
+      "full_ms": 4058.3827499995095,
+      "result_hash": "6fff29d890dda54016575b1439229e1b454422e9951773378d8d71e2cfaca34e",
+      "run": 17,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 624,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1431
+      }
+    },
+    {
+      "checkpoint_ms": 0.32167499921342824,
+      "equal": true,
+      "full_ms": 3202.8950799995073,
+      "result_hash": "f504e3b12a6c39ac6f141c10de3fa117a2b125f697557f98c1386260fea5c8f9",
+      "run": 18,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 0.34128399965993594,
+      "equal": true,
+      "full_ms": 4495.9686049987795,
+      "result_hash": "8ae58ba2bd5aa94ece38a9836593810954db216cadc994b2b63c743a9fb2ea01",
+      "run": 19,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1430
+      }
+    },
+    {
+      "checkpoint_ms": 0.46908600052120164,
+      "equal": true,
+      "full_ms": 3566.3473999993585,
+      "result_hash": "cb7f22b5eab6c554befda7c4d33ef2e8b3237bca217bfdca72de83a1482efbbf",
+      "run": 20,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 622,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "source_hash_bytes_updated": 1429
+      }
+    }
+  ],
+  "runs_per_cohort": 20,
+  "scope": "Compiler only; checkpoint preparation is a full compile. Source SHA-256 still hashes the canonical suffix per cut. No rendering, optical timing or AI cost measurement.",
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/SciFiHelmet",
+  "source_commit": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "source_sha256": {
+    "SciFiHelmet.bin": "6a7af42896359f8e0d9ba65260cbb7b1a1d36aa787439d3775a48aba1f9a25ba",
+    "SciFiHelmet.gltf": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a",
+    "SciFiHelmet_AmbientOcclusion.png": "95823e77b0a6e45308b53be4fdf1b7a7b6ac085c190dc1c5ef47097d0e35eb2f",
+    "SciFiHelmet_BaseColor.png": "bda08dd029775ea0964d5721b779a639da091222eaa750233ba34e01e3eeace2",
+    "SciFiHelmet_MetallicRoughness.png": "f38f025af3201697679e2a04ba4cf01b4506e68ce4e0e0f09c268a7dfb80b2c3",
+    "SciFiHelmet_Normal.png": "437c034b60900b503bb41be3328011ab3b7602c8454f8eebcab98929ea25fe99"
+  },
+  "vertices": 70074
+}

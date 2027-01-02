@@ -66,12 +66,22 @@ class Session:
         self.command=list(command if command is not None else sys.argv)
         if process_mode not in ("fresh","persistent"):raise ValueError("invalid renderer process mode")
         self.process_mode=process_mode;self.renderer=None
-        self.cached=None;self.count=0;self.lock=threading.Lock()
+        self.cached=None;self.camera_index=None;self.camera_preparation_seconds=None
+        self.count=0;self.lock=threading.Lock()
 
     def open_renderer(self):
         if self.process_mode=="persistent" and self.renderer is None:
             from .persistent_pbr import PersistentRenderer
             self.renderer=PersistentRenderer(blender=self.blender,max_jobs=256).__enter__()
+
+    def prepare_camera(self):
+        """Explicit pre-trigger checkpoint. This cost must be shown in the capture log."""
+        from .fast_camera import CameraCheckpoint
+        started=time.perf_counter()
+        base=self.journal.checkout(self.plan["revision"])
+        self.camera_index=CameraCheckpoint(base);self.cached=self.camera_index.graph
+        self.camera_preparation_seconds=time.perf_counter()-started
+        return self.camera_preparation_seconds
 
     def close(self):
         if self.renderer:self.renderer.close();self.renderer=None
@@ -92,6 +102,7 @@ class Session:
              "operation":operation,"graph_cache":cache_mode,"renderer_mode":self.process_mode,
              "renderer_cache":"fresh-process" if self.process_mode=="fresh" else "persistent-process/fresh-scene",
              "renderer_start_seconds":self.renderer.startup_seconds if self.renderer else None,
+             "camera_checkpoint_preparation_seconds":self.camera_preparation_seconds,
              "os_cache":"uncontrolled","trigger_kind":trigger_kind,"trigger_host_ns":trigger_ns,
              "start_utc":started,"command":self.command,"entry_point":"forge.blender_pbr.render",
              "revision":self.plan["revision"],"plan_hash":digest(self.plan),
@@ -104,7 +115,9 @@ class Session:
                 base=compile_graph(graph_document(base))
             else:
                 if self.cached is None:raise ValueError("reuse requires a prior successful graph")
-                base=compile_graph(graph_document(self.cached),previous=self.cached)
+                # Compiled nodes store immutable canonical specs; recheck the journal
+                # revision below and verify referenced blobs when staging the render.
+                base=self.cached
             if base.source_hash!=self.journal.revision(self.plan["revision"])["source_hash"]:
                 raise ValueError("cached source revision mismatch")
             graph=base
@@ -118,7 +131,21 @@ class Session:
                     current=base.scene_settings()["camera"];target=self.plan["camera_b"]
                     if current["position"]==target["position"] and current["look_at"]==target["look_at"]:
                         raise ValueError("camera proof requires a changed viewpoint, not zoom alone")
-                    graph=camera_cut(base,target).graph
+                    if cache_mode=="reuse":
+                        from .fast_camera import CameraCheckpoint
+                        if self.camera_index is None or self.camera_index.base_hash!=base.source_hash:
+                            started_checkpoint=time.perf_counter()
+                            self.camera_index=CameraCheckpoint(base)
+                            self.camera_preparation_seconds=time.perf_counter()-started_checkpoint
+                            log["camera_checkpoint_preparation_seconds"]=self.camera_preparation_seconds
+                            log["camera_checkpoint_prepared_inside_trigger"]=True
+                        else:log["camera_checkpoint_prepared_inside_trigger"]=False
+                        result,work=self.camera_index.cut(target,expected_source_hash=base.source_hash)
+                        graph=result.graph;log["camera_compile"]="checkpoint";log["camera_work"]=work
+                        log["camera_transaction"]=result.receipt
+                    else:
+                        result=camera_cut(base,target);graph=result.graph
+                        log["camera_compile"]="full";log["camera_transaction"]=result.receipt
                     if graph.source_hash==base.source_hash:raise ValueError("camera cut has no effect")
                 view=graph.scene_settings()["camera"];camera_mode="canonical";options={}
             else:
@@ -139,8 +166,10 @@ class Session:
             log.update(source_hash=base.source_hash,result_hash=graph.source_hash,projection_hash=projection.source_hash,
                 view=view,camera_mode=camera_mode,render_config={k:self.plan[k] for k in ("width","height","samples")},
                 output_sha256=sha(image),output_bytes=image.stat().st_size,
-                render_receipt_hash=digest(receipt),graph_rebuilt=len(base.rebuilt),
-                graph_reused=len(base.reused),host_render_done_ns=time.perf_counter_ns(),
+                render_receipt_hash=digest(receipt),
+                graph_rebuilt=len(base.rebuilt) if cache_mode=="fresh" else 0,
+                graph_reused=len(base.reused) if cache_mode=="fresh" else len(base.nodes),
+                host_render_done_ns=time.perf_counter_ns(),
                 end_utc=now(),status="rendered")
         except BaseException as exc:
             log.update(end_utc=now(),status="failed",error=str(exc))
@@ -283,6 +312,9 @@ def display(session):
                         "REV "+log["revision"],"INPUT "+log["source_hash"],
                         "RESULT "+log["result_hash"],"PNG "+log["output_sha256"],
                         "CACHE graph="+log["graph_cache"],"RENDER "+log["renderer_cache"],
+                        "CAMERA "+log.get("camera_compile","not a cut"),
+                        "CAMERA RECEIPT "+log.get("camera_transaction",{}).get("receipt_hash","none"),
+                        "CHECKPOINT PREP S "+str(log.get("camera_checkpoint_preparation_seconds")),
                         f"UI SUBMITTED {elapsed:.1f} ms","PHYSICAL TIME UNMEASURED",
                         "HOST ONLY / REALISM UNVERIFIED","RENDER complete; physical FAIL"]))
                     log=session.mark_ui_submitted(folder,log,submitted,log_visible=fits)
@@ -309,6 +341,8 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--journal",type=Path);p.add_argument("--plan",type=Path,required=True)
     p.add_argument("--out",type=Path);p.add_argument("--blender",default="blender")
+    p.add_argument("--prepare-camera",action="store_true",
+                   help="audit a camera checkpoint before triggers; preparation time is logged separately")
     p.add_argument("--process",choices=("fresh","persistent"),default="fresh",
                    help="persistent starts before the trigger; measure startup separately")
     p.add_argument("--summarize",type=Path,help="summarize local runs without opening a display")
@@ -322,6 +356,7 @@ def main():
                     command=[sys.executable,"-m","forge.proof_display",*sys.argv[1:]])
     try:
         session.open_renderer()
+        if a.prepare_camera:session.prepare_camera()
         display(session)
     finally:session.close()
 
