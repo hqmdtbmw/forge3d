@@ -1,0 +1,37 @@
+name: Leg reach retarget contracts
+on:
+  push:
+    paths:
+      - 'forge/leg_reach.py'
+      - 'forge/gait_trajectory.py'
+      - 'tools/retarget-human-walk.py'
+      - 'tools/audit-leg-reach.py'
+      - 'tools/summarize-leg-reach.py'
+      - 'tests/test_leg_reach.py'
+      - 'tests/test_gait_trajectory.py'
+      - 'tests/test_leg_reach_summary.py'
+      - 'docs/leg-reach.md'
+      - '.github/workflows/leg-reach.yml'
+  pull_request:
+    paths:
+      - 'forge/leg_reach.py'
+      - 'forge/gait_trajectory.py'
+      - 'tools/retarget-human-walk.py'
+      - 'tools/audit-leg-reach.py'
+      - 'tools/summarize-leg-reach.py'
+      - 'tests/test_leg_reach.py'
+      - 'tests/test_gait_trajectory.py'
+      - 'tests/test_leg_reach_summary.py'
+      - 'docs/leg-reach.md'
+      - '.github/workflows/leg-reach.yml'
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy pytest
+      - run: python -m pytest -q tests/test_leg_reach.py tests/test_gait_trajectory.py tests/test_leg_reach_summary.py
+      - run: python -m compileall -q forge/leg_reach.py forge/gait_trajectory.py tools/retarget-human-walk.py tools/audit-leg-reach.py tools/summarize-leg-reach.py
