@@ -1,0 +1,115 @@
+{
+  "rows": [
+    {
+      "start_frame": 2.0,
+      "part": "jacket",
+      "independent_extraction": 108,
+      "partition": 108,
+      "match": true
+    },
+    {
+      "start_frame": 2.0,
+      "part": "trousers",
+      "independent_extraction": 0,
+      "partition": 0,
+      "match": true
+    },
+    {
+      "start_frame": 2.0,
+      "part": "shoes",
+      "independent_extraction": 0,
+      "partition": 0,
+      "match": true
+    },
+    {
+      "start_frame": 10.25,
+      "part": "jacket",
+      "independent_extraction": 109,
+      "partition": 109,
+      "match": true
+    },
+    {
+      "start_frame": 10.25,
+      "part": "trousers",
+      "independent_extraction": 0,
+      "partition": 0,
+      "match": true
+    },
+    {
+      "start_frame": 10.25,
+      "part": "shoes",
+      "independent_extraction": 0,
+      "partition": 0,
+      "match": true
+    },
+    {
+      "start_frame": 20.0,
+      "part": "jacket",
+      "independent_extraction": 108,
+      "partition": 108,
+      "match": true
+    },
+    {
+      "start_frame": 20.0,
+      "part": "trousers",
+      "independent_extraction": 0,
+      "partition": 0,
+      "match": true
+    },
+    {
+      "start_frame": 20.0,
+      "part": "shoes",
+      "independent_extraction": 0,
+      "partition": 0,
+      "match": true
+    },
+    {
+      "start_frame": 30.0,
+      "part": "jacket",
+      "independent_extraction": 110,
+      "partition": 110,
+      "match": true
+    },
+    {
+      "start_frame": 30.0,
+      "part": "trousers",
+      "independent_extraction": 0,
+      "partition": 0,
+      "match": true
+    },
+    {
+      "start_frame": 30.0,
+      "part": "shoes",
+      "independent_extraction": 0,
+      "partition": 0,
+      "match": true
+    },
+    {
+      "start_frame": 36.5,
+      "part": "jacket",
+      "independent_extraction": 110,
+      "partition": 110,
+      "match": true
+    },
+    {
+      "start_frame": 36.5,
+      "part": "trousers",
+      "independent_extraction": 0,
+      "partition": 0,
+      "match": true
+    },
+    {
+      "start_frame": 36.5,
+      "part": "shoes",
+      "independent_extraction": 0,
+      "partition": 0,
+      "match": true
+    }
+  ],
+  "matched": true,
+  "scope": "Independent extraction/count check, not independent proof of the certificate mathematics.",
+  "input_sha256": {
+    "scan": "31cdcc898ab21c7f3340d26f8fbe4ec6f4062b5f849644d5cdff9a476174d24e",
+    "holdout": "24a8e95d61b3e29a0d8026e967411de27fb34d393048800bae889269fe0f2674"
+  }
+}

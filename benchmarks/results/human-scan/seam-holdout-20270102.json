@@ -1,0 +1,140 @@
+{
+  "protocol": "forge.shared-seam-certificate-audit/1",
+  "scene_sha256": "e1543f46eac87dde3fa34d2ecb73c9bd46ebf80824c833419ee737a75497020a",
+  "implementation_sha256": {
+    "tools/audit-shared-seams.py": "aa17a54f76145a6c410c1ca042361c6087183471d2cbd2ffb94cd48a02755772",
+    "forge/seam_certificate.py": "75c9bef2bffb80080dbf71e1bec92ee0efec8ca4e5f096c290eaebddc8303441"
+  },
+  "epsilon_m": 1e-05,
+  "maximum_seam_width_m": 0.002,
+  "rows": [
+    {
+      "start_frame": 2.0,
+      "end_frame": 2.25,
+      "part": "jacket",
+      "shared_edge_pairs": 305,
+      "reasons": {
+        "shared_edge_non_coplanar_interval": 108,
+        "proximity_not_localised": 196,
+        "coplanarity_not_excluded": 1
+      }
+    },
+    {
+      "start_frame": 2.0,
+      "end_frame": 2.25,
+      "part": "trousers",
+      "shared_edge_pairs": 0,
+      "reasons": {}
+    },
+    {
+      "start_frame": 2.0,
+      "end_frame": 2.25,
+      "part": "shoes",
+      "shared_edge_pairs": 0,
+      "reasons": {}
+    },
+    {
+      "start_frame": 10.25,
+      "end_frame": 10.5,
+      "part": "jacket",
+      "shared_edge_pairs": 305,
+      "reasons": {
+        "shared_edge_non_coplanar_interval": 109,
+        "proximity_not_localised": 195,
+        "coplanarity_not_excluded": 1
+      }
+    },
+    {
+      "start_frame": 10.25,
+      "end_frame": 10.5,
+      "part": "trousers",
+      "shared_edge_pairs": 0,
+      "reasons": {}
+    },
+    {
+      "start_frame": 10.25,
+      "end_frame": 10.5,
+      "part": "shoes",
+      "shared_edge_pairs": 0,
+      "reasons": {}
+    },
+    {
+      "start_frame": 20.0,
+      "end_frame": 20.25,
+      "part": "jacket",
+      "shared_edge_pairs": 305,
+      "reasons": {
+        "shared_edge_non_coplanar_interval": 108,
+        "proximity_not_localised": 196,
+        "coplanarity_not_excluded": 1
+      }
+    },
+    {
+      "start_frame": 20.0,
+      "end_frame": 20.25,
+      "part": "trousers",
+      "shared_edge_pairs": 0,
+      "reasons": {}
+    },
+    {
+      "start_frame": 20.0,
+      "end_frame": 20.25,
+      "part": "shoes",
+      "shared_edge_pairs": 0,
+      "reasons": {}
+    },
+    {
+      "start_frame": 30.0,
+      "end_frame": 30.25,
+      "part": "jacket",
+      "shared_edge_pairs": 305,
+      "reasons": {
+        "shared_edge_non_coplanar_interval": 110,
+        "proximity_not_localised": 195
+      }
+    },
+    {
+      "start_frame": 30.0,
+      "end_frame": 30.25,
+      "part": "trousers",
+      "shared_edge_pairs": 0,
+      "reasons": {}
+    },
+    {
+      "start_frame": 30.0,
+      "end_frame": 30.25,
+      "part": "shoes",
+      "shared_edge_pairs": 0,
+      "reasons": {}
+    },
+    {
+      "start_frame": 36.5,
+      "end_frame": 36.75,
+      "part": "jacket",
+      "shared_edge_pairs": 305,
+      "reasons": {
+        "shared_edge_non_coplanar_interval": 110,
+        "proximity_not_localised": 193,
+        "coplanarity_not_excluded": 2
+      }
+    },
+    {
+      "start_frame": 36.5,
+      "end_frame": 36.75,
+      "part": "trousers",
+      "shared_edge_pairs": 0,
+      "reasons": {}
+    },
+    {
+      "start_frame": 36.5,
+      "end_frame": 36.75,
+      "part": "shoes",
+      "shared_edge_pairs": 0,
+      "reasons": {}
+    }
+  ],
+  "suppressed_contacts": 0,
+  "physical": "FAIL_NOT_CAPTURED",
+  "realism": "FAIL_UNVERIFIED",
+  "scope": "Only shared-edge intervals are classified; no contacts are removed. Other pairs remain unverified."
+}
