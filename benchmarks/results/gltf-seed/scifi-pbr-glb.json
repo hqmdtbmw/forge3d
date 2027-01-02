@@ -1,0 +1,255 @@
+{
+  "binary_verification": {
+    "checked": {
+      "geometries": [
+        "gltf.4b9e64c5337ddaba.mesh.0.p.0.x.22268500b7f803effe69eba1ec4819df"
+      ],
+      "images": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "instances": 1,
+      "materials": [
+        "gltf.4b9e64c5337ddaba.mat.0"
+      ],
+      "max_position_error_m": 0.0,
+      "nodes": 2,
+      "streams": [
+        "NORMAL",
+        "TANGENT",
+        "TEXCOORD_0"
+      ],
+      "triangles": 23358,
+      "vertices": 70074
+    },
+    "evidence_hash": "4b9869f2346525589174e7cf9eb54228665c8666fe545cc304d82b048c9d1211",
+    "glb_bytes": 31198472,
+    "glb_sha256": "61947d9fdcae28d8de675c78ef0bc849952a381ee000d0f72c89acd6f3f7516e",
+    "passed": true,
+    "physical_timed_instant": "FAIL",
+    "protocol": "forge.pbr-glb-verify/1",
+    "realism": "FAIL",
+    "render_parity": "UNMEASURED",
+    "source_hash": "9b16150771b4153804706da7343f6c1b9a959e5a5e8ebbe363460f49627747e0"
+  },
+  "binding_hash": "d6c6ec512c108565f1cb0c71d8fbe03a569c28a66e3c4ff77cc28fcb72146c30",
+  "frontier_comparator": "UNMEASURED",
+  "graph_hash": "9b16150771b4153804706da7343f6c1b9a959e5a5e8ebbe363460f49627747e0",
+  "khronos_validator": {
+    "issues": {
+      "messages": [],
+      "numErrors": 0,
+      "numHints": 0,
+      "numInfos": 0,
+      "numWarnings": 0,
+      "truncated": false
+    },
+    "status": "PASS",
+    "version": "2.0.0-dev.3.10"
+  },
+  "local_wall_seconds": {
+    "bind": 7.111033800999394,
+    "encode": 0.46785060899946984,
+    "verify": 0.3884487889999946
+  },
+  "passed": true,
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.pbr-glb-study/1",
+  "realism": "FAIL",
+  "scope": "Static editable GLB binary parity and three Blender-imported render comparisons; local CPU timings, not physical display or universal fidelity.",
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/SciFiHelmet",
+  "source_bytes": 30286979,
+  "source_commit": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "source_sha256": {
+    "SciFiHelmet.bin": "6a7af42896359f8e0d9ba65260cbb7b1a1d36aa787439d3775a48aba1f9a25ba",
+    "SciFiHelmet.gltf": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a",
+    "SciFiHelmet_AmbientOcclusion.png": "95823e77b0a6e45308b53be4fdf1b7a7b6ac085c190dc1c5ef47097d0e35eb2f",
+    "SciFiHelmet_BaseColor.png": "bda08dd029775ea0964d5721b779a639da091222eaa750233ba34e01e3eeace2",
+    "SciFiHelmet_MetallicRoughness.png": "f38f025af3201697679e2a04ba4cf01b4506e68ce4e0e0f09c268a7dfb80b2c3",
+    "SciFiHelmet_Normal.png": "437c034b60900b503bb41be3328011ab3b7602c8454f8eebcab98929ea25fe99"
+  },
+  "views": [
+    {
+      "blender": "4.3.2",
+      "export_source": {
+        "inventory_hash": "6752d3e12848fce7c696b751c285028f8e7feb92fb158545cdaf30ecdeb0707e",
+        "source": {
+          "bytes": 31198472,
+          "container": "glb",
+          "sha256": "61947d9fdcae28d8de675c78ef0bc849952a381ee000d0f72c89acd6f3f7516e"
+        }
+      },
+      "foreground": {
+        "background_rgb": [
+          127.0,
+          127.0,
+          127.0
+        ],
+        "fraction": 0.3958740234375,
+        "rgb_std": 63.81136402849628
+      },
+      "plan_hash": "cac8d7d8a97e1855c0d5246751eea65f18d58a2dd7a66ca20bf58e7b3f4c12db",
+      "score": {
+        "candidate": {
+          "bytes": 78463,
+          "sha256": "2e3c313fb5f0458aeec9ee78433ba137c1c803e4baac3633230701c1c89d33ff"
+        },
+        "gates": {
+          "delta_e": true,
+          "rmse": true,
+          "ssim": true
+        },
+        "metrics": {
+          "alpha_iou": null,
+          "linear_rmse": 0.0,
+          "mean_delta_e2000": 0.0,
+          "ssim": 1.0
+        },
+        "passed": true,
+        "protocol": "forge.reference-score/1",
+        "reference": {
+          "bytes": 78463,
+          "sha256": "9ebc09308c8a0fa9809096b21e53db868455ddcdf41e581b3530cfb2ffd93595"
+        },
+        "resolution": [
+          256,
+          256
+        ],
+        "scope": "single aligned sRGB view; not identity, unseen geometry, motion or physical realism",
+        "thresholds": {
+          "max_delta_e": 2.0,
+          "max_rmse": 0.02,
+          "min_iou": null,
+          "min_ssim": 0.97
+        }
+      },
+      "view": [
+        1.4,
+        -2.0,
+        1.1
+      ]
+    },
+    {
+      "blender": "4.3.2",
+      "export_source": {
+        "inventory_hash": "6752d3e12848fce7c696b751c285028f8e7feb92fb158545cdaf30ecdeb0707e",
+        "source": {
+          "bytes": 31198472,
+          "container": "glb",
+          "sha256": "61947d9fdcae28d8de675c78ef0bc849952a381ee000d0f72c89acd6f3f7516e"
+        }
+      },
+      "foreground": {
+        "background_rgb": [
+          127.0,
+          127.0,
+          127.0
+        ],
+        "fraction": 0.3901214599609375,
+        "rgb_std": 59.83444556564674
+      },
+      "plan_hash": "6248fd5cdb7730bcf4fcb302b07d0091fa8cf8020f3e88a7025a9a28dcd39945",
+      "score": {
+        "candidate": {
+          "bytes": 81253,
+          "sha256": "ae0ea14c814ed1089b55a7de530e2ebf54e8a39da8c606979108df9a68f7a04f"
+        },
+        "gates": {
+          "delta_e": true,
+          "rmse": true,
+          "ssim": true
+        },
+        "metrics": {
+          "alpha_iou": null,
+          "linear_rmse": 0.0,
+          "mean_delta_e2000": 0.0,
+          "ssim": 1.0
+        },
+        "passed": true,
+        "protocol": "forge.reference-score/1",
+        "reference": {
+          "bytes": 81253,
+          "sha256": "28b0a84c003de0f26118924b10588f4b899fe6798fb3b9684f931e0f15cdc414"
+        },
+        "resolution": [
+          256,
+          256
+        ],
+        "scope": "single aligned sRGB view; not identity, unseen geometry, motion or physical realism",
+        "thresholds": {
+          "max_delta_e": 2.0,
+          "max_rmse": 0.02,
+          "min_iou": null,
+          "min_ssim": 0.97
+        }
+      },
+      "view": [
+        -1.5,
+        -1.0,
+        0.8
+      ]
+    },
+    {
+      "blender": "4.3.2",
+      "export_source": {
+        "inventory_hash": "6752d3e12848fce7c696b751c285028f8e7feb92fb158545cdaf30ecdeb0707e",
+        "source": {
+          "bytes": 31198472,
+          "container": "glb",
+          "sha256": "61947d9fdcae28d8de675c78ef0bc849952a381ee000d0f72c89acd6f3f7516e"
+        }
+      },
+      "foreground": {
+        "background_rgb": [
+          127.0,
+          127.0,
+          127.0
+        ],
+        "fraction": 0.372039794921875,
+        "rgb_std": 59.87591024236451
+      },
+      "plan_hash": "e4902299a623d87130cb6f3de4ce9efbc155271754bb217c635c5b2f6e6e1aa9",
+      "score": {
+        "candidate": {
+          "bytes": 77374,
+          "sha256": "12c08aa50288474cc2512d288136c8c920b87294d2d58433c1e5b4725d5fd86a"
+        },
+        "gates": {
+          "delta_e": true,
+          "rmse": true,
+          "ssim": true
+        },
+        "metrics": {
+          "alpha_iou": null,
+          "linear_rmse": 0.0,
+          "mean_delta_e2000": 0.0,
+          "ssim": 1.0
+        },
+        "passed": true,
+        "protocol": "forge.reference-score/1",
+        "reference": {
+          "bytes": 77374,
+          "sha256": "ec62743ccce0cf0be4d9cea97a54e15525ed1a83e23609f2e9c24cb60f72b39f"
+        },
+        "resolution": [
+          256,
+          256
+        ],
+        "scope": "single aligned sRGB view; not identity, unseen geometry, motion or physical realism",
+        "thresholds": {
+          "max_delta_e": 2.0,
+          "max_rmse": 0.02,
+          "min_iou": null,
+          "min_ssim": 0.97
+        }
+      },
+      "view": [
+        0.5,
+        -1.0,
+        2.0
+      ]
+    }
+  ]
+}
