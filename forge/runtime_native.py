@@ -54,7 +54,7 @@ def load():
             # tuned for this machine with OpenMP if possible, then plain OpenMP, then single thread
             for flags in (["-fopenmp", "-march=native"], ["-fopenmp"], []):
                 try:
-                    r = subprocess.run([cc, "-O3", "-fPIC", "-shared", "-ffp-contract=fast", "-fno-math-errno", *flags, str(_SRC), "-o", str(tmp), "-lm"],
+                    r = subprocess.run([cc, "-O3", "-fPIC", "-shared", "-ffp-contract=fast", "-ffast-math", *flags, str(_SRC), "-o", str(tmp), "-lm"],
                                        capture_output=True, timeout=120)
                 except (OSError, subprocess.TimeoutExpired):
                     return None
@@ -82,6 +82,9 @@ def load():
                   ctypes.c_int, P, P, P, ctypes.c_int, ctypes.c_float, P, P, ctypes.c_float, ctypes.c_float,
                   P, P, ctypes.c_int]
     g.restype = None
+    y = lib.forge_rgb_to_yuv420
+    y.argtypes = [ctypes.c_int, ctypes.c_int, P, P, ctypes.c_int]
+    y.restype = None
     _LIB = lib
     return lib
 
@@ -140,3 +143,22 @@ class NativeRuntime:
                self.ggrid.ctypes.data, self.galb.ctypes.data, self.sky.ctypes.data,
                self.lut.ctypes.data, out.ctypes.data, self.threads)
         return out
+
+    def render_yuv420(self, camera=None) -> np.ndarray:
+        """One frame as 8-bit YUV 4:2:0 (BT.709, limited range), ready for the encoder."""
+        rgb = self.render_srgb8(camera)
+        return rgb_to_yuv420(rgb, self.threads)
+
+
+def rgb_to_yuv420(rgb: np.ndarray, threads: int = 1) -> np.ndarray:
+    """sRGB 8-bit (h, w, 3) to planar YUV 4:2:0 bytes, BT.709 limited range, in C."""
+    lib = load()
+    if lib is None:
+        raise RuntimeError("no C compiler available for the native runtime")
+    h, w = rgb.shape[:2]
+    if w % 2 or h % 2:
+        raise ValueError("YUV 4:2:0 needs an even width and height")
+    rgb = np.ascontiguousarray(rgb, dtype=np.uint8)
+    out = np.empty(w * h * 3 // 2, dtype=np.uint8)
+    lib.forge_rgb_to_yuv420(w, h, rgb.ctypes.data, out.ctypes.data, int(threads))
+    return out
