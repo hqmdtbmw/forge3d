@@ -7,15 +7,19 @@ const P=require('./scan-live-protocol');
 const root=path.resolve(__dirname,'..');
 function required(k){if(!process.env[k])throw Error('missing '+k);return path.resolve(process.env[k]);}
 const blender=required('FORGE_BLENDER'),assets=required('FORGE_HUMAN_ASSETS'),motion=required('FORGE_MOTION'),
- scene=required('FORGE_REFERENCE_SCENE'),out=required('FORGE_STATION_ROOT');
+ scene=required('FORGE_REFERENCE_SCENE'),bodyAssets=required('FORGE_BODY_ASSETS'),out=required('FORGE_STATION_ROOT');
 const port=Number(process.env.FORGE_STATION_PORT||4175),threads=Number(process.env.FORGE_THREADS||4);
 if(!Number.isInteger(port)||port<1024||port>65535||!Number.isInteger(threads)||threads<1||threads>32||
  out===root||out.startsWith(root+path.sep))throw Error('invalid station configuration');
 fs.mkdirSync(out,{recursive:true,mode:0o700});
+const bodyManifestSha=P.shaFile(path.join(root,'assets/makehuman-core-pins.json'));
+const scanPins=JSON.parse(fs.readFileSync(path.join(root,'assets/human-scan-pins.json'))),
+ motionPins=JSON.parse(fs.readFileSync(path.join(root,'assets/cmu-walk-pins.json')));
+const sourceObjSha=scanPins.files['HSR0042-Body-011_LOD1.obj'],sourceMotionSha=motionPins.sha256;
 const sceneSha=P.shaFile(scene),token=crypto.randomBytes(24).toString('hex'),runs=new Map();
 const host='http://127.0.0.1:'+port,worker=path.join(root,'tools/scan-proof-worker.py');
 const args=mode=>['-b','-t',String(threads),'--disable-autoexec','--python-exit-code','1','--python',worker,'--',
- '--mode',mode,'--scene',scene,'--scene-sha',sceneSha,'--assets',assets,'--motion',motion,'--out-root',out];
+ '--mode',mode,'--scene',scene,'--scene-sha',sceneSha,'--assets',assets,'--motion',motion,'--body-assets',bodyAssets,'--out-root',out];
 let warm=null,ready=false,busy=false,armed=null,activeRun=null,count=0;
 const json=(res,status,x)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(x));};
 function record(run,e){
@@ -41,12 +45,12 @@ function consume(child,run,kind){
    if(e.event==='frame'){
     try{
      const dir=path.join(out,P.id(e.id)),receipt=P.frameReceipt(JSON.parse(fs.readFileSync(path.join(dir,'receipt.json'))),r);
-     if(P.shaFile(path.join(dir,'render.png'))!==receipt.output_sha256||e.output_sha256!==receipt.output_sha256)
-       throw Error('frame digest mismatch');
+     if(e.output_sha256!==receipt.output_sha256)throw Error('frame event digest mismatch');
+     P.validateFrame(path.join(dir,'render.png'),receipt.output_sha256);
      r.frame=true;record(r,{event:'frame',id:r.id,operation:r.operation,cache:r.cache,
        output_sha256:receipt.output_sha256,host_elapsed_ms:receipt.host_elapsed_ms,
        receipt_sha256:P.shaFile(path.join(dir,'receipt.json')),source_obj_sha256:receipt.source_obj_sha256,
-       source_motion_sha256:receipt.source_motion_sha256,physical_verified:false});
+       source_motion_sha256:receipt.source_motion_sha256,body_manifest_sha256:receipt.body_manifest_sha256,physical_verified:false});
     }catch(err){record(r,{event:'error',message:err.message});}
    }else record(r,e);
   }
@@ -71,7 +75,7 @@ header{height:104px;padding:8px 12px;display:flex;align-items:center;gap:12px;bo
 main{padding:8px;display:grid;grid-template-columns:1920px 500px;gap:12px}
 #frame{width:1920px;height:1080px;display:block;background:#303030;object-fit:contain}
 aside{width:500px;height:1080px;background:#242424;padding:12px;overflow:hidden}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px monospace}button,select{font:inherit;padding:8px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.35 monospace}button,select{font:inherit;padding:8px}
 #clock,#elapsed{font:22px monospace}.warn{color:#ffbd61}</style>
 <header><strong>iBOGin Labs / FORGE</strong>
 <select id="op"><option>build</option><option>edit</option><option>camera</option></select>
@@ -79,24 +83,42 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px monospace}button,selec
 <button id="arm">Arm next</button><button id="go" disabled>Trigger armed run</button>
 <button id="cancel" disabled>Disarm</button>
 <span id="clock"></span><span id="elapsed">0 ms</span></header>
-<main><img id="frame" alt=""><aside><strong>Run log</strong><p class="warn" id="fit"></p>
+<main><img id="frame" alt=""><aside><strong>Run log</strong><p id="wall-start">Start UTC: not triggered</p><p id="wall-end">End UTC: pending</p><p class="warn" id="fit"></p>
 <p class="warn">Host/UI timestamps are not physical evidence. Record the complete display with a synchronized camera.</p>
 <pre id="log"></pre></aside></main>
 <script>
 const token='TOKEN',img=document.querySelector('#frame'),log=document.querySelector('#log'),
  clock=document.querySelector('#clock'),elapsed=document.querySelector('#elapsed'),
  arm=document.querySelector('#arm'),go=document.querySelector('#go'),fit=document.querySelector('#fit');
-let id=null,start=null,end=null,stream=null;
-function line(x){log.textContent=(log.textContent+JSON.stringify(x)+'\\n').split('\\n').slice(-23).join('\\n');}
+let id=null,start=null,end=null,stream=null,info={};
+function line(x){
+ if(x.event==='armed'){info.id=x.id;info.mode=(x.operation||document.querySelector('#op').value)+' / '+(x.cache||document.querySelector('#cache').value);}
+ if(x.event==='trigger_ui')document.querySelector('#wall-start').textContent='Start UTC: '+x.utc;
+ if(x.event==='trigger'){info.command=x.command;info.count=x.run_count;info.scene=x.scene_sha256;
+  info.source=x.source_obj_sha256;info.motion=x.source_motion_sha256;info.body=x.body_manifest_sha256;}
+ if(x.event==='frame'){info.output=x.output_sha256;info.receipt=x.receipt_sha256;info.host=x.host_elapsed_ms;
+  info.gate='HOST FRAME VERIFIED / PHYSICAL FAIL';}
+ if(x.event==='ui_submitted'){document.querySelector('#wall-end').textContent='End UTC (UI): '+new Date().toISOString();
+  info.ui=x.first_ui_ms+' / '+x.settled_ui_ms+' ms';}
+ if(x.event==='error'||x.error){info.gate='FAIL: '+(x.message||x.error||'unknown');}
+ log.textContent=['Run: '+(info.id||'-'),'Mode: '+(info.mode||'-'),'Count: '+(info.count||'-'),
+  'Command: '+(info.command||'-'),'Scene: '+(info.scene||'-'),'Source OBJ: '+(info.source||'-'),
+  'Motion: '+(info.motion||'-'),'Body manifest: '+(info.body||'-'),'Output: '+(info.output||'-'),
+  'Receipt: '+(info.receipt||'-'),'Host ms: '+(info.host||'-'),'UI first/settled: '+(info.ui||'-'),
+  'Gate: '+(info.gate||'PENDING / PHYSICAL FAIL')].join('\\n');
+}
 function viewport(){let r=img.getBoundingClientRect(),a=document.querySelector('aside').getBoundingClientRect();
  return devicePixelRatio===1&&r.width===1920&&r.height===1080&&r.left>=0&&r.top>=0&&
- a.right<=innerWidth&&r.bottom<=innerHeight&&a.bottom<=innerHeight&&document.documentElement.scrollWidth<=innerWidth;}
+ a.right<=innerWidth&&r.bottom<=innerHeight&&a.bottom<=innerHeight&&
+ a.scrollHeight<=a.clientHeight&&document.documentElement.scrollWidth<=innerWidth;}
 function tick(){clock.textContent=new Date().toISOString();if(start!==null)elapsed.textContent=((end??performance.now())-start).toFixed(1)+' ms';
  fit.textContent=viewport()?'Native frame and log fit this viewport':'FAIL: native frame/log clipped or pixel ratio is not 1';
  requestAnimationFrame(tick);}requestAnimationFrame(tick);
 async function post(url,data){let r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Forge-Token':token},
  body:JSON.stringify(data)});let x=await r.json();if(!r.ok)throw Error(x.error);return x;}
-arm.onclick=async()=>{try{if(stream)stream.close();img.removeAttribute('src');log.textContent='';start=end=null;
+arm.onclick=async()=>{try{if(stream)stream.close();img.removeAttribute('src');log.textContent='';start=end=null;info={};
+ document.querySelector('#wall-start').textContent='Start UTC: not triggered';
+ document.querySelector('#wall-end').textContent='End UTC: pending';
  let x=await post('/arm',{operation:document.querySelector('#op').value,cache:document.querySelector('#cache').value});
  id=x.id;line({event:'armed',id,utc:new Date().toISOString(),instruction:'Wait for physical baseline, then trigger.'});
  go.disabled=false;go.focus();arm.disabled=true;document.querySelector('#cancel').disabled=false;
@@ -140,7 +162,7 @@ const server=http.createServer(async(req,res)=>{
   if(p==='/arm'){
    const op=P.request(x);
    if(busy||armed||(op.cache==='warm'&&!ready))return json(res,409,{error:'station busy or warming'});
-   const id=crypto.randomUUID(),r={id,...op,scene_sha:sceneSha,clients:new Set(),events:[],frame:false};
+   const id=crypto.randomUUID(),r={id,...op,scene_sha:sceneSha,body_manifest_sha:bodyManifestSha,source_obj_sha:sourceObjSha,source_motion_sha:sourceMotionSha,clients:new Set(),events:[],frame:false};
    runs.set(id,r);armed=r;record(r,{event:'armed',id,...op,scene_sha256:sceneSha,physical_verified:false});
    return json(res,201,{id});
   }
@@ -151,7 +173,7 @@ const server=http.createServer(async(req,res)=>{
   if(p==='/trigger'){
    const r=validRun(x.id);if(!r||armed!==r||busy)return json(res,409,{error:'not armed'});
    armed=null;busy=true;activeRun=r;count++;record(r,{event:'trigger',id:r.id,operation:r.operation,cache:r.cache,run_count:count,
-     command:'scan-proof-worker.py',scene_sha256:sceneSha,physical_verified:false});
+     command:'scan-proof-worker.py',scene_sha256:sceneSha,source_obj_sha256:sourceObjSha,source_motion_sha256:sourceMotionSha,body_manifest_sha256:bodyManifestSha,physical_verified:false});
    if(r.cache==='warm'){
     if(!ready)return json(res,409,{error:'warm worker unavailable'});
     ready=false;warm.stdin.write(JSON.stringify({id:r.id,operation:r.operation})+'\n');

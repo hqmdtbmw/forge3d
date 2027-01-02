@@ -17,13 +17,16 @@ The source scan and motion are pinned; fetch them outside the checkout.
 ```sh
 python tools/fetch-human-scan.py --out /data/forge-scan
 python tools/fetch-cmu-walk.py --out /data/forge-cmu
+python tools/fetch-makehuman-core.py --out /data/forge-makehuman
 python tools/scan-physical-preflight.py --out /data/preflight.json
 OPENBLAS_NUM_THREADS=1 python tools/scan-walk-capture.py \
   --assets /data/forge-scan --motion /data/forge-cmu/07_01.bvh \
-  --blender /opt/blender/blender --out /data/reference-run --frames 1 --threads 4
+  --blender /opt/blender/blender --body-assets /data/forge-makehuman \
+  --out /data/reference-run --frames 1 --threads 4
 export FORGE_BLENDER=/opt/blender/blender
 export FORGE_HUMAN_ASSETS=/data/forge-scan
 export FORGE_MOTION=/data/forge-cmu/07_01.bvh
+export FORGE_BODY_ASSETS=/data/forge-makehuman
 export FORGE_REFERENCE_SCENE=/data/reference-run/scene.blend
 export FORGE_STATION_ROOT=/data/forge-station
 export FORGE_THREADS=4
@@ -98,3 +101,11 @@ chain and frontier/cost/export comparison are still required. The current
 scan workflow is not the canonical world graph required by #41, so it cannot
 be passed off as a #41 world proof. This tool never sets
 `physical_verified` or `proof_passed` to true.
+
+
+The current station also requires the pinned source scan, motion and CC0 body
+manifest. It checks the actual PNG checksum, CRC, decoded scanlines and native
+dimensions rather than trusting a receipt's declared resolution. The panel
+keeps the start/end UTC, command, input/output hashes, run count and gate state
+visible; a clipped evidence panel fails the viewport check. These browser
+checks are still not a physical measurement.
