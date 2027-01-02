@@ -4,6 +4,7 @@ import shutil
 from fractions import Fraction
 
 import pytest
+pytest.importorskip("PIL.Image")  # Optional blender/video extra; video CI installs it.
 
 from forge import video_timeline as video
 from forge.kernel_transactions import replay
