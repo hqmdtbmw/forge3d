@@ -76,6 +76,17 @@ function validBodyCollision(a,sceneSha) {
     a.scene_sha256===sceneSha && a.unmasked_for_collision===true &&
     a.sampled_no_intersections===true && a.continuous_collision==='PASS';
 }
+function validGaitProxy(a,sceneSha) {
+  if(!a || a.protocol!=='forge.gait-anatomy-proxy/1' || a.scene_sha256!==sceneSha ||
+     a.implementation_sha256?.audit!==sha(fs.readFileSync(path.join(__dirname,'../tools/audit-human-anatomy.py'))) ||
+     a.implementation_sha256?.geometry!==sha(fs.readFileSync(path.join(__dirname,'../forge/gait_anatomy.py'))) ||
+     a.sample_hz!==120 || !Array.isArray(a.rows) || a.rows.length<121 ||
+     a.frames!==a.rows.length || a.proxy_pass!==true) return false;
+  return a.rows.every((r,i)=>Number.isFinite(r.time_s) && Math.abs(r.time_s-i/120)<1e-6 &&
+    Number.isFinite(r.minimum_capsule_clearance_m) && r.minimum_capsule_clearance_m>=-.005 &&
+    ['L','R'].every(s=>Number.isFinite(r.knee_flexion_deg?.[s]) &&
+      r.knee_flexion_deg[s]>=0 && r.knee_flexion_deg[s]<=150));
+}
 function evaluateProofClaim(root, options={}) {
   const gates={}, details={};
   const check=(name,fn)=>{try { const result=fn(); gates[name]=!!result; } catch(e) {
@@ -175,7 +186,9 @@ function evaluateProofClaim(root, options={}) {
     if(!review || !review.files[review.physics_file]) return false;
     if(manifest.body_profile==='cc0-inferred') {
       if(!review.body_collision_reviewed || !review.files[review.body_collision_file] ||
-         !validBodyCollision(JSON.parse(read(root,review.body_collision_file)),hashes['scene.blend']))
+         !validBodyCollision(JSON.parse(read(root,review.body_collision_file)),hashes['scene.blend']) ||
+         !review.anatomy_reviewed || !review.files[review.anatomy_file] ||
+         !validGaitProxy(JSON.parse(read(root,review.anatomy_file)),hashes['scene.blend']))
         return false;
     }
     const p=JSON.parse(read(root,review.physics_file));
@@ -254,4 +267,4 @@ function evaluateProofClaim(root, options={}) {
     capture_sha256:reportHash||null,
     note:'All gates are required. Director scores, preview renders and host timers are not optical evidence.'};
 }
-module.exports={evaluateProofClaim,pngInfo,beautyPipe,stats,COHORTS,AXES,sha,fileSha,validBodyCollision};
+module.exports={evaluateProofClaim,pngInfo,beautyPipe,stats,COHORTS,AXES,sha,fileSha,validBodyCollision,validGaitProxy};

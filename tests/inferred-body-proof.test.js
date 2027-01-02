@@ -51,3 +51,16 @@ test('masked or sampled-only body checks cannot certify physical clearance',()=>
   {continuous_collision:'FAIL_NOT_TESTED'},{scene_sha256:'b'.repeat(64)}])
   assert.equal(validBodyCollision({...x,...change},x.scene_sha256),false);
 });
+
+test('gait proxy cannot pass on a declared score alone or mismatched scene',()=>{
+ const {validGaitProxy}=require('../src/proof-claim');
+ const a={protocol:'forge.gait-anatomy-proxy/1',scene_sha256:'a'.repeat(64),
+   implementation_sha256:{audit:sha(fs.readFileSync(path.join(__dirname,'../tools/audit-human-anatomy.py'))),
+     geometry:sha(fs.readFileSync(path.join(__dirname,'../forge/gait_anatomy.py')))},
+   sample_hz:120,frames:121,proxy_pass:true,rows:Array.from({length:121},(_,i)=>({
+    time_s:i/120,minimum_capsule_clearance_m:.01,knee_flexion_deg:{L:10,R:20}}))};
+ assert.equal(validGaitProxy(a,a.scene_sha256),true);
+ assert.equal(validGaitProxy(a,'b'.repeat(64)),false);
+ a.rows[30].minimum_capsule_clearance_m=-.04;
+ assert.equal(validGaitProxy(a,a.scene_sha256),false);
+});
