@@ -40,3 +40,10 @@ The fresh-scene rebuild path measured median/p95/p99
 Scene preparation was 7504 ms total, including 2326 ms process startup and
 913 ms scene load. The prepared host p95/p99 one-second gate **fails**.
 These are host measurements, not camera-to-photon or physical-device results.
+
+A second independent run is retained rather than selecting the faster result:
+20 pairs had rebuild median/p95/p99 1121/1644/1744 ms and in-memory
+531/883/1039 ms, with 9878 ms total preparation. Both runs fail the p99
+one-second gate. The pooled 40-pair descriptive summary is in
+`benchmarks/results/camera-scene/repeat-summary.json`; individual reports remain
+available. The summary rejects mismatched configurations and duplicate reports.
