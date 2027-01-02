@@ -181,6 +181,11 @@ def inventory_graph(graph: CompiledGraph) -> FeatureInventory:
             counts["geometry." + node.kind] += 1
         elif node.kind == "material":
             counts["material.diffuse"] += 1
+        elif node.kind == "pbr_material":
+            counts["material.pbr"] += 1
+            for slot in node.spec()["params"]["slots"]:counts["material."+slot["role"]+"_texture"] += 1
+        elif node.kind == "texture":
+            counts["asset.texture"] += 1
         elif node.kind == "instance":
             counts["scene.instance"] += 1
             if any(node.spec()["params"]["translation"]):

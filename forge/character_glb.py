@@ -126,6 +126,8 @@ def encode(graph, character_id, motion_id):
         if inst["params"]["translation"] != root["translation"]:
             raise ValueError("character parts must share a frame")
         geom_id, mat_id = inst["inputs"]
+        if graph.nodes[mat_id].kind!="material":
+            raise ValueError("PBR material export requires a texture-aware glTF backend")
         geom = graph.nodes[geom_id]
         if geom.kind not in {"mesh","surface"}:
             raise ValueError("character export requires identified triangle geometry")
