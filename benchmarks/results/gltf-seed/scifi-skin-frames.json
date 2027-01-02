@@ -1,0 +1,53 @@
+{
+  "binding_hash": "d6c6ec512c108565f1cb0c71d8fbe03a569c28a66e3c4ff77cc28fcb72146c30",
+  "collapsed_face_rejected": true,
+  "evidence_hash": "6a597b3069133b2d4ee21299d8f956def2b6837b4742accceb3a873368e3d7f2",
+  "frame_errors": {
+    "NORMAL": {
+      "max_vector_error": 1.8131911147387617e-07
+    },
+    "TANGENT": {
+      "handedness_changes": 0,
+      "max_vector_error": 1.4525519987947375e-07
+    }
+  },
+  "frontier_comparator": "UNMEASURED",
+  "gates": {
+    "max_normal_tangent_dot_drift": 1e-06,
+    "max_vector_error": 2e-06
+  },
+  "graph_hash": "9b16150771b4153804706da7343f6c1b9a959e5a5e8ebbe363460f49627747e0",
+  "local_transport_seconds": 0.5030343750004249,
+  "max_normal_tangent_dot": 0.9987561476247566,
+  "max_normal_tangent_dot_drift": 2.396383703695548e-07,
+  "passed": true,
+  "physical_timed_instant": "FAIL",
+  "pose": "synthetic rigid axis-angle",
+  "protocol": "forge.skin-frame-study/1",
+  "realism": "FAIL",
+  "scope": "Numerical frame transport on one static source mesh; no anatomical or visual proof.",
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/SciFiHelmet",
+  "source_abs_dot_above_0_1": 54414,
+  "source_abs_dot_p50_p95_p99": [
+    0.2041115561658129,
+    0.6348859107828486,
+    0.8122631435726092
+  ],
+  "source_accessor_max_error": {
+    "NORMAL": 0.0,
+    "TANGENT": 0.0
+  },
+  "source_commit": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "source_max_normal_tangent_dot": 0.9987562826457328,
+  "source_sha256": {
+    "SciFiHelmet.bin": "6a7af42896359f8e0d9ba65260cbb7b1a1d36aa787439d3775a48aba1f9a25ba",
+    "SciFiHelmet.gltf": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a",
+    "SciFiHelmet_AmbientOcclusion.png": "95823e77b0a6e45308b53be4fdf1b7a7b6ac085c190dc1c5ef47097d0e35eb2f",
+    "SciFiHelmet_BaseColor.png": "bda08dd029775ea0964d5721b779a639da091222eaa750233ba34e01e3eeace2",
+    "SciFiHelmet_MetallicRoughness.png": "f38f025af3201697679e2a04ba4cf01b4506e68ce4e0e0f09c268a7dfb80b2c3",
+    "SciFiHelmet_Normal.png": "437c034b60900b503bb41be3328011ab3b7602c8454f8eebcab98929ea25fe99"
+  },
+  "triangles": 23358,
+  "uv_unchanged": true,
+  "vertices": 70074
+}

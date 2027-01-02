@@ -73,7 +73,9 @@ def test_streams_cannot_be_dropped_by_legacy_or_geometry_edits(tmp_path):
     n("sky","environment",{"radiance":[1,1,1]},[])
     n("world","world",{"time_seconds":0},[doc["outputs"][0],"camera","sky","character"])
     doc["outputs"]=["world"];g=compile_graph(doc)
-    with pytest.raises(ValueError,match="deformation backend"):auto_bind(g,inst.id,"rig","skin")
+    skin=auto_bind(g,inst.id,"rig","skin")
+    assert skin["kind"]=="skin" and set(skin["params"]["weights"])==set(
+        g.nodes[inst.inputs[0]].spec()["params"]["vertex_ids"])
 
 
 def test_missing_uv_binding_and_stale_frame_are_rejected(tmp_path):

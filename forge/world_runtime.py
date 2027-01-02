@@ -28,7 +28,7 @@ def _stage_nodes(graph, stage):
     return seen
 
 
-def evaluate_world(graph, *, strict=True):
+def evaluate_world(graph, *, strict=True, blobs=None):
     """Project the world at its canonical clock time.
 
     The v1 executable contact capability is one sphere and one horizontal plane
@@ -57,7 +57,7 @@ def evaluate_world(graph, *, strict=True):
             raise ValueError(f"{rig}: multiple active motions need an explicit blend")
         motions[rig]=key
     deformed={}
-    from .skin_kernel import deform
+    from .skin_kernel import deform,transport_streams
     from .scenegraph import digest
     for key in sorted(extras):
         char=graph.nodes[key]
@@ -77,7 +77,10 @@ def evaluate_world(graph, *, strict=True):
             if derived in graph.nodes or derived in nodes:raise ValueError("derived skin identity collision")
             geom=graph.nodes[source_geom].spec()
             geom["id"]=derived
-            geom["params"]["vertices"]=deform(graph,skin,poses[motions[rig]])
+            positions=deform(graph,skin,poses[motions[rig]])
+            if "streams" in geom["params"]:
+                geom["params"]["streams"]=transport_streams(geom,positions,blobs)
+            geom["params"]["vertices"]=positions
             nodes[derived]=geom
             nodes[instance]["inputs"][0]=derived
             deformed[part_id]={"source_geometry":source_geom,"projected_geometry":derived,
