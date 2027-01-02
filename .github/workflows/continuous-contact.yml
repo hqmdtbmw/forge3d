@@ -1,0 +1,36 @@
+name: Continuous contact contracts
+on:
+  push:
+    paths:
+      - 'forge/continuous_collision.py'
+      - 'forge/native/continuous_contact.cpp'
+      - 'tools/measure-continuous-scan.py'
+      - 'tools/verify-continuous-parity.py'
+      - 'tests/test_continuous_collision.py'
+      - 'tests/test_contact_summary.py'
+      - 'tools/summarize-continuous-contact.py'
+      - 'pyproject.toml'
+      - '.github/workflows/continuous-contact.yml'
+  pull_request:
+    paths:
+      - 'forge/continuous_collision.py'
+      - 'forge/native/continuous_contact.cpp'
+      - 'tools/measure-continuous-scan.py'
+      - 'tools/verify-continuous-parity.py'
+      - 'tests/test_continuous_collision.py'
+      - 'tests/test_contact_summary.py'
+      - 'tools/summarize-continuous-contact.py'
+      - 'pyproject.toml'
+      - '.github/workflows/continuous-contact.yml'
+jobs:
+  linux-native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: command -v c++
+      - run: python -m pip install numpy pytest
+      - run: python -m pytest -q tests/test_continuous_collision.py tests/test_contact_summary.py
+      - run: python -m compileall -q forge/continuous_collision.py tools/measure-continuous-scan.py tools/verify-continuous-parity.py tools/summarize-continuous-contact.py
