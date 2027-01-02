@@ -130,3 +130,100 @@ def test_reject_source_identity_change_and_extreme_numbers(world, tmp_path):
     with pytest.raises(ValueError):
         scale_instances(graph, baseline, tmp_path/"cas", "world/trees", ids, 10**1000,
                         expected_source_hash=graph.source_hash)
+
+
+def test_sparse_overlay_replay_export_and_reversal(world, tmp_path):
+    api, source, baseline = world
+    graph = import_world(baseline)
+    store = tmp_path / "cas"
+    ids = select_region(graph, baseline, "world/trees", (0,0), 5)
+    first, info = scale_instances(graph, baseline, store, "world/trees", ids, 2,
+                                 expected_source_hash=graph.source_hash, sparse=True)
+    assert info["protocol"] == "instance-scale-overlay/1"
+    assert info["changed_scales"] == 2
+    assert list((store/"objects").glob("*.npy")) == []
+    assert select_region(first.graph, baseline, "world/trees", (0,0), 5, object_store=store) == ids
+    second, _ = scale_instances(first.graph, baseline, store, "world/trees", ids[:1], .5,
+        expected_source_hash=first.graph.source_hash, parent_receipt=first.receipt["receipt_hash"])
+    third, _ = scale_instances(second.graph, baseline, store, "world/trees", ids[1:], .5,
+        expected_source_hash=second.graph.source_hash, parent_receipt=second.receipt["receipt_hash"])
+    assert third.graph.source_hash == graph.source_hash
+    assert replay(graph, [first.receipt, second.receipt, third.receipt]).source_hash == graph.source_hash
+    exported = export_world(first.graph, baseline, tmp_path/"export", object_store=store)
+    api.pack_world(source, tmp_path/"clean", tree_edit=(2, (0,0), 5))
+    assert api.load_graph(exported) == api.load_graph(tmp_path/"clean")
+    from forge.features import inventory_graph
+    assert inventory_graph(first.graph).features["storage.instance_scale_overlay"] == 1
+
+
+def test_sparse_manifest_corruption_or_wrong_baseline_fails_closed(world, tmp_path):
+    _, _, baseline = world
+    graph = import_world(baseline)
+    store = tmp_path / "cas"
+    ids = select_region(graph, baseline, "world/trees", (0,0), 5)
+    first, info = scale_instances(graph, baseline, store, "world/trees", ids[:1], 2,
+                                  expected_source_hash=graph.source_hash, sparse=True)
+    manifest = store/"objects"/(info["after_object"]+".json")
+    manifest.write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="hash mismatch"):
+        export_world(first.graph, baseline, tmp_path/"bad", object_store=store)
+    assert not (tmp_path/"bad").exists()
+    with pytest.raises(ValueError, match="hash mismatch"):
+        select_region(first.graph, baseline, "world/trees", (0,0), 5, object_store=store)
+    with pytest.raises(ValueError, match="missing overlay"):
+        export_world(first.graph, baseline, tmp_path/"missing")
+
+
+def test_sparse_edits_cannot_change_non_scale_fields_or_flat_migration(world, tmp_path):
+    _, _, baseline = world
+    graph = import_world(baseline)
+    store = tmp_path / "cas"
+    ids = select_region(graph, baseline, "world/trees", (0,0), 5)
+    flat, _ = scale_instances(graph, baseline, store, "world/trees", ids[:1], 2,
+                              expected_source_hash=graph.source_hash)
+    with pytest.raises(ValueError, match="explicit migration"):
+        scale_instances(flat.graph, baseline, store, "world/trees", ids[:1], 2,
+                        expected_source_hash=flat.graph.source_hash, sparse=True)
+    from forge.kernel_transactions import commit
+    payload = graph.nodes["world/terrain"].spec()["params"]["payload"]
+    payload["height"]["storage"] = "instance-scale-overlay/1"
+    with pytest.raises(ValueError, match="unsupported array storage"):
+        commit(graph, [{"op":"set","node":"world/terrain","path":["params","payload"],
+                        "value":payload}], expected_source_hash=graph.source_hash)
+
+
+def test_sparse_rejects_invalid_encoded_scale_and_wrong_base(world, tmp_path):
+    _, _, baseline = world
+    from forge.world_overlay import _put_manifest
+    from forge.kernel_transactions import commit
+    graph = import_world(baseline)
+    base = graph.nodes["world/trees"].spec()["params"]["payload"]["trees"]
+    for label, forged_base, changes in (
+        ("zero", base, {0:"00000000"}),
+        ("nan", base, {0:"0000c07f"}),
+        ("outside", base, {999:"00000040"}),
+        ("wrong-base", dict(base, object="0"*64), {0:"00000040"}),
+    ):
+        store = tmp_path/label
+        descriptor = _put_manifest(store, forged_base, changes)
+        payload = {"trees": descriptor}
+        forged = commit(graph, [{"op":"set", "node":"world/trees", "path":["params","payload"],
+                                 "value":payload}], expected_source_hash=graph.source_hash)
+        with pytest.raises(ValueError):
+            export_world(forged.graph, baseline, tmp_path/(label+"-export"), object_store=store)
+        assert not (tmp_path/(label+"-export")).exists()
+
+
+def test_sparse_backend_reads_only_requested_rows(world, tmp_path):
+    _, _, baseline = world
+    from forge.world_overlay import read_instance_rows
+    graph = import_world(baseline)
+    store = tmp_path/"cas"
+    ids = select_region(graph, baseline, "world/trees", (0,0), 5)
+    edit, _ = scale_instances(graph, baseline, store, "world/trees", ids[:1], 2,
+                              expected_source_hash=graph.source_hash, sparse=True)
+    result = read_instance_rows(edit.graph, baseline, store, "world/trees", [2,0,0])
+    assert result[:,4].tolist() == [0.75, 2, 2]
+    assert result[:,0].tolist() == [12,0,0]
+    with pytest.raises(ValueError, match="outside baseline"):
+        read_instance_rows(edit.graph, baseline, store, "world/trees", [-1])

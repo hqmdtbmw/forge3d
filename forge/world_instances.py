@@ -95,6 +95,8 @@ def _population(graph, baseline_package, object_store, layer):
     if spec["kind"] != "layer" or set(spec["params"]["payload"]) != {key}:
         raise ValueError("unexpected canonical instance layer")
     current = spec["params"]["payload"][key]
+    if "storage" in current:
+        raise ValueError("use the sparse instance reader for this storage")
     rel = "objects/" + current["object"] + ".npy"
     source = Path(baseline_package)
     if (source / rel).exists() or (source / rel).is_symlink():
@@ -117,7 +119,15 @@ def select_region(graph, baseline_package, layer, center, radius, *, object_stor
     if (not isinstance(center, (tuple, list)) or len(center) != 2
             or not all(_valid_number(x) for x in (*center, radius)) or radius <= 0):
         raise ValueError("invalid region")
-    _, baseline, original, _, _ = _population(graph, baseline_package, object_store, layer)
+    if layer not in LAYERS:
+        raise ValueError("unsupported instance layer")
+    key = LAYERS[layer]
+    desc = graph.nodes[layer].spec()["params"]["payload"][key]
+    if desc.get("storage") == "instance-scale-overlay/1":
+        from .world_overlay import overlay_population
+        baseline, original, _ = overlay_population(graph, baseline_package, object_store, layer)
+    else:
+        _, baseline, original, _, _ = _population(graph, baseline_package, object_store, layer)
     # Use hypot to avoid overflow for large finite coordinates.
     xy = original[:, :2].astype(np.float64) - np.asarray(center, dtype=np.float64)
     selected = np.flatnonzero(np.hypot(xy[:, 0], xy[:, 1]) <= float(radius))
@@ -125,8 +135,17 @@ def select_region(graph, baseline_package, layer, center, radius, *, object_stor
 
 
 def scale_instances(graph, baseline_package, object_store, layer, addresses, factor, *,
-                    expected_source_hash, parent_receipt=None):
+                    expected_source_hash, parent_receipt=None, sparse=False):
     """Atomically commit a typed scale edit; unchanged source bytes are shared."""
+    if type(sparse) is not bool:
+        raise ValueError("sparse must be a boolean")
+    if layer not in LAYERS:
+        raise ValueError("unsupported instance layer")
+    current_desc=graph.nodes[layer].spec()["params"]["payload"][LAYERS[layer]]
+    if sparse or current_desc.get("storage")=="instance-scale-overlay/1":
+        from .world_overlay import scale_instances_sparse
+        return scale_instances_sparse(graph, baseline_package, object_store, layer, addresses, factor,
+            expected_source_hash=expected_source_hash, parent_receipt=parent_receipt)
     if expected_source_hash != graph.source_hash:
         raise ValueError("stale graph patch: source hash changed")
     if not _valid_number(factor) or factor <= 0 or factor == 1:

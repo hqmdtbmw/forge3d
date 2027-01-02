@@ -133,11 +133,19 @@ def export_world(graph, source_package, destination, *, object_store=None):
             payloads.update(n["params"]["payload"])
     for ident in api.SPECS:
         attrs[ident]=_validate_attributes(api,ident,baseline[ident]["attributes"],attrs[ident])
-    rebuilt=api._graph(api._rebuild_nodes(payloads,attrs))
+    baseline_payloads={name:desc for node in baseline.values() for name,desc in node["payload"].items()}
     def write(root):
+        import numpy as np
         shutil.copyfile(_safe(source,"assets.json"),root/"assets.json")
         (root/"objects").mkdir()
-        for desc in payloads.values():
+        resolved={}
+        for name,desc in payloads.items():
+            if desc.get("storage")=="instance-scale-overlay/1":
+                from .world_overlay import materialize_overlay
+                array=materialize_overlay(desc,source,store,baseline_payloads[name])
+                resolved[name]=api._put_array(root,name,array)
+                continue
+            resolved[name]=desc
             sha=desc["object"]
             relative="objects/"+sha+".npy"
             # Original objects stay in the immutable source package. Edits may
@@ -153,10 +161,10 @@ def export_world(graph, source_package, destination, *, object_store=None):
                 raise ValueError("legacy asset hash mismatch: "+sha)
             dst=root/"objects"/(sha+".npy")
             if not dst.exists():shutil.copyfile(src,dst)
+        rebuilt=api._graph(api._rebuild_nodes(resolved,attrs))
         api._write_json(root/"graph.json",rebuilt)
         api.load_graph(root)  # validate the actual exported bytes and all dependencies
-        import numpy as np
         arrays={name:np.load(root/"objects"/(desc["object"]+".npy"),mmap_mode="r",allow_pickle=False)
-                for name,desc in payloads.items()}
+                for name,desc in resolved.items()}
         api._check_arrays(arrays)
     return api._safe_new_directory(destination,write)

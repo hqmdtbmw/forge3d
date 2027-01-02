@@ -1,0 +1,63 @@
+{
+  "baseline_root": "3a0186c44bc39f7e5e15a7074bfe41884c57b55f2cb1634df933a4f5f8d7ae40",
+  "cases": [
+    {
+      "case": "one",
+      "clean_source_rebuild_root": null,
+      "export_root": "d357bdfe9cf74110fbb4df97a24a78995b74aed2e42809879072ad6820939210",
+      "flat_new_object_bytes": 272400,
+      "kernel_replay_verified": true,
+      "selected": 1,
+      "sparse_changed_scales": 1,
+      "sparse_new_manifest_bytes": 197
+    },
+    {
+      "case": "region",
+      "clean_source_rebuild_root": "ffbce5e696067207ff39a20b0b0808e0af5cbcd32d62d19b7f67982ecb7aa1af",
+      "export_root": "ffbce5e696067207ff39a20b0b0808e0af5cbcd32d62d19b7f67982ecb7aa1af",
+      "flat_new_object_bytes": 272400,
+      "kernel_replay_verified": true,
+      "selected": 545,
+      "sparse_changed_scales": 545,
+      "sparse_new_manifest_bytes": 9781
+    }
+  ],
+  "center_m": [
+    -643.0695515874481,
+    -68.55056133673416
+  ],
+  "compiler_check_passed": true,
+  "frontier_comparison": false,
+  "note": "Only new edit-object bytes are compared. Baseline assets are still required. No latency, total compression, rendering, device or AI superiority claim.",
+  "physical_proof": false,
+  "protocol": "forge.instance-overlay-check/1",
+  "radius_m": 200.0,
+  "scale_factor": 1.125,
+  "seed": 20270101,
+  "source_input_pins": {
+    "usgs/naip4.tif": {
+      "bytes": 4196415,
+      "license": "USGS/USDA public domain; verify refreshed service",
+      "sha256": "8cf0a3c3b146a63c4dbeab5092d798d8404ffe8ac1dd08936feabbf933c2b91b"
+    },
+    "usgs/nhd9-all.json": {
+      "bytes": 325171,
+      "license": "USGS public domain",
+      "sha256": "941547bdd40c77efdb0a31c5c5e4000cc77b2f0b35ed9b951781d50dcf6a4991"
+    },
+    "usgs/ortho.jpg": {
+      "bytes": 472901,
+      "license": "USGS/USDA public domain; verify refreshed service",
+      "sha256": "ee672b66293298aaf610b0e3e2b04b82b3ae4cfb15a715722921cb4a56bc3871"
+    },
+    "usgs/yosemite_dem.tif": {
+      "bytes": 4195937,
+      "license": "USGS public domain",
+      "sha256": "ba751abe81be2227405d90040d7b5d7504e28c43cc41a1d35ff891c858966420"
+    }
+  },
+  "source_manifest_sha256": "181f244290691964cfa30a08b08ae5c52b616180a5dd64f033df7e6daddc0907",
+  "source_rebuild_verified": true,
+  "source_world_npz_sha256": "4fe7e18af9361e4528b24a96553f582af6b7aa8c67facb86786ceb5c40f8cf89",
+  "visual_proof": false
+}
