@@ -5,6 +5,9 @@ on:
       - 'forge/parametric_body.py'
       - 'forge/wardrobe_coverage.py'
       - 'forge/blender_wardrobe.py'
+      - 'forge/render_admission.py'
+      - 'tests/test_render_admission.py'
+      - 'tools/scan-walk-capture.py'
       - 'assets/makehuman-core-pins.json'
       - 'tools/*body*'
       - 'tools/scan-walk-capture.py'
@@ -16,6 +19,9 @@ on:
       - 'forge/parametric_body.py'
       - 'forge/wardrobe_coverage.py'
       - 'forge/blender_wardrobe.py'
+      - 'forge/render_admission.py'
+      - 'tests/test_render_admission.py'
+      - 'tools/scan-walk-capture.py'
       - 'assets/makehuman-core-pins.json'
       - 'tools/*body*'
       - 'tools/scan-walk-capture.py'
@@ -37,6 +43,6 @@ jobs:
         with:
           node-version: '20'
       - run: python -m pip install numpy pytest
-      - run: python -m pytest -q tests/test_parametric_body.py tests/test_wardrobe_coverage.py tests/test_scan_binding.py tests/test_human_scan.py
+      - run: python -m pytest -q tests/test_parametric_body.py tests/test_wardrobe_coverage.py tests/test_render_admission.py tests/test_scan_binding.py tests/test_human_scan.py
       - run: node --test tests/inferred-body-proof.test.js tests/proof-claim.test.js tests/human-scan.test.js
       - run: python -m compileall -q forge/parametric_body.py forge/wardrobe_coverage.py forge/blender_wardrobe.py tools

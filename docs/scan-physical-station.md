@@ -109,3 +109,16 @@ dimensions rather than trusting a receipt's declared resolution. The panel
 keeps the start/end UTC, command, input/output hashes, run count and gate state
 visible; a clipped evidence panel fails the viewport check. These browser
 checks are still not a physical measurement.
+
+## Resource admission
+
+The capture pipeline, warm-session runner and station worker take the same
+nonblocking OS-level host render slot. A competing FORGE process exits with
+code 75 and a BUSY record instead of silently contending or waiting outside
+the measured interval. The persistent station holds the slot for each operation, not while idle; a
+cold operation can therefore acquire it too. A busy warm operation returns
+BUSY and leaves the preloaded scene available.
+FORGE_RENDER_SLOT can name a shared local lock file for the same user; do not
+use separate paths for competing processes. The OS releases the lock on
+process death. This does not exclude unrelated workloads or establish a
+physical timing pass.

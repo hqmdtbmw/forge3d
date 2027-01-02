@@ -55,12 +55,13 @@ function consume(child,run,kind){
    }else record(r,e);
   }
  });
- child.stderr.on('data',b=>{if(run)record(run,{event:'stderr',text:b.toString().slice(0,500)});});
+ child.stderr.on('data',b=>{if(run)record(run,{event:'stderr',text:b.toString().slice(0,500)});
+  else if(kind==='warm')process.stderr.write(b);});
  child.on('error',err=>{if(run)record(run,{event:'error',message:err.message});ready=false;busy=false;});
- child.on('close',code=>{
-  if(kind==='warm'){ready=false;busy=false;if(activeRun)record(activeRun,{event:'error',message:'warm worker exited '+code});
+ child.on('close',(code,signal)=>{
+  if(kind==='warm'){ready=false;busy=false;if(activeRun)record(activeRun,{event:'error',message:'warm worker exited '+(signal||code)});
    activeRun=null;return;}
-  busy=false;activeRun=null;if(run)record(run,{event:'done',id:run.id,exit_code:code,frame:!!run.frame});
+  busy=false;activeRun=null;if(run)record(run,{event:'done',id:run.id,exit_code:code,signal:signal||null,frame:!!run.frame});
  });
 }
 function startWarm(){
@@ -101,6 +102,7 @@ function line(x){
  if(x.event==='ui_submitted'){document.querySelector('#wall-end').textContent='End UTC (UI): '+new Date().toISOString();
   info.ui=x.first_ui_ms+' / '+x.settled_ui_ms+' ms';}
  if(x.event==='error'||x.error){info.gate='FAIL: '+(x.message||x.error||'unknown');}
+ if(x.event==='stderr'||(x.event==='done'&&(!x.frame||x.exit_code!==0)))info.gate='FAIL: worker did not deliver a verified frame';
  log.textContent=['Run: '+(info.id||'-'),'Mode: '+(info.mode||'-'),'Count: '+(info.count||'-'),
   'Command: '+(info.command||'-'),'Scene: '+(info.scene||'-'),'Source OBJ: '+(info.source||'-'),
   'Motion: '+(info.motion||'-'),'Body manifest: '+(info.body||'-'),'Output: '+(info.output||'-'),
