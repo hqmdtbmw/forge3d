@@ -29,7 +29,7 @@ def sha(path):
 
 
 from forge.human_rig import BONES
-from forge.scan_binding import cohere_bindings
+from forge.scan_binding import cohere_bindings, regularize_bindings
 from forge.scan_segmentation import segment
 
 
@@ -40,7 +40,9 @@ def main():
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--action", choices=("build","edit","camera"), default="build")
     p.add_argument("--prepare-only", action="store_true", help="save the editable scene for a downstream render")
+    p.add_argument("--binding-diffusion",type=int,default=0,help="opt-in source-topology weight smoothing iterations (0–300)")
     a = p.parse_args(sys.argv[sys.argv.index("--")+1:])
+    if not 0<=a.binding_diffusion<=300:raise ValueError("invalid binding diffusion")
     pins = json.loads(a.pins.read_text())
     for name, expected in pins["files"].items():
         path = a.assets / name
@@ -123,6 +125,9 @@ def main():
                       [tuple(e.vertices) for e in data.edges],
                       [x.value for x in data.attributes["source_vertex_id"].data])
     bindings,binding_report=cohere_bindings(inputs)
+    if a.binding_diffusion:
+        bindings,regularization=regularize_bindings(inputs,bindings,iterations=a.binding_diffusion)
+        binding_report["regularization"]=regularization
     for part,ob in part_objects.items():
         ids,weights=bindings[part]
         ob["binding_method"]="semantic geodesics + screened shared-boundary coherence"

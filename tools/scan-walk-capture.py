@@ -39,8 +39,10 @@ def main():
     p.add_argument("--frames",type=int,default=4)
     p.add_argument("--threads",type=int,default=8)
     p.add_argument("--body-assets",type=Path,help="optional pinned CC0 MakeHuman core directory")
+    p.add_argument("--clearance-poles",action="store_true",help="opt in to temporal inter-leg capsule pole selection")
+    p.add_argument("--binding-diffusion",type=int,default=0,help="opt-in weight smoothing iterations (0–300)")
     a=p.parse_args()
-    if not 1<=a.frames<=37 or not 1<=a.threads<=32 or a.out.exists():p.error("new output and 1–37 frames required")
+    if not 1<=a.frames<=37 or not 1<=a.threads<=32 or not 0<=a.binding_diffusion<=300 or a.out.exists():p.error("new output and 1–37 frames required")
     out=a.out.resolve();out.mkdir(parents=True);work=out/"_work";work.mkdir()
     base=work/"base";base.mkdir();frames=out/"frames";frames.mkdir()
     # Execute an immutable source snapshot. Copying scripts after a run can
@@ -48,7 +50,7 @@ def main():
     snapshot=work/"source"
     source_files=("forge/__init__.py","forge/human_scan.py","forge/human_rig.py",
       "forge/scan_binding.py","forge/scan_segmentation.py",
-      "forge/parametric_body.py","forge/wardrobe_coverage.py","forge/blender_wardrobe.py","forge/render_admission.py",
+      "forge/parametric_body.py","forge/gait_clearance.py","forge/wardrobe_coverage.py","forge/blender_wardrobe.py","forge/render_admission.py",
       "assets/makehuman-core-pins.json","tools/import-human-body.py",
       "assets/human-scan-pins.json","assets/cmu-walk-pins.json","tools/render-human-scan.py",
       "tools/retarget-human-walk.py","tools/render-human-frames.py","tools/scan-walk-capture.py",
@@ -88,7 +90,7 @@ def main():
     event("trigger",source_profile="real-scan",physical=False,frames=a.frames)
     try:
         run("compile",blend("render-human-scan.py",["--assets",assets,"--pins",snapshot/"assets/human-scan-pins.json",
-                             "--out",base,"--prepare-only"]))
+                             "--out",base,"--prepare-only","--binding-diffusion",str(a.binding_diffusion)]))
         rigged=base/"scene.blend"
         if a.body_assets:
             rigged=work/"scene-core.blend"
@@ -96,7 +98,8 @@ def main():
                 "--assets",a.body_assets.resolve(strict=True),"--pins",snapshot/"assets/makehuman-core-pins.json",
                 "--out",rigged,"--report",out/"body-core-report.json"]))
         run("retarget",blend("retarget-human-walk.py",["--scene",rigged,"--motion",motion,
-              "--pins",snapshot/"assets/cmu-walk-pins.json","--out",out/"scene.blend","--report",out/"motion-report.json"]))
+              "--pins",snapshot/"assets/cmu-walk-pins.json","--out",out/"scene.blend","--report",out/"motion-report.json",
+              *(["--clearance-poles"] if a.clearance_poles else [])]))
         run("render",blend("render-human-frames.py",["--out",frames,"--count",a.frames],load=out/"scene.blend"))
         encode=["ffmpeg","-y","-v","error","-framerate","30","-i",str(frames/"frame-%06d.png"),
                 "-frames:v",str(a.frames),"-c:v","ffv1","-level","3","-pix_fmt","bgr0",
