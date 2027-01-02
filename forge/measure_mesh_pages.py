@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import tempfile
 import time
+from unittest.mock import patch
 
 from . import mesh_pages as mp
 from .image_seed import ingest
@@ -63,14 +64,18 @@ def measure(source):
         changes=[{"index":i,"id":p["vertex_ids"][i],"point":point}]
         trace=TracedBlobs(j.blobs);j.blobs=trace
         meta=TracedObjects(j.objects);j.objects=meta;j.index.objects=meta
-        start=time.perf_counter()
-        wire=j.pin_paged_mesh(base,mesh["id"],[i])
-        head=j.apply_paged_mesh(base,wire,changes)
-        fast=verify_step(j,base,head,trusted_checkpoint=checkpoint["checkpoint"])
-        incremental=dict(trace.report(),journal_metadata=meta.report(),wall_seconds=time.perf_counter()-start)
-        trace.reset();meta.reset();start=time.perf_counter()
-        full=archive_graph(j.checkout(head),(),trace)
-        full_scan=dict(trace.report(),journal_metadata=meta.report(),wall_seconds=time.perf_counter()-start)
+        from . import dissection
+        with patch.object(dissection,"engine_archive",wraps=dissection.engine_archive) as engine_check:
+            start=time.perf_counter()
+            wire=j.pin_paged_mesh(base,mesh["id"],[i])
+            head=j.apply_paged_mesh(base,wire,changes)
+            fast=verify_step(j,base,head,trusted_checkpoint=checkpoint["checkpoint"])
+            incremental=dict(trace.report(),journal_metadata=meta.report(),
+                engine_manifest_rebuilds=engine_check.call_count,wall_seconds=time.perf_counter()-start)
+            trace.reset();meta.reset();engine_check.reset_mock();start=time.perf_counter()
+            full=archive_graph(j.checkout(head),(),trace)
+            full_scan=dict(trace.report(),journal_metadata=meta.report(),
+                engine_manifest_rebuilds=engine_check.call_count,wall_seconds=time.perf_counter()-start)
         return {"protocol":"forge.mesh-pages-study/1","source_url":SOURCE_URL,
                 "source_sha256":SOURCE_SHA256,"vertices":seed["vertices"],"triangles":seed["triangles"],
                 "page_size":128,"edited_vertices":1,"checkpoint_objects":checkpoint["audited_objects"],

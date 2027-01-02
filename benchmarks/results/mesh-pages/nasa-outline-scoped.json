@@ -1,0 +1,54 @@
+{
+  "billion_scale": "UNMEASURED",
+  "checkpoint_objects": 183,
+  "edited_vertices": 1,
+  "full_audit": {
+    "engine_manifest_rebuilds": 1,
+    "journal_metadata": {
+      "bytes_including_repeats": 312148,
+      "get_calls": 33,
+      "unique_bytes": 311178,
+      "unique_objects": 32
+    },
+    "unique_bytes": 1777042,
+    "unique_objects": 186,
+    "verification_calls": 1080,
+    "verified_bytes_including_repeats": 6731345,
+    "wall_seconds": 2.3846906390003824
+  },
+  "full_catalog_objects": 186,
+  "incremental_wire_commit_and_verify": {
+    "engine_manifest_rebuilds": 3,
+    "journal_metadata": {
+      "bytes_including_repeats": 1212484,
+      "get_calls": 302,
+      "unique_bytes": 351942,
+      "unique_objects": 63
+    },
+    "unique_bytes": 88683,
+    "unique_objects": 16,
+    "verification_calls": 217,
+    "verified_bytes_including_repeats": 863891,
+    "wall_seconds": 0.3247528470001271
+  },
+  "page_size": 128,
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.mesh-pages-study/1",
+  "realism": "FAIL",
+  "scope": "Instrumented CAS verify and journal object get calls/bytes, including repeats; excludes internal put/link/stat I/O, initial import/checkpoint and OS cache effects. Full vs incremental are different operations on the same edited mesh. Source is a coarse photo-derived inferred surface.",
+  "source_sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5",
+  "source_url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/astronaut.png",
+  "transition": {
+    "changed_pages": [
+      11
+    ],
+    "new_bytes": 15260,
+    "new_objects": 4,
+    "revision": "6d2a323175abb4e8083b357c6c9ec8e104d314431e594a38a0d19473fab9d4e6",
+    "scope": "logical transition and changed blobs; untouched physical availability not re-audited",
+    "trusted_parent": "4ef67e4be58c174e38c840f0f822f1a3e2c79f79fcfb9d3573672381d44b93d0",
+    "verified": true
+  },
+  "triangles": 14728,
+  "vertices": 7366
+}
