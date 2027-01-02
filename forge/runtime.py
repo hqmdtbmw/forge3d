@@ -37,6 +37,12 @@ def _check(scene: Scene):
         raise BakeUnsupported("runtime bake v0 supports spheres on at most one ground plane")
     if scene.planes and not np.allclose(np.asarray(scene.planes[0].normal) / np.linalg.norm(scene.planes[0].normal), [0, 1, 0]):
         raise BakeUnsupported("runtime bake v0 needs an upward-facing ground plane")
+    used = set(int(i) for i in np.unique(scene.object_material)) if len(scene.object_material) else set()
+    if any(scene.materials[i].is_pbr for i in used):   # only materials some object actually uses
+        # a bake stores light per surface point, which is right only for matte surfaces;
+        # reflections change with the view, so these scenes go to the film target for now
+        raise BakeUnsupported("runtime bake v0 stores view-independent light; metallic/roughness "
+                              "materials need view-dependent reflections (next: prefiltered reflections)")
 
 
 def _irradiance(scene, pts, nrm, samples, rng):
