@@ -8,13 +8,17 @@ lookup: the same converged image the path tracer would give, from any
 viewpoint, at a cost a cheap CPU can afford. No GPU.
 
 Bake layout (float16):
-- each sphere: a latitude-longitude grid of incoming cosine-weighted radiance
+- each matte sphere: a latitude-longitude grid of incoming cosine-weighted radiance
+- each metal or glossy sphere: outgoing radiance per surface point AND per view
+  direction (a 4-D table), estimated with the path tracer's own BRDF, so the
+  reflections follow the camera
 - the ground: a square grid around the objects; beyond it, the open sky value
-Outgoing radiance = albedo x baked value (Lambertian).
+Outgoing radiance = albedo x baked value (matte), or the view table (metal/glossy).
 
-Scope v0: spheres on one ground plane, uniform sky, Lambertian. Moving objects
-or lights, glossy materials, boxes and meshes are not baked yet and the
-compiler refuses them for this target rather than faking it.
+Scope v1: spheres on one matte ground plane, uniform sky. Moving objects or
+lights, a metallic ground, boxes and meshes are not baked yet and the compiler
+refuses them for this target rather than faking it. Mirror-sharp reflections are
+limited by the view table's resolution (8 x 16 view directions by default).
 """
 
 from __future__ import annotations
@@ -37,12 +41,50 @@ def _check(scene: Scene):
         raise BakeUnsupported("runtime bake v0 supports spheres on at most one ground plane")
     if scene.planes and not np.allclose(np.asarray(scene.planes[0].normal) / np.linalg.norm(scene.planes[0].normal), [0, 1, 0]):
         raise BakeUnsupported("runtime bake v0 needs an upward-facing ground plane")
-    used = set(int(i) for i in np.unique(scene.object_material)) if len(scene.object_material) else set()
-    if any(scene.materials[i].is_pbr for i in used):   # only materials some object actually uses
-        # a bake stores light per surface point, which is right only for matte surfaces;
-        # reflections change with the view, so these scenes go to the film target for now
-        raise BakeUnsupported("runtime bake v0 stores view-independent light; metallic/roughness "
-                              "materials need view-dependent reflections (next: prefiltered reflections)")
+    ns = len(scene.spheres)
+    if scene.planes and scene.materials[int(scene.object_material[ns])].is_pbr:
+        # spheres get a view-dependent bake; the ground stays matte for now
+        raise BakeUnsupported("runtime bake v1 bakes view-dependent light for spheres only; "
+                              "a metallic/roughness ground goes to the film target")
+
+
+def _sphere_frame(theta, phi):
+    """Normal and the two tangents of the sphere's own latitude-longitude chart:
+    smooth everywhere but the poles, so view angles interpolate across texels."""
+    st, ct, sp, cp = np.sin(theta), np.cos(theta), np.sin(phi), np.cos(phi)
+    n = np.stack([st * cp, ct, st * sp], -1)
+    e_t = np.stack([ct * cp, -st, ct * sp], -1)
+    e_p = np.stack([-sp, np.zeros_like(sp), cp], -1)
+    return n, e_t, e_p
+
+
+def _view_bake(scene, k, res, view_res, samples, rng):
+    """Outgoing radiance of sphere k toward every view: a table over surface point
+    (theta, phi) and view direction in the point's frame (angle from the normal,
+    azimuth), each entry the path tracer's own estimate with its own BRDF."""
+    s = scene.spheres[k]
+    m = scene.materials[s.material]
+    nt, nphi = res
+    na, npsi = view_res
+    th = (np.arange(nt) + 0.5) / nt * np.pi
+    ph = (np.arange(nphi) + 0.5) / nphi * 2 * np.pi
+    al = (np.arange(na) + 0.5) / na * (np.pi / 2)
+    ps = (np.arange(npsi) + 0.5) / npsi * 2 * np.pi
+    T, P, A, S = np.meshgrid(th, ph, al, ps, indexing="ij")
+    n, e_t, e_p = _sphere_frame(T.ravel(), P.ravel())
+    a, p_ = A.ravel()[:, None], S.ravel()[:, None]
+    wo = np.sin(a) * np.cos(p_) * e_t + np.sin(a) * np.sin(p_) * e_p + np.cos(a) * n
+    x = np.asarray(s.center) + s.radius * n
+    N = len(n)
+    base = np.broadcast_to(np.asarray(m.albedo, dtype=np.float64), (N, 3))
+    metal = np.full(N, m.metallic or 0.0)
+    rough = np.full(N, 1.0 if m.roughness is None else m.roughness)
+    from .render import pbr
+    acc = np.zeros((N, 3))
+    for _ in range(samples):
+        wi, w = pbr.sample(n, wo, base, metal, rough, rng)
+        acc += w * _trace(scene, x + n * 1e-5, wi, rng, rr_start=3, max_depth=64)
+    return (acc / samples).reshape(nt, nphi, na, npsi, 3).astype(np.float16)
 
 
 def _irradiance(scene, pts, nrm, samples, rng):
@@ -55,7 +97,11 @@ def _irradiance(scene, pts, nrm, samples, rng):
     return acc / samples
 
 
-def bake(scene: Scene, sphere_res=(24, 48), ground_res=96, samples=256, seed=0) -> dict:
+def bake(scene: Scene, sphere_res=(24, 48), ground_res=96, samples=256, seed=0,
+         view_res=((16, 32), (8, 16)), view_samples=None) -> dict:
+    """Matte spheres and the ground: incoming light per surface point. A sphere with a
+    metallic/roughness material: outgoing light per surface point AND view direction
+    (view_res: surface grid, then view-angle grid), so reflections follow the camera."""
     _check(scene)
     rng = np.random.default_rng(seed)
     nt, nphi = sphere_res
@@ -63,10 +109,15 @@ def bake(scene: Scene, sphere_res=(24, 48), ground_res=96, samples=256, seed=0) 
     ph = (np.arange(nphi) + 0.5) / nphi * 2 * np.pi
     T, P = np.meshgrid(th, ph, indexing="ij")
     dirs = np.stack([np.sin(T) * np.cos(P), np.cos(T), np.sin(T) * np.sin(P)], -1).reshape(-1, 3)
-    spheres = []
-    for s in scene.spheres:
+    spheres, views = [], []
+    for k, s in enumerate(scene.spheres):
+        if scene.materials[s.material].is_pbr:
+            spheres.append(np.zeros((1, 1, 3), dtype=np.float16))   # its light is in the view table
+            views.append(_view_bake(scene, k, view_res[0], view_res[1], view_samples or max(16, samples // 4), rng))
+            continue
         pts = np.asarray(s.center) + s.radius * dirs
         spheres.append(_irradiance(scene, pts, dirs, samples, rng).reshape(nt, nphi, 3).astype(np.float16))
+        views.append(None)
     ground = None
     if scene.planes:
         gy = float(scene.planes[0].point[1])
@@ -82,13 +133,48 @@ def bake(scene: Scene, sphere_res=(24, 48), ground_res=96, samples=256, seed=0) 
         up = np.tile([0.0, 1.0, 0.0], (len(pts), 1))
         g = _irradiance(scene, pts, up, samples, rng).reshape(ground_res, ground_res, 3).astype(np.float16)
         ground = {"grid": g, "centre": [float(mid[0]), float(mid[2])], "half": float(half), "y": gy}
-    return {"spheres": spheres, "ground": ground, "sky": np.asarray(scene.environment, dtype=np.float64)}
+    return {"spheres": spheres, "views": views, "ground": ground, "sky": np.asarray(scene.environment, dtype=np.float64)}
+
+
+def _view_lookup(table, n, wo):
+    """Outgoing radiance from a view table at unit normals n toward directions wo:
+    bilinear over the surface point, bilinear over the view direction (16 taps)."""
+    nt, nphi, na, npsi = table.shape[:4]
+    theta = np.arccos(np.clip(n[:, 1], -1, 1))
+    phi = np.mod(np.arctan2(n[:, 2], n[:, 0]), 2 * np.pi)
+    _, e_t, e_p = _sphere_frame(theta, phi)
+    cz = np.clip(np.sum(wo * n, 1), 0, 1)
+    alpha = np.arccos(cz)
+    psi = np.mod(np.arctan2(np.sum(wo * e_p, 1), np.sum(wo * e_t, 1)), 2 * np.pi)
+
+    def axis(v, size, wrap):
+        v = v - 0.5
+        if wrap:
+            i0 = np.floor(v).astype(np.int64)
+            f = v - i0
+            return i0 % size, (i0 + 1) % size, f
+        v = np.clip(v, 0, size - 1)
+        i0 = np.floor(v).astype(np.int64)
+        return i0, np.minimum(i0 + 1, size - 1), v - i0
+    a0, a1, fa = axis(theta / np.pi * nt, nt, False)
+    b0, b1, fb = axis(phi / (2 * np.pi) * nphi, nphi, True)
+    c0, c1, fc = axis(alpha / (np.pi / 2) * na, na, False)
+    d0, d1, fd = axis(psi / (2 * np.pi) * npsi, npsi, True)
+    g = table if table.dtype == np.float32 else table.astype(np.float32)
+    out = np.zeros((len(n), 3), dtype=np.float32)
+    for ia, wa in ((a0, 1 - fa), (a1, fa)):
+        for ib, wb in ((b0, 1 - fb), (b1, fb)):
+            for ic, wc in ((c0, 1 - fc), (c1, fc)):
+                for id_, wd in ((d0, 1 - fd), (d1, fd)):
+                    out += (wa * wb * wc * wd)[:, None].astype(np.float32) * g[ia, ib, ic, id_]
+    return out
 
 
 def bake_bytes(b: dict) -> int:
     """Size of the bake as shipped (float16 arrays, compressed npz)."""
     buf = io.BytesIO()
     arrays = {f"s{i}": a for i, a in enumerate(b["spheres"])}
+    arrays.update({f"v{i}": v for i, v in enumerate(b.get("views") or []) if v is not None})
     if b["ground"] is not None:
         arrays["g"] = b["ground"]["grid"]
     np.savez_compressed(buf, **arrays)
@@ -127,6 +213,10 @@ def render_baked(scene: Scene, b: dict, camera=None, scale: float = 1.0) -> np.n
         m = idx == k
         if m.any():
             n = (o[m] + t[m, None] * d[m] - np.asarray(s.center)) / s.radius
+            view = (b.get("views") or [None] * ns)[k]
+            if view is not None:
+                img[m] = _view_lookup(view, n, -d[m])
+                continue
             grid = b["spheres"][k]
             theta = np.arccos(np.clip(n[:, 1], -1, 1))
             phi = np.mod(np.arctan2(n[:, 2], n[:, 0]), 2 * np.pi)
@@ -178,6 +268,7 @@ def save_package(path, scene: Scene, b: dict) -> int:
     (d / "scene.json").write_text(json.dumps(_scene_to_dict(scene), separators=(",", ":")))
     (d / "meta.json").write_text(json.dumps(meta, separators=(",", ":")))
     arrays = {f"s{i}": a for i, a in enumerate(b["spheres"])}
+    arrays.update({f"v{i}": v for i, v in enumerate(b.get("views") or []) if v is not None})
     if b["ground"] is not None:
         arrays["g"] = b["ground"]["grid"]
     np.savez_compressed(d / "bake.npz", **arrays)
@@ -194,10 +285,11 @@ def load_package(path) -> tuple[Scene, dict]:
     scene = Scene.from_dict(json.loads((d / "scene.json").read_text()))
     with np.load(d / "bake.npz", allow_pickle=False) as z:
         spheres = [z[f"s{i}"] for i in range(meta["n_spheres"])]
+        views = [z[f"v{i}"] if f"v{i}" in z.files else None for i in range(meta["n_spheres"])]
         ground = None
         if meta["ground"] is not None:
             ground = dict(meta["ground"], grid=z["g"])
-    return scene, {"spheres": spheres, "ground": ground, "sky": np.asarray(meta["sky"], dtype=np.float64)}
+    return scene, {"spheres": spheres, "views": views, "ground": ground, "sky": np.asarray(meta["sky"], dtype=np.float64)}
 
 
 # ---------------------------------------------------------------- fast path
@@ -212,6 +304,7 @@ class FastRuntime:
         self.scene, self.b = scene, b
         self.albedo = np.array([m.albedo for m in scene.materials], dtype=np.float32)
         self.grids = [g.astype(np.float32) for g in b["spheres"]]
+        self.views = [None if v is None else v.astype(np.float32) for v in (b.get("views") or [None] * len(self.grids))]
         self.ground = None if b["ground"] is None else dict(b["ground"], grid=b["ground"]["grid"].astype(np.float32))
         self.sky = np.asarray(b["sky"], dtype=np.float32)
         self._lut = None
@@ -308,6 +401,9 @@ class FastRuntime:
                 sub_d, sub_t = d[y0:y1, x0:x1], tbest[y0:y1, x0:x1]
                 x = eye + sub_t[m, None] * sub_d[m]
                 n = (x - np.asarray(s.center, dtype=np.float32)) / np.float32(s.radius)
+                if self.views[k] is not None:        # metal or glossy: light depends on the view
+                    img[y0:y1, x0:x1][m] = _view_lookup(self.views[k], n, -sub_d[m])
+                    continue
                 g = self.grids[k]
                 theta = np.arccos(np.clip(n[:, 1], -1, 1))
                 phi = np.mod(np.arctan2(n[:, 2], n[:, 0]), 2 * np.pi)
