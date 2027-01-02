@@ -1,0 +1,97 @@
+{
+  "chunk_statuses": [
+    "rendered",
+    "rendered",
+    "verified-reuse"
+  ],
+  "evidence_hash": "486640d2e1c7dc401cbfcf1d5eb8f1cb0fc96bbac5eb991bb2b29bb37a5c0661",
+  "frontier_comparator": "UNMEASURED",
+  "hour_index_only": {
+    "chunks": 450,
+    "fps": 30,
+    "frames": 108000,
+    "last_chunk_start": [
+      3592,
+      1
+    ],
+    "rendered": false
+  },
+  "independent_verify_seconds": 24.19921672500095,
+  "join_hash": "945a23c62b73c7dce3e29a40bc4b6cbe829da092d2fa3d8491a8902948de591f",
+  "join_seconds": 25.275372103000336,
+  "one_hour_export": "UNMEASURED",
+  "passed": true,
+  "physical_timed_instant": "FAIL",
+  "plan": {
+    "chunk_frames": 2,
+    "cuts": [
+      {
+        "camera": {
+          "fov_deg": 40,
+          "height": 96,
+          "look_at": [
+            0.0,
+            5.960464477539063e-08,
+            -4.76837158203125e-07
+          ],
+          "position": [
+            -4.480327253994393,
+            1.792130961202402,
+            7.840572217653029
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "width": 128
+        },
+        "frame": 2
+      }
+    ],
+    "fps": [
+      2,
+      1
+    ],
+    "frames": 4,
+    "height": 96,
+    "protocol": "forge.chunked-video/1",
+    "samples": 4,
+    "source_hash": "d9fbc0edbc6a78ac1157343f93faa62b074a796519ebbd29cceee34932522317",
+    "start": [
+      0,
+      1
+    ],
+    "width": 128
+  },
+  "protocol": "forge.chunked-video-study/1",
+  "realism": "FAIL",
+  "render_chunks_seconds": 71.90230440300002,
+  "scope": "Four real CPU-rendered frames in two chunks, one verified reuse and joined pixel decode. The hour result is index arithmetic only, not an hour of rendered footage.",
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/SciFiHelmet",
+  "source_commit": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "source_sha256": {
+    "SciFiHelmet.bin": "6a7af42896359f8e0d9ba65260cbb7b1a1d36aa787439d3775a48aba1f9a25ba",
+    "SciFiHelmet.gltf": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a",
+    "SciFiHelmet_AmbientOcclusion.png": "95823e77b0a6e45308b53be4fdf1b7a7b6ac085c190dc1c5ef47097d0e35eb2f",
+    "SciFiHelmet_BaseColor.png": "bda08dd029775ea0964d5721b779a639da091222eaa750233ba34e01e3eeace2",
+    "SciFiHelmet_MetallicRoughness.png": "f38f025af3201697679e2a04ba4cf01b4506e68ce4e0e0f09c268a7dfb80b2c3",
+    "SciFiHelmet_Normal.png": "437c034b60900b503bb41be3328011ab3b7602c8454f8eebcab98929ea25fe99"
+  },
+  "verification": {
+    "join_hash": "945a23c62b73c7dce3e29a40bc4b6cbe829da092d2fa3d8491a8902948de591f",
+    "verified": true,
+    "video": {
+      "fps": "2",
+      "frames": 4,
+      "height": 96,
+      "pixel_exact": true,
+      "time_base": "1/1000",
+      "width": 128
+    }
+  },
+  "verified_reuse_seconds": 12.163253605000136,
+  "vertices": 70074,
+  "video_bytes": 17376,
+  "video_sha256": "cf3f5626c4d125d2c97c0bc85168671e2ed928cf3deeda32d3b9a10fa2ab362e"
+}

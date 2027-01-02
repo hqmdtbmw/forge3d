@@ -136,14 +136,14 @@ def verify_video(root,plan,*,ffmpeg="ffmpeg",ffprobe="ffprobe"):
     if video.stat().st_size>n*w*h*6+1024*1024:raise ValueError("video exceeds lossless size budget")
     cmd=[ffprobe,"-v","error","-protocol_whitelist","file,pipe",
          "-read_intervals","%+#"+str(n+1),"-show_streams","-show_frames","-show_entries",
-         "stream=codec_type,codec_name,width,height,r_frame_rate,time_base:frame=best_effort_timestamp_time",
+         "stream=codec_type,codec_name,width,height,avg_frame_rate,time_base:frame=best_effort_timestamp_time",
          "-of","json",str(video)]
     p=subprocess.run(cmd,capture_output=True,timeout=600)
     if p.returncode:raise ValueError("ffprobe failed")
     info=json.loads(p.stdout);streams=info.get("streams",[]);frames=info.get("frames",[])
     if (len(streams)!=1 or streams[0].get("codec_type")!="video" or streams[0].get("codec_name")!="ffv1" or
         (streams[0].get("width"),streams[0].get("height"))!=(w,h) or
-        Fraction(streams[0]["r_frame_rate"])!=fps or len(frames)!=n):
+        Fraction(streams[0]["avg_frame_rate"])!=fps or len(frames)!=n):
         raise ValueError("video stream properties mismatch")
     tick=Fraction(streams[0]["time_base"])
     for i,f in enumerate(frames):
