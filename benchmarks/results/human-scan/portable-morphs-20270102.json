@@ -1,0 +1,57 @@
+{
+  "protocol": "forge.portable-morph-evidence/1",
+  "source_sha256": "9cdbeaddeeb0ce0069a673dc6e62f772b390db23d5dfeba5296650b8c63e9a53",
+  "candidate_sha256": "cb8519d85702b522275e93d89c9b54f56f1c72bb9f3da84fafc1e0d74b38bc87",
+  "glb_sha256": "fd420a0810738cd251a11f01e91b3d1d9aa7ae399fa0760f98054ee21d09e011",
+  "rank": 32,
+  "morph_targets": 33,
+  "fit_step_frames": 0.25,
+  "sample_step_frames": 0.125,
+  "tolerance_m": 0.001,
+  "blender_train": {
+    "samples": 145,
+    "worst_p95_m": 4.849049024710509e-05,
+    "max_m": 0.0001561885502864191
+  },
+  "blender_holdout": {
+    "samples": 144,
+    "worst_p95_m": 0.00010071354236046028,
+    "max_m": 0.00015423598830656754
+  },
+  "glb_linear": {
+    "samples": 289,
+    "worst_p95_m": 0.0001014734277337101,
+    "max_m": 0.00015616704714285564
+  },
+  "correspondence": "source_vertex_id",
+  "ambiguous_vertices": 0,
+  "gates": {
+    "fit": "PASS",
+    "holdout": "PASS",
+    "portable_glb": "PASS",
+    "physical": "FAIL_NOT_CAPTURED",
+    "realism": "FAIL_UNVERIFIED",
+    "frontier": "UNMEASURED"
+  },
+  "size": {
+    "baseline_bytes": 66096204,
+    "corrected_bytes": 72510692,
+    "delta_bytes": 6414488,
+    "baseline_is_quality_equivalent": false
+  },
+  "host_single_run_ms": {
+    "fit": 17180.15694900009,
+    "export": 5200.392419999957,
+    "baseline_export": 4291.056390999984
+  },
+  "model_calls": 0,
+  "energy": "UNMEASURED",
+  "scope": "One mesh and one clip; sampled parity only. No general viewer or physical pass.",
+  "evidence_sha256": {
+    "fit": "f61cd657c23886a49aa1f6f1599b89fad1016e846a4ca1bb89d3cead3ab4aa39",
+    "export": "3997c4aa91a6b5009f94f0e32e4d16b640d4267ba9eb9be956b32cbaa6b44670",
+    "baseline": "6357777193f97e65cc4c7d9d7b16b5edc6ce3ced393c956648b27187179b5070",
+    "glb": "d1e6dc3c1ee257ccbd4831bd4b3864a02d32057d51e61b688a0fb5add06c3d75",
+    "samples": "2f8b1b8106c02b1b42906a109a0f09740155236aecebcad2b9f4c4b27d2d348f"
+  }
+}

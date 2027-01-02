@@ -1,0 +1,50 @@
+name: Portable morph candidate contracts
+on:
+  push:
+    paths:
+      - 'forge/portable_morph.py'
+      - 'forge/glb_animation.py'
+      - 'forge/pose_parity.py'
+      - 'tools/*portable-morphs.py'
+      - 'tools/*glb-scene-animations.py'
+      - 'tools/audit-glb-pose.py'
+      - 'tools/audit-morph-samples.py'
+      - 'tests/test_portable_morph.py'
+      - 'tests/test_glb_animation.py'
+      - 'tests/test_pose_parity.py'
+      - 'tests/test_portable_morph_summary.py'
+      - 'tools/summarize-portable-morphs.py'
+      - 'docs/portable-morphs.md'
+      - 'benchmarks/results/human-scan/portable-morphs-20270102.json'
+      - '.github/workflows/portable-morphs.yml'
+  pull_request:
+    paths:
+      - 'forge/portable_morph.py'
+      - 'forge/glb_animation.py'
+      - 'forge/pose_parity.py'
+      - 'tools/*portable-morphs.py'
+      - 'tools/*glb-scene-animations.py'
+      - 'tools/audit-glb-pose.py'
+      - 'tools/audit-morph-samples.py'
+      - 'tests/test_portable_morph.py'
+      - 'tests/test_glb_animation.py'
+      - 'tests/test_pose_parity.py'
+      - 'tests/test_portable_morph_summary.py'
+      - 'tools/summarize-portable-morphs.py'
+      - 'docs/portable-morphs.md'
+      - 'benchmarks/results/human-scan/portable-morphs-20270102.json'
+      - '.github/workflows/portable-morphs.yml'
+jobs:
+  contracts:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy pytest
+      - run: python -m pytest -q tests/test_portable_morph.py tests/test_glb_animation.py tests/test_pose_parity.py tests/test_portable_morph_summary.py
+      - run: python -m compileall -q forge/portable_morph.py forge/glb_animation.py forge/pose_parity.py tools/fit-portable-morphs.py tools/export-portable-morphs.py tools/audit-glb-pose.py tools/audit-morph-samples.py tools/join-glb-scene-animations.py tools/summarize-portable-morphs.py
