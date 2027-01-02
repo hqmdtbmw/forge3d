@@ -1,0 +1,203 @@
+{
+  "protocol": "forge.semantic-scan-diagnostic/1",
+  "scope": "host-only, candidate; not physical proof",
+  "binding_comparison": {
+    "source_faces": 99994,
+    "vertices_with_part_duplicates": 50904,
+    "old_seconds": 27.555482630003098,
+    "new_seconds": 15.68480178900063,
+    "speedup": 1.7568269590328573,
+    "max_weight_error": 0.0,
+    "vertices_over_1e_10": 0,
+    "threads": 1,
+    "scope": "host CPU binding only, not full pipeline or physical timing"
+  },
+  "candidate_motion": {
+    "protocol": "forge.scan-motion-retarget/1",
+    "source_scene_sha256": "a77bdeb7272f991c9e670eb3c362d23ec1c56c66fc17204d070e5dd25668fca3",
+    "motion_sha256": "f8d82ea6ed1aab0cb7d9ee680f476b65471e2322e1da84add8a8527a2cb0b9a2",
+    "output_sha256": "efdacbb60538bd51cfb302dfe37b5bcf40c7d9a88c4a1dbaed0d5129294423be",
+    "source_reference_frame": 91,
+    "reference_direction_error": 7.962613561007402,
+    "source_to_metres": 0.055507772749746484,
+    "frames": 37,
+    "fps": 30,
+    "key_rate_hz": 120,
+    "keyframes": 145,
+    "source_frame_step": 1,
+    "method": "source toe/heel contact; smoothly locked sole orientation and anchors; coupled root reach solve; stable two-bone IK",
+    "max_pelvis_projection_m": 0.10565484380403925,
+    "max_root_smoothing_correction_m": 0.10565484380403925,
+    "candidate_contact_segments": 3,
+    "max_ankle_reach_error_m": 4.8981733936637184e-05,
+    "source_contact_threshold_m": 0.055,
+    "source_contact_speed_m_s": 0.65,
+    "stance_frames": {
+      "L": 87,
+      "R": 74
+    },
+    "source_contact_floor": 0.27770882844924927,
+    "root_solver": "coupled screened least squares with reach constraints",
+    "physical": "FAIL_NOT_CAPTURED",
+    "motion_quality": "FAIL_UNVERIFIED",
+    "credit": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+    "terms": "CMU allows use in research and commercial products, but not resale of the motion data directly, including converted form. BVH conversion by Bruce Hahne."
+  },
+  "candidate_contact": {
+    "protocol": "forge.human-contact-samples/1",
+    "scene_sha256": "efdacbb60538bd51cfb302dfe37b5bcf40c7d9a88c4a1dbaed0d5129294423be",
+    "motion_file": "forge-contact-v7.json",
+    "motion_sha256": "de02bcce50ed03798f7d73f2a02931f333362398ec39d32818f34f9a3cedcbbe",
+    "ground_z": 0.0,
+    "measurement": {
+      "sample_hz": 60,
+      "max_penetration_m": 3.7279102116372087e-07,
+      "stance_slip_m_s": {
+        "p95": 3.1987208998200274e-05,
+        "p99": 0.0016332790761111357,
+        "max": 0.0016450713597814031,
+        "active_contact_pairs": 2183
+      },
+      "whole_sole_motion_m_s": {
+        "p95": 3.218650817871094e-05,
+        "p99": 0.0016332790761111357,
+        "max": 0.0016450713597814031
+      },
+      "stance_frames": {
+        "L": 44,
+        "R": 37
+      },
+      "contact_detection": "sole minimum z <= 0.015 m; proxy, not independent ground truth"
+    },
+    "cross_part_samples": [
+      {
+        "time_s": 0.0,
+        "cross_part_pairs": 6,
+        "new_vs_first_frame": 0
+      },
+      {
+        "time_s": 0.2,
+        "cross_part_pairs": 190,
+        "new_vs_first_frame": 188
+      },
+      {
+        "time_s": 0.4,
+        "cross_part_pairs": 483,
+        "new_vs_first_frame": 481
+      },
+      {
+        "time_s": 0.6,
+        "cross_part_pairs": 154,
+        "new_vs_first_frame": 154
+      },
+      {
+        "time_s": 0.8,
+        "cross_part_pairs": 207,
+        "new_vs_first_frame": 207
+      },
+      {
+        "time_s": 1.0,
+        "cross_part_pairs": 309,
+        "new_vs_first_frame": 309
+      },
+      {
+        "time_s": 1.2,
+        "cross_part_pairs": 61,
+        "new_vs_first_frame": 60
+      }
+    ],
+    "rest_cross_part_pairs": 6,
+    "physical_review": "FAIL_NOT_PERFORMED",
+    "continuous_collision": "FAIL_SAMPLED_ONLY"
+  },
+  "previous_contact": {
+    "protocol": "forge.human-contact-samples/1",
+    "scene_sha256": "f54fa3f0336278c435f4e76b0aef6438eacbc455a6a0fa9fdd312036fb2e22e9",
+    "motion_file": "motion-report.json",
+    "motion_sha256": "e2110939e1050c8ce5bd0c8eb0c1b2ae9c5a556f1b4ed17d0b03bfd722e95897",
+    "ground_z": 0.0,
+    "measurement": {
+      "sample_hz": 60,
+      "max_penetration_m": 0.04552660882472992,
+      "stance_slip_m_s": {
+        "p95": 0.08437487952982985,
+        "p99": 0.10430013580791256,
+        "max": 0.11160026020069373,
+        "active_contact_pairs": 356
+      },
+      "whole_sole_motion_m_s": {
+        "p95": 0.0810121502996457,
+        "p99": 0.10540502510954744,
+        "max": 0.11160026020069373
+      },
+      "stance_frames": {
+        "L": 22,
+        "R": 1
+      },
+      "contact_detection": "sole minimum z <= 0.015 m; proxy, not independent ground truth"
+    },
+    "cross_part_samples": [
+      {
+        "time_s": 0.0,
+        "cross_part_pairs": 17,
+        "new_vs_first_frame": 0
+      },
+      {
+        "time_s": 0.2,
+        "cross_part_pairs": 92,
+        "new_vs_first_frame": 91
+      },
+      {
+        "time_s": 0.4,
+        "cross_part_pairs": 115,
+        "new_vs_first_frame": 114
+      },
+      {
+        "time_s": 0.6,
+        "cross_part_pairs": 472,
+        "new_vs_first_frame": 471
+      },
+      {
+        "time_s": 0.8,
+        "cross_part_pairs": 277,
+        "new_vs_first_frame": 273
+      },
+      {
+        "time_s": 1.0,
+        "cross_part_pairs": 444,
+        "new_vs_first_frame": 441
+      },
+      {
+        "time_s": 1.2,
+        "cross_part_pairs": 243,
+        "new_vs_first_frame": 238
+      }
+    ],
+    "rest_cross_part_pairs": 17,
+    "physical_review": "FAIL_NOT_PERFORMED",
+    "continuous_collision": "FAIL_SAMPLED_ONLY"
+  },
+  "candidate_strain": {
+    "protocol": "forge.scan-strain-audit/1",
+    "scene_sha256": "efdacbb60538bd51cfb302dfe37b5bcf40c7d9a88c4a1dbaed0d5129294423be",
+    "minimum_rest_edge_m": 0.0003,
+    "scope": "five sampled poses; edge ratios are not collision or realism certification",
+    "seams_passed": false,
+    "max_p99_by_part": {
+      "body": 1.0699516568956149,
+      "jacket": 3.6495241652274695,
+      "trousers": 3.500979894380036,
+      "shoes": 1.3103930690431855,
+      "headwear": 1.0236388975195676,
+      "scan_artifact": 1.000009672261075
+    }
+  },
+  "physical": "FAIL_NOT_CAPTURED",
+  "realism": "FAIL_UNVERIFIED",
+  "notes": [
+    "Candidate uses source-specific segmentation and 120Hz contact approximation.",
+    "Measurements are from a local candidate built before the final shared-seam override.",
+    "No visual score, frontier comparison or 1h export is certified by these audits.",
+    "Sampled jacket/trouser p99 strain exceeds 3x; pre-fix seam max 0.916mm, final override preserves shared vertices."
+  ]
+}

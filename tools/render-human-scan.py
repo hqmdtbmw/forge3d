@@ -28,7 +28,9 @@ def sha(path):
     return h.hexdigest()
 
 
-from forge.human_rig import BONES, skin_weights
+from forge.human_rig import BONES
+from forge.scan_binding import cohere_bindings
+from forge.scan_segmentation import segment
 
 
 def main():
@@ -50,7 +52,7 @@ def main():
     texture = a.assets / "HSR0042-Body-011_LOD1_u0_v0_diffuse.png"
     with obj.open() as f:
         mesh = read_obj(f)
-    groups, confidence = partition(mesh)
+    groups, confidence, segmentation = segment(mesh)
     if sorted(i for ids in groups.values() for i in ids) != list(range(len(mesh.faces))):
         raise ValueError("partition is not a bijection on source faces")
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -107,11 +109,6 @@ def main():
         ob.parent = arm
         mod = ob.modifiers.new("Shared scan-pose rig", "ARMATURE"); mod.object = arm
         mod.use_deform_preserve_volume = True
-        ids, weights = skin_weights(verts, [mesh.colours[i] for i in source_ids])
-        vertex_groups = [ob.vertex_groups.new(name=name) for name, *_ in BONES]
-        for v, (bone_ids, values) in enumerate(zip(ids, weights)):
-            for bone_id, weight in zip(bone_ids, values):
-                if weight > 1e-6: vertex_groups[int(bone_id)].add([v], float(weight), "REPLACE")
         mat = bpy.data.materials.new("Scan_" + part); mat.use_nodes = True
         nt = mat.node_tree; bs = nt.nodes.get("Principled BSDF")
         tex = nt.nodes.new("ShaderNodeTexImage"); tex.name = "Observed colour"; tex.image = image
@@ -119,6 +116,20 @@ def main():
         bs.inputs["Roughness"].default_value = {"body":.55,"jacket":.78,"trousers":.78,"shoes":.60,"headwear":.82,"scan_artifact":.85}[part]
         data.materials.append(mat)
         part_objects[part] = ob
+    inputs={}
+    for part,ob in part_objects.items():
+        data=ob.data
+        inputs[part]=([tuple(v.co) for v in data.vertices],
+                      [tuple(e.vertices) for e in data.edges],
+                      [x.value for x in data.attributes["source_vertex_id"].data])
+    bindings,binding_report=cohere_bindings(inputs)
+    for part,ob in part_objects.items():
+        ids,weights=bindings[part]
+        ob["binding_method"]="semantic geodesics + screened shared-boundary coherence"
+        vertex_groups=[ob.vertex_groups.new(name=name) for name,*_ in BONES]
+        for v,(bone_ids,values) in enumerate(zip(ids,weights)):
+            for bone_id,weight in zip(bone_ids,values):
+                if weight>1e-6:vertex_groups[int(bone_id)].add([v],float(weight),"REPLACE")
     if a.action == "edit":
         mat = part_objects["jacket"].data.materials[0]
         nt = mat.node_tree; bs = nt.nodes.get("Principled BSDF")
@@ -176,7 +187,8 @@ def main():
       "source_profile":"real-photogrammetry-scan","rig_bones":len(BONES),
       "parts":{k:{"faces":len(v),"vertices":len(part_objects[k].data.vertices)} for k,v in groups.items()},
       "source_vertices":len(mesh.vertices),"source_faces":len(mesh.faces),"packed_images":1,
-      "uncertain_faces":sum(c<.85 for c in confidence),
+      "uncertain_faces":sum(c<.5 for c in confidence),
+      "segmentation":segmentation,"binding":binding_report,
       "hidden_body_reconstruction":"MISSING","motion_validation":"FAIL",
       "physical_timed_instant":"FAIL","realism":"FAIL"}
     (a.out/"render-settings.json").write_text(json.dumps(settings,indent=2)+"\n")
