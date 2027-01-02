@@ -132,6 +132,23 @@ def stage(graph,blobs,folder,*,width=256,height=256,samples=16,view=None,camera_
     return plan
 
 
+def verify_worker_result(plan,work,*,reference=False):
+    """Verify worker binding, projection and image closure for either process mode."""
+    work=Path(work)
+    worker=json.loads((work/"worker.json").read_text())
+    if worker["plan_hash"]!=plan["hash"]:raise ValueError("worker plan binding mismatch")
+    camera=plan["payload"]["camera"]
+    projection_check=(camera_projection.verify(camera["probe"],worker["camera_projections"])
+                      if camera["mode"]=="perspective" else None)
+    expected={"canonical.png","reference.png"} if reference else {"canonical.png"}
+    if set(worker["images"])!=expected:raise ValueError("worker image inventory mismatch")
+    for name,sha in worker["images"].items():
+        path=work/name
+        if path.is_symlink() or _sha(path.read_bytes())!=sha:
+            raise ValueError("worker image hash mismatch")
+    return worker,projection_check
+
+
 def render(graph,blobs,output,*,blender="blender",width=256,height=256,samples=16,
            view=None,camera_mode="auto",reference=None,reference_root=None,timeout=300):
     dest=Path(output).absolute()
@@ -160,16 +177,8 @@ def render(graph,blobs,output,*,blender="blender",width=256,height=256,samples=1
         run=subprocess.run(cmd,capture_output=True,text=True,timeout=timeout,env=env)
         if run.returncode or not (work/"worker.json").is_file():
             raise RuntimeError("Blender PBR worker failed: "+(run.stdout+run.stderr)[-4000:])
-        worker=json.loads((work/"worker.json").read_text())
-        if worker["plan_hash"]!=plan["hash"]:raise ValueError("worker plan binding mismatch")
+        worker,projection_check=verify_worker_result(plan,work,reference=reference is not None)
         camera=plan["payload"]["camera"]
-        projection_check=(camera_projection.verify(camera["probe"],worker["camera_projections"])
-                          if camera["mode"]=="perspective" else None)
-        expected={"canonical.png","reference.png"} if reference is not None else {"canonical.png"}
-        if set(worker["images"])!=expected:raise ValueError("worker image inventory mismatch")
-        for name,sha in worker["images"].items():
-            if name not in ("canonical.png","reference.png") or _sha((work/name).read_bytes())!=sha:
-                raise ValueError("worker image hash mismatch")
         result={"protocol":"forge.blender-pbr-render/1","source_hash":graph.source_hash,
                 "worker_sha256":plan["payload"]["worker_sha256"],
                 "reference_evidence":reference_evidence,

@@ -185,8 +185,8 @@ def setup(p):
     scene.render.film_transparent=False
 
 
-def main():
-    args=sys.argv[sys.argv.index("--")+1:];root=Path(args[0])
+def run_job(root,reference=None):
+    root=Path(root)
     plan=json.loads((root/"plan.json").read_bytes());p=plan["payload"]
     if sha(canonical(p))!=plan["hash"] or p["protocol"]!="forge.blender-pbr-plan/2":
         raise ValueError("plan hash mismatch")
@@ -198,9 +198,9 @@ def main():
         setup(p);bpy.context.scene.render.filepath=str(root/name)
         bpy.ops.render.render(write_still=True)
         outputs[name]=sha((root/name).read_bytes())
-    if len(args)>1:
+    if reference is not None:
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        bpy.ops.import_scene.gltf(filepath=args[1])
+        bpy.ops.import_scene.gltf(filepath=str(reference))
         for o in list(bpy.context.scene.objects):
             if o.type in ("CAMERA","LIGHT"):bpy.data.objects.remove(o,do_unlink=True)
         render("reference.png")
@@ -218,5 +218,10 @@ def main():
         "tangent_policy":"Blender derives shading tangents from UV; authored tangents retained as attributes",
         "sampler_policy":"linear sampling and renderer-managed LOD",
         "occlusion_policy":"glTF auxiliary occlusion output; not multiplied into direct light"}))
+
+def main():
+    args=sys.argv[sys.argv.index("--")+1:]
+    run_job(Path(args[0]),Path(args[1]) if len(args)>1 else None)
+
 
 if __name__=="__main__":main()

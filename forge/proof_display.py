@@ -60,11 +60,21 @@ def validate_plan(p):
 
 
 class Session:
-    def __init__(self,journal,plan,output,*,blender="blender",command=None):
+    def __init__(self,journal,plan,output,*,blender="blender",command=None,process_mode="fresh"):
         self.journal=journal;self.plan=validate_plan(plan);self.output=Path(output).resolve()
         self.output.mkdir(parents=True,exist_ok=True);self.blender=blender
         self.command=list(command if command is not None else sys.argv)
+        if process_mode not in ("fresh","persistent"):raise ValueError("invalid renderer process mode")
+        self.process_mode=process_mode;self.renderer=None
         self.cached=None;self.count=0;self.lock=threading.Lock()
+
+    def open_renderer(self):
+        if self.process_mode=="persistent" and self.renderer is None:
+            from .persistent_pbr import PersistentRenderer
+            self.renderer=PersistentRenderer(blender=self.blender,max_jobs=256).__enter__()
+
+    def close(self):
+        if self.renderer:self.renderer.close();self.renderer=None
 
     def run(self,operation,cache_mode,trigger_ns,trigger_kind):
         if operation not in ("build","edit","view") or cache_mode not in ("fresh","reuse"):
@@ -79,7 +89,9 @@ class Session:
             raise
         self.count+=1;started=now()
         log={"protocol":"forge.display-host-run/1","run_id":run_id,"run_count":self.count,
-             "operation":operation,"graph_cache":cache_mode,"renderer_cache":"fresh-process",
+             "operation":operation,"graph_cache":cache_mode,"renderer_mode":self.process_mode,
+             "renderer_cache":"fresh-process" if self.process_mode=="fresh" else "persistent-process/fresh-scene",
+             "renderer_start_seconds":self.renderer.startup_seconds if self.renderer else None,
              "os_cache":"uncontrolled","trigger_kind":trigger_kind,"trigger_host_ns":trigger_ns,
              "start_utc":started,"command":self.command,"entry_point":"forge.blender_pbr.render",
              "revision":self.plan["revision"],"plan_hash":digest(self.plan),
@@ -113,9 +125,15 @@ class Session:
                 view=self.plan["view_b"] if operation=="view" else self.plan["view_a"]
                 camera_mode="fit";options={"view":view}
             projection=evaluate_world(graph,blobs=self.journal.blobs).projection if graph.world_ids() else graph
-            receipt=blender_pbr.render(projection,self.journal.blobs,folder/"render",blender=self.blender,
-                width=self.plan["width"],height=self.plan["height"],samples=self.plan["samples"],
-                camera_mode=camera_mode,**options)
+            if self.process_mode=="persistent":
+                if self.renderer is None:raise ValueError("persistent renderer must be started before triggering")
+                receipt=self.renderer.render(projection,self.journal.blobs,folder/"render",
+                    width=self.plan["width"],height=self.plan["height"],samples=self.plan["samples"],
+                    camera_mode=camera_mode,**options)
+            else:
+                receipt=blender_pbr.render(projection,self.journal.blobs,folder/"render",blender=self.blender,
+                    width=self.plan["width"],height=self.plan["height"],samples=self.plan["samples"],
+                    camera_mode=camera_mode,**options)
             self.cached=base
             image=folder/"result.png";shutil.copyfile(folder/"render"/"canonical.png",image)
             log.update(source_hash=base.source_hash,result_hash=graph.source_hash,projection_hash=projection.source_hash,
@@ -144,7 +162,7 @@ def summarize(root,plan):
     """Verify local output hashes and summarize HOST times; never optical."""
     plan=validate_plan(plan);pin=digest(plan);root=Path(root).resolve(strict=True)
     cohorts={op+"_"+mode:[] for op in ("build","edit","view") for mode in ("fresh","reuse")}
-    failures=[];seen=set()
+    failures=[];seen=set();renderer_modes=set()
     for folder in sorted(root.iterdir()):
         if not folder.is_dir() or folder.is_symlink():continue
         path=folder/"run.json"
@@ -152,6 +170,10 @@ def summarize(root,plan):
         log=json.loads(path.read_bytes())
         if log.get("protocol")!="forge.display-host-run/1" or log.get("plan_hash")!=pin:
             raise ValueError("run plan mismatch")
+        mode=log.get("renderer_mode","fresh")
+        if mode not in ("fresh","persistent"):raise ValueError("invalid renderer mode")
+        renderer_modes.add(mode)
+        if len(renderer_modes)>1:raise ValueError("mixed renderer modes must be summarized separately")
         ident=log.get("run_id")
         if ident!=folder.name or ident in seen:raise ValueError("duplicate or mismatched run ID")
         seen.add(ident)
@@ -181,6 +203,7 @@ def summarize(root,plan):
         summary[key]={"runs":len(rows),"host_render":stats([r["render_ms"] for r in rows]),
                       "ui_submit":stats(ui),"logs_fit":all(r["ui_log_fits"] is True for r in rows) if rows else False}
     return {"protocol":"forge.display-host-summary/1","plan_hash":pin,"cohorts":summary,
+            "renderer_mode":next(iter(renderer_modes),None),
             "failed_runs":failures,"physical_timed_instant":"FAIL","physical_verified":False,
             "scope":"Unsigned host/UI callbacks only; not optical timing or true cold hardware."}
 
@@ -227,7 +250,7 @@ def display(session):
         trigger=time.perf_counter_ns();timer[:]=[trigger,None]
         canvas.delete("all");photo[0]=None;state.set("Running real renderer")
         show("TRIGGER "+kind+"\nOP "+op+"\nGRAPH CACHE "+mode.get()+
-             "\nRENDERER fresh process\nPHYSICAL unverified\n")
+             "\nRENDERER "+session.process_mode+" process\nPHYSICAL unverified\n")
         def work():
             try:events.put(("ok",session.run(op,mode_value,trigger,kind)))
             except BaseException as exc:events.put(("error",str(exc)))
@@ -259,7 +282,7 @@ def display(session):
                         "ENTRY "+log["entry_point"],"COMMAND "+" ".join(log["command"]),
                         "REV "+log["revision"],"INPUT "+log["source_hash"],
                         "RESULT "+log["result_hash"],"PNG "+log["output_sha256"],
-                        "CACHE graph="+log["graph_cache"],"RENDER fresh process",
+                        "CACHE graph="+log["graph_cache"],"RENDER "+log["renderer_cache"],
                         f"UI SUBMITTED {elapsed:.1f} ms","PHYSICAL TIME UNMEASURED",
                         "HOST ONLY / REALISM UNVERIFIED","RENDER complete; physical FAIL"]))
                     log=session.mark_ui_submitted(folder,log,submitted,log_visible=fits)
@@ -278,7 +301,7 @@ def display(session):
         clock.set(f"{utc}  run {elapsed:.2f}s")
         root.after(33,poll)
     show("READY\nSpace: build · E: edit · V: view\nFresh/reuse affects graph compilation only.\n"
-         "Renderer starts a new Blender process each run.\nNo optical timing is claimed.")
+         "Renderer mode: "+session.process_mode+".\nNo optical timing is claimed.")
     poll();root.mainloop()
 
 
@@ -286,6 +309,8 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--journal",type=Path);p.add_argument("--plan",type=Path,required=True)
     p.add_argument("--out",type=Path);p.add_argument("--blender",default="blender")
+    p.add_argument("--process",choices=("fresh","persistent"),default="fresh",
+                   help="persistent starts before the trigger; measure startup separately")
     p.add_argument("--summarize",type=Path,help="summarize local runs without opening a display")
     a=p.parse_args();plan=json.loads(a.plan.read_bytes())
     if a.summarize:
@@ -293,8 +318,12 @@ def main():
     if not a.journal or not a.out:p.error("--journal and --out are required for display")
     if not (a.journal/"objects").is_dir() or not (a.journal/"blobs").is_dir():
         raise ValueError("existing journal required")
-    display(Session(DissectionJournal(a.journal),plan,a.out,blender=a.blender,
-                    command=[sys.executable,"-m","forge.proof_display",*sys.argv[1:]]))
+    session=Session(DissectionJournal(a.journal),plan,a.out,blender=a.blender,process_mode=a.process,
+                    command=[sys.executable,"-m","forge.proof_display",*sys.argv[1:]])
+    try:
+        session.open_renderer()
+        display(session)
+    finally:session.close()
 
 
 if __name__=="__main__":main()
