@@ -38,6 +38,7 @@ from .render.scene import Scene
 from .runtime import bake, render_baked
 
 ROOT = Path(__file__).resolve().parent.parent
+MOVIE_W, MOVIE_H = 1280, 720   # the movie gate: 2x real time at 720p, timed to the finished file
 COMPARATOR = {"name": "Claude Opus (largest-AI reference)", "source": "Daniel's stated reference, Jan 1 2027; not measured here",
               "build_seconds": [6 * 3600, 10 * 3600], "preview_render_seconds": 5 * 3600,
               "movie_export_target": "1 hour of video in about 30 minutes (2x real time)"}
@@ -100,20 +101,19 @@ def measure(width=160, height=120) -> dict:
 
         # movie-export rate at a larger frame size, measured the same way
         from .perfect.repair import rebuild
-        big = rebuild(src, camera=type(src.camera)(**{**src.camera.__dict__, "width": 640, "height": 360}))
         from .perfect import perfect
         small = perfect(rebuild(src, camera=type(src.camera)(**{**src.camera.__dict__, "width": 64, "height": 36})))
-        big = rebuild(small.scene, camera=type(src.camera)(**{**small.scene.camera.__dict__, "width": 640, "height": 360}))
+        big = rebuild(small.scene, camera=type(src.camera)(**{**small.scene.camera.__dict__, "width": MOVIE_W, "height": MOVIE_H}))
         b = bake(big, samples=64)
         # the real movie-export path: parallel frames piped to the encoder, timed to the finished file
         import shutil
         from .movie import export_movie
         if shutil.which("ffmpeg"):
-            mv = export_movie(big, b, Path(d) / "movie640.mp4", seconds=10.0)
+            mv = export_movie(big, b, Path(d) / "movie.mp4", seconds=10.0)
         else:   # no encoder on this machine: the movie gates are unmeasured, not passed
             mv = {"status": "UNVERIFIED: ffmpeg not available on this machine", "realtime_factor": 0.0,
                   "encode_check": {"invisible": False}}
-        rf_640 = mv["realtime_factor"]
+        rf_movie = mv["realtime_factor"]
 
         t = time.perf_counter()
         glb = to_glb(src)
@@ -156,9 +156,10 @@ def measure(width=160, height=120) -> dict:
             "note": "not a measured frontier win: the comparator is a full character build and FORGE's figures are "
                     "the repo's test assets; it becomes evidence only when the same brief runs on both"},
         "movie_export": {"realtime_factor_at_160x120": round(realtime_factor, 2),
-                         "realtime_factor_at_640x360": round(rf_640, 2), "encoded_640x360": mv,
-                         "one_hour_video_minutes_at_640x360": round(60 / rf_640, 1) if rf_640 else None,
-                         "target_realtime_factor": 2.0, "passed_at_640x360": rf_640 >= 2.0},
+                         "resolution": [MOVIE_W, MOVIE_H], "renderer": mv.get("renderer"),
+                         "realtime_factor": round(rf_movie, 2), "encoded": mv,
+                         "one_hour_video_minutes": round(60 / rf_movie, 1) if rf_movie else None,
+                         "target_realtime_factor": 2.0, "passed": rf_movie >= 2.0},
         "model_tier": {"used": "none: deterministic engine; typed edits need no model (forge.act)",
                        "weak_model_driving": "UNVERIFIED: harness not built yet"},
         "ai_cost": {"model_calls": 0, "tokens": 0, "fraction_of_comparator": 0.0,
@@ -180,8 +181,8 @@ def measure(width=160, height=120) -> dict:
     measured_ok = all(report["measured_gates"].values())
     unverified = sep["unverified"] + ["weak-model driving harness",
                                       "speed vs the largest AI on the same brief (ratios above compare different briefs)"] + \
-        ([] if report["movie_export"]["passed_at_640x360"] else
-         [mv.get("status", "movie export at 2x real time at 640x360 (this run measured below it)")])
+        ([] if report["movie_export"]["passed"] else
+         [mv.get("status", f"movie export at 2x real time at {MOVIE_W}x{MOVIE_H} (this run measured below it)")])
     report["law_gate"] = {"passed_measured": measured_ok, "unverified": unverified,
                           "passed": measured_ok and not unverified}
     report["seconds"] = round(time.perf_counter() - t_all, 2)
@@ -207,8 +208,9 @@ def main(argv=None) -> int:
     print(f"vs comparator: UNVERIFIED. Different briefs: build ratio x{v['build_ratio_different_briefs']:,}, "
           f"preview ratio x{v['preview_ratio_different_briefs']:,} ({v['note']})")
     m = r["movie_export"]
-    print(f"movie export: x{m['realtime_factor_at_160x120']} real time at 160x120, x{m['realtime_factor_at_640x360']} at "
-          f"640x360 (1 h of video in {m['one_hour_video_minutes_at_640x360']} min; target x2)")
+    print(f"movie export: x{m['realtime_factor_at_160x120']} real time at 160x120, x{m['realtime_factor']} at "
+          f"{m['resolution'][0]}x{m['resolution'][1]} with the {m['renderer']} renderer "
+          f"(1 h of video in {m['one_hour_video_minutes']} min; target x2)")
     print(f"model tier: {r['model_tier']['used']}; AI cost: {r['ai_cost']['model_calls']} calls, {r['ai_cost']['tokens']} tokens")
     s = r["separability"]
     print(f"separability ({s['asset']}): {'PASS' if s['passed'] else 'FAIL'}")
