@@ -19,7 +19,7 @@ def asset(root,name,expected):
     return p
 
 
-def make_material(root,name,p):
+def make_material(root,name,p,vertex_color=False):
     m=bpy.data.materials.new(name);m.use_nodes=True;m.use_backface_culling=not p["double_sided"]
     tree=m.node_tree;tree.nodes.clear()
     bs=tree.nodes.new("ShaderNodeBsdfPrincipled");out=tree.nodes.new("ShaderNodeOutputMaterial")
@@ -47,10 +47,23 @@ def make_material(root,name,p):
         tree.links.new(uv.outputs["UV"],node.inputs["Vector"]);tex[role]=node
     val(bs.inputs["Base Color"],p["base_color"])
     val(bs.inputs["Metallic"],p["metallic"]);val(bs.inputs["Roughness"],p["roughness"])
-    if "base_color" in tex:
-        tree.links.new(color_mul(tex["base_color"].outputs["Color"],p["base_color"][:3]),bs.inputs["Base Color"])
+    base=color_mul(tex["base_color"].outputs["Color"],p["base_color"][:3]) if "base_color" in tex else None
+    vc=None
+    if vertex_color:
+        vc=tree.nodes.new("ShaderNodeVertexColor");vc.layer_name="ForgeColor"
+        if base is None:
+            base=color_mul(vc.outputs["Color"],p["base_color"][:3])
+        else:
+            mix=tree.nodes.new("ShaderNodeMixRGB");mix.blend_type="MULTIPLY";mix.inputs[0].default_value=1
+            tree.links.new(base,mix.inputs[1]);tree.links.new(vc.outputs["Color"],mix.inputs[2]);base=mix.outputs[0]
+    if base is not None:tree.links.new(base,bs.inputs["Base Color"])
     if p["alpha_mode"]!="OPAQUE":
         alpha=tex["base_color"].outputs["Alpha"] if "base_color" in tex else None
+        if vc is not None:
+            if alpha is None:alpha=vc.outputs["Alpha"]
+            else:
+                mix=tree.nodes.new("ShaderNodeMath");mix.operation="MULTIPLY"
+                tree.links.new(alpha,mix.inputs[0]);tree.links.new(vc.outputs["Alpha"],mix.inputs[1]);alpha=mix.outputs[0]
         if alpha is not None:alpha=multiply(alpha,p["base_color"][3])
         if p["alpha_mode"]=="MASK":
             n=tree.nodes.new("ShaderNodeMath");n.operation="LESS_THAN"
@@ -92,8 +105,7 @@ def make_material(root,name,p):
 
 
 def canonical_scene(root,p):
-    mats={k:make_material(root,k,v) for k,v in p["materials"].items()}
-    meshes={}
+    mats={};meshes={};colored=set()
     for key,desc in p["geometries"].items():
         path=asset(root,desc["file"],desc["sha256"])
         with np.load(path,allow_pickle=False) as a:
@@ -109,6 +121,11 @@ def canonical_scene(root,p):
                 attr.data.foreach_set("vector",np.asarray([xyz(v) for v in t],dtype=np.float32).reshape(-1))
                 sign=mesh.attributes.new("forge_tangent_sign","FLOAT","POINT")
                 sign.data.foreach_set("value",t[:,3].astype(np.float32))
+            if "COLOR_0" in a:
+                colors=a["COLOR_0"].astype(np.float32)
+                if colors.shape[1]==3:colors=np.column_stack((colors,np.ones(len(colors),dtype=np.float32)))
+                layer=mesh.color_attributes.new(name="ForgeColor",type="FLOAT_COLOR",domain="POINT")
+                layer.data.foreach_set("color",colors.reshape(-1));colored.add(key)
             for k in a.files:
                 if not k.startswith("TEXCOORD_"):continue
                 index=int(k.split("_")[-1]);layer=mesh.uv_layers.new(name="UVMap"+("_"+str(index) if index else ""))
@@ -120,8 +137,10 @@ def canonical_scene(root,p):
         # Separate object material slots allow shared geometry with different materials.
         obj=bpy.data.objects.new(n["id"],meshes[n["geometry"]])
         bpy.context.collection.objects.link(obj);obj.location=xyz(n["translation"])
-        if not obj.data.materials:obj.data.materials.append(mats[n["material"]])
-        obj.material_slots[0].link="OBJECT";obj.material_slots[0].material=mats[n["material"]]
+        mk=(n["material"],n["geometry"] in colored)
+        if mk not in mats:mats[mk]=make_material(root,n["material"],p["materials"][n["material"]],mk[1])
+        if not obj.data.materials:obj.data.materials.append(mats[mk])
+        obj.material_slots[0].link="OBJECT";obj.material_slots[0].material=mats[mk]
 
 
 def setup(p):

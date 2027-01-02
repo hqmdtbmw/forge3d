@@ -218,6 +218,15 @@ def archive_graph(graph, roots, blobs, *, require_external=True, external_snapsh
             raise ValueError("unsupported archived array storage")
 
     for node in graph.nodes.values():
+        if node.kind in ("mesh","surface"):
+            prov=node.spec()["params"].get("provenance",{})
+            if prov.get("protocol")=="forge.rgbd-fusion-provenance/1":
+                from .rgbd_assets import read_manifest,references
+                h,n=prov["bundle_hash"],prov["bytes"]
+                add(h,n,"objects/"+h+".json","rgbd-manifest")
+                manifest=read_manifest(prov,blobs)
+                for sha,size in references(manifest).items():
+                    add(sha,size,"objects/"+sha+".png","rgbd-source")
         if node.kind in ("mesh","surface") and "streams" in node.spec()["params"]:
             from .mesh_streams import read_path
             for role,d in node.spec()["params"]["streams"].items():
@@ -320,6 +329,12 @@ def verify_catalog(graph, catalog, blobs, verified=None):
         raise ValueError("invalid missing asset record")
     expected = dict(derived["manifests"])
     for node in graph.nodes.values():
+        if node.kind in ("mesh","surface"):
+            prov=node.spec()["params"].get("provenance",{})
+            if prov.get("protocol")=="forge.rgbd-fusion-provenance/1":
+                from .rgbd_assets import read_manifest,references
+                expected[prov["bundle_hash"]]=prov["bytes"]
+                expected.update(references(read_manifest(prov,blobs)))
         if node.kind in ("mesh","surface") and "streams" in node.spec()["params"]:
             for d in node.spec()["params"]["streams"].values():expected[d["object"]]=d["bytes"]
             continue
@@ -411,6 +426,12 @@ def restore_files(graph, catalog, blobs, destination, *, require_complete=True):
             for tile in obj["tiles"]:
                 include("objects/" + tile["object"] + ".npy", tile["object"], tile["bytes"])
     for node in graph.nodes.values():
+        if node.kind in ("mesh","surface"):
+            prov=node.spec()["params"].get("provenance",{})
+            if prov.get("protocol")=="forge.rgbd-fusion-provenance/1":
+                from .rgbd_assets import read_manifest,references
+                include("objects/"+prov["bundle_hash"]+".json",prov["bundle_hash"],prov["bytes"])
+                for h,n in references(read_manifest(prov,blobs)).items():include("objects/"+h+".png",h,n)
         if node.kind in ("mesh","surface") and "streams" in node.spec()["params"]:
             for d in node.spec()["params"]["streams"].values():
                 include("objects/"+d["object"]+".npy",d["object"],d["bytes"])

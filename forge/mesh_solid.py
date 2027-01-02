@@ -26,9 +26,13 @@ def validate(params, *, closed=True):
         raise ValueError("invalid mesh fields")
     if "provenance" in params:
         p=params["provenance"]
-        if (not isinstance(p,dict) or set(p)!={"protocol","bundle_hash"}
-                or p["protocol"]!="forge.image-seed-provenance/1" or not isinstance(p["bundle_hash"],str)
-                or len(p["bundle_hash"])!=64 or any(c not in "0123456789abcdef" for c in p["bundle_hash"])):
+        if (not isinstance(p,dict) or not isinstance(p.get("bundle_hash"),str) or
+            len(p["bundle_hash"])!=64 or any(c not in "0123456789abcdef" for c in p["bundle_hash"])):
+            raise ValueError("invalid mesh provenance")
+        if p.get("protocol")=="forge.rgbd-fusion-provenance/1":
+            if set(p)!={"protocol","bundle_hash","bytes"} or type(p["bytes"])!=int or not 1<=p["bytes"]<=1024*1024:
+                raise ValueError("invalid RGB-D mesh provenance")
+        elif set(p)!={"protocol","bundle_hash"} or p.get("protocol")!="forge.image-seed-provenance/1":
             raise ValueError("invalid mesh provenance")
     vertices,faces=params["vertices"],params["triangles"]
     vids,fids=params["vertex_ids"],params["face_ids"]

@@ -1,0 +1,166 @@
+{
+  "archive_sha256": "a0236d97b8c30cd93b653656d2b6c293ff7c982a4130ef2a1a8beecdb124ef98",
+  "frontier_comparator": "UNMEASURED",
+  "gates": {
+    "closure_verified": true,
+    "glb_binary_verified": true,
+    "heldout_median": true,
+    "heldout_p95": true,
+    "heldout_pixels": true,
+    "render_if_requested": true,
+    "source_metadata_verified": true,
+    "wrong_pose_rejected": true
+  },
+  "glb": {
+    "bytes": 537872,
+    "passed": true,
+    "sha256": "f8dc14aeea0943694f510811de29f80abc4a4b472ea12080eec3ce8010762863"
+  },
+  "heldout": {
+    "max_m": 0.4181214379552832,
+    "median_m": 0.008731879538389276,
+    "p95_m": 0.09066596397977825,
+    "pixels": 3269,
+    "scope": "nearest projected vertices, not triangle rasterization"
+  },
+  "journal_revision": "31532db10adea544634bcd9c5240aead63ec26b6ecd750cf7765ffdced3b86c7",
+  "journal_verified": true,
+  "local_fusion_seconds": 1.9233341540002584,
+  "passed": true,
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.rgbd-study/1",
+  "provenance": {
+    "bundle_hash": "e1ca9f0fbd456179b77a0cb1918626cdb0845815e650b1008acfcb1743e25df7",
+    "bytes": 4298,
+    "protocol": "forge.rgbd-fusion-provenance/1"
+  },
+  "realism": "FAIL",
+  "render": {
+    "black_material_control": {
+      "candidate": {
+        "bytes": 44129,
+        "sha256": "57a3d0026e0ab6e7d7293b6d54eccdabc4832428376167b2091e223b10d590ed"
+      },
+      "gates": {
+        "delta_e": false,
+        "rmse": false,
+        "ssim": false
+      },
+      "metrics": {
+        "alpha_iou": null,
+        "linear_rmse": 0.20063386049513823,
+        "mean_delta_e2000": 5.498533910916428,
+        "ssim": 0.8298947458249506
+      },
+      "passed": false,
+      "protocol": "forge.reference-score/1",
+      "reference": {
+        "bytes": 31833,
+        "sha256": "dec9792af08c275c452295389e09a3088a61d50ded763a8cf37bceb5decff4e3"
+      },
+      "resolution": [
+        192,
+        192
+      ],
+      "scope": "single aligned sRGB view; not identity, unseen geometry, motion or physical realism",
+      "thresholds": {
+        "max_delta_e": 2.0,
+        "max_rmse": 0.02,
+        "min_iou": null,
+        "min_ssim": 0.97
+      }
+    },
+    "score": {
+      "candidate": {
+        "bytes": 44129,
+        "sha256": "57a3d0026e0ab6e7d7293b6d54eccdabc4832428376167b2091e223b10d590ed"
+      },
+      "gates": {
+        "delta_e": true,
+        "rmse": true,
+        "ssim": true
+      },
+      "metrics": {
+        "alpha_iou": null,
+        "linear_rmse": 0.0010558920868213204,
+        "mean_delta_e2000": 0.025053769798675636,
+        "ssim": 0.999918145271402
+      },
+      "passed": true,
+      "protocol": "forge.reference-score/1",
+      "reference": {
+        "bytes": 44081,
+        "sha256": "afb3d15ba50c4ef82a34f85194ad33287da4dcb10c75e1eaddecb5c4672ba19c"
+      },
+      "resolution": [
+        192,
+        192
+      ],
+      "scope": "single aligned sRGB view; not identity, unseen geometry, motion or physical realism",
+      "thresholds": {
+        "max_delta_e": 2.0,
+        "max_rmse": 0.02,
+        "min_iou": null,
+        "min_ssim": 0.97
+      }
+    },
+    "status": "PASS"
+  },
+  "scope": "Real calibrated RGB-D depth consistency in a bounded ROI; not unseen geometry, full scene, visual realism, or physical display proof.",
+  "selection_sha256": "3af1f0996d4484ca8c1360695e01a4fa6956e0a3144a6ff2c49d467493d2d40b",
+  "source": {
+    "attribution": "J. Sturm, N. Engelhard, F. Endres, W. Burgard, D. Cremers, A Benchmark for the Evaluation of RGB-D SLAM Systems, IROS 2012.",
+    "license": "CC-BY-4.0",
+    "name": "TUM RGB-D Freiburg 1 xyz",
+    "url": "https://cvg.cit.tum.de/data/datasets/rgbd-dataset"
+  },
+  "source_metadata_sha256": {
+    "depth.txt": "d5abcc12d67cd2f5ae6f405ab1459a416ab2c1cdfb16d9bbd137d5f77d3285df",
+    "groundtruth.txt": "aac0319a6ef4e1cdf61e779d2152b95aa7e9f7b1749d6d18717b43ddabffede2",
+    "rgb.txt": "532884d60bef0c9a05e14bf311998883baf59a2fa47009d1021f2c7937bd69a3"
+  },
+  "training": {
+    "active_cells": 1127,
+    "bundle_hash": "e1ca9f0fbd456179b77a0cb1918626cdb0845815e650b1008acfcb1743e25df7",
+    "color": {
+      "inferred_neutral_vertices": 90,
+      "observed_vertices": 4128
+    },
+    "frames": 6,
+    "implementation_sha256": {
+      "image_seed.py": "af764d7b9b92ba4b11b48141269b1a89e84a659968d9f9351a183bba35b7a03f",
+      "mesh_solid.py": "c67853eb149f8adf4582c86d713a408ced1e75b084a097e67fde7736346aac14",
+      "rgbd_assets.py": "1eaa74ff75a6a9a28e9cd8a16daaa5178bc7b504cfdd37f05709dddeb223a5a9",
+      "rgbd_fusion.py": "40342bc49b5cb902026e32b37dcc43dc0de69b0016a982a0767abb3bafcc89fa"
+    },
+    "inferred": [
+      "unobserved geometry omitted",
+      "surface normals",
+      "roughness 0.8",
+      "unobserved colors neutral"
+    ],
+    "numpy_version": "2.6.0",
+    "observed_voxels": 4384,
+    "physical_timed_instant": "FAIL",
+    "pillow_version": "13.0.0",
+    "position_precision": {
+      "float32_rounding_max_m": 6.578536842944972e-08,
+      "max_snap_m": 4.974187857419649e-05,
+      "snapped_edges": 17
+    },
+    "protocol": "forge.rgbd-fusion/1",
+    "realism": "FAIL",
+    "scope": "Calibrated depth fusion; not single-image completion, object segmentation or physical proof.",
+    "source_hash": "e755228cfb2faa1a328d0c39f56eac1d96b4552a5ae55025354f3cb837d35448",
+    "split_fan_vertices": 2,
+    "triangles": 7362,
+    "vertices": 4218
+  },
+  "wrong_pose_control": {
+    "max_m": 1.8185951897692418,
+    "median_m": 0.5347443291062609,
+    "p95_m": 1.1120385773693287,
+    "pixels": 1552,
+    "scope": "nearest projected vertices, not triangle rasterization"
+  }
+}

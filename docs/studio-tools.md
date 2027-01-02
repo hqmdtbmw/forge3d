@@ -17,6 +17,7 @@ process as an unauthenticated network service.
 |---|---|
 | `forge_studio_open` | Compile a scene and validate uploaded hash-keyed blobs, then create a journal. |
 | `forge_studio_seed` | Create an editable visual-hull seed from base64 PNGs, retaining source bytes and evidence. |
+| `forge_studio_rgbd` / `forge_studio_rgbd_verify` | Fuse calibrated registered RGB-D frames and independently rebuild the pinned surface. |
 | `forge_studio_seed_verify` | Rebuild the seed from pinned source images and check its original revision. |
 | `forge_studio_inspect` / `forge_studio_node` | Page semantic IDs or inspect one node; oversized node payloads are explicitly summarized. |
 | `forge_studio_edit` | Apply a revision-checked atomic batch, including ordered input-list edits. |
