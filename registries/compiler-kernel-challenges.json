@@ -1,0 +1,2584 @@
+{
+  "schema": "forge.compiler-challenges/1",
+  "project": "FORGE",
+  "attribution": "iBOGin Labs",
+  "owner_lane": "Dot compiler/kernel",
+  "gate_policy": "Thresholds are proposed acceptance criteria, not measured passes. Every applicable hard gate must pass on its declared scope; missing evidence fails.",
+  "proof_state": {
+    "physical_timed_instant": "FAIL",
+    "realism": "FAIL"
+  },
+  "domains": {
+    "IDN": "Semantic identity and transactions",
+    "DEP": "Dependency compilation",
+    "GEO": "Geometric kernels",
+    "REC": "Semantic reconstruction",
+    "COD": "Procedural codecs and accounting",
+    "LOD": "Spatial scale and level of detail",
+    "MAT": "Material compilation",
+    "RIG": "Character and rig compilation",
+    "TIM": "Time, motion and simulation integration",
+    "XPT": "Interchange and target compilation",
+    "RUN": "Execution and resource planning",
+    "EVD": "Evidence and benchmark integrity"
+  },
+  "challenges": [
+    {
+      "id": "CMP-IDN-001",
+      "domain": "IDN",
+      "challenge": "Stable IDs under source reordering",
+      "why_hard": "Array indices change when importers reorder otherwise identical parts.",
+      "proposed_solution": "Assign persistent IDs from source provenance and match ambiguous revisions with an explicit migration table.",
+      "gate": {
+        "metric": "incorrect_id_reassignments",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Reorder 100 pinned multi-part imports."
+      },
+      "evidence_required": [
+        "before-after identity maps",
+        "source permutation manifest"
+      ],
+      "status": "partial",
+      "status_note": "IDs are stable once authored; automatic reimport correspondence is not complete.",
+      "implementation_refs": [
+        "forge/scenegraph.py"
+      ]
+    },
+    {
+      "id": "CMP-IDN-002",
+      "domain": "IDN",
+      "challenge": "Revision identity versus semantic identity",
+      "why_hard": "A changed material must change its revision without changing the identity of the material.",
+      "proposed_solution": "Separate stable entity IDs from content hashes and dependency revisions.",
+      "gate": {
+        "metric": "identity_revision_confusions",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Edit each field of 100 semantic nodes."
+      },
+      "evidence_required": [
+        "node revision trace",
+        "identity assertions"
+      ],
+      "status": "partial",
+      "status_note": "Stable IDs and revision hashes exist; cross-format migration remains unverified.",
+      "implementation_refs": [
+        "forge/scenegraph.py"
+      ]
+    },
+    {
+      "id": "CMP-IDN-003",
+      "domain": "IDN",
+      "challenge": "Shared geometry copy-on-write",
+      "why_hard": "Editing one instance can accidentally mutate every instance sharing a mesh.",
+      "proposed_solution": "Use immutable geometry and instance-local overrides with explicit copy-on-write promotion.",
+      "gate": {
+        "metric": "unselected_instances_changed",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Edit one instance in each shared-mesh fixture."
+      },
+      "evidence_required": [
+        "instance diff",
+        "asset hash before-after"
+      ],
+      "status": "partial",
+      "status_note": "World-instance copy-on-write exists; general geometry overrides are not fully covered.",
+      "implementation_refs": [
+        "forge/world_instances.py"
+      ]
+    },
+    {
+      "id": "CMP-IDN-004",
+      "domain": "IDN",
+      "challenge": "Independent garment replacement",
+      "why_hard": "A clothing swap must not replace body geometry, rig, hair or motion.",
+      "proposed_solution": "Represent garment bindings as separate semantic nodes sharing a versioned rig contract.",
+      "gate": {
+        "metric": "unrelated_part_hash_changes",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Swap 50 garments across mixed-rig fixtures."
+      },
+      "evidence_required": [
+        "part inventory",
+        "binding and hash diff"
+      ],
+      "status": "partial",
+      "status_note": "Separate part bindings are typed; full deformation and physical swap proof remain open.",
+      "implementation_refs": [
+        "forge/semantic_domains.py",
+        "https://github.com/hqmdtbmw/forge3d/pull/38"
+      ]
+    },
+    {
+      "id": "CMP-IDN-005",
+      "domain": "IDN",
+      "challenge": "Atomic multi-node changes",
+      "why_hard": "An interrupted edit can leave the world referencing only half of a replacement.",
+      "proposed_solution": "Stage validated patches and publish a single compare-and-swap graph head.",
+      "gate": {
+        "metric": "partially_visible_transactions",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Inject failures at every write boundary in 100 transactions."
+      },
+      "evidence_required": [
+        "fault-injection trace",
+        "committed head hashes"
+      ],
+      "status": "partial",
+      "status_note": "Patch batches are validated in memory; durable multi-writer compare-and-swap is not supplied.",
+      "implementation_refs": [
+        "forge/kernel_transactions.py"
+      ]
+    },
+    {
+      "id": "CMP-IDN-006",
+      "domain": "IDN",
+      "challenge": "Deterministic patch replay",
+      "why_hard": "A patch sequence can silently depend on insertion order or mutable defaults.",
+      "proposed_solution": "Bind ordered typed operations to base and result hashes and replay against the pinned graph.",
+      "gate": {
+        "metric": "replay_hash_mismatches",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Replay 100 independently shuffled storage layouts."
+      },
+      "evidence_required": [
+        "receipt chain",
+        "clean and replay hashes"
+      ],
+      "status": "partial",
+      "status_note": "Hash-bound replay exists; independent physical evidence is a separate gate.",
+      "implementation_refs": [
+        "forge/kernel_transactions.py"
+      ]
+    },
+    {
+      "id": "CMP-IDN-007",
+      "domain": "IDN",
+      "challenge": "Deleted-node reference safety",
+      "why_hard": "Removing an asset can leave live rig, camera or material references dangling.",
+      "proposed_solution": "Maintain reverse references and reject or atomically rewrite all dependents on deletion.",
+      "gate": {
+        "metric": "dangling_live_references",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Delete each referenced node in 100 connected graphs."
+      },
+      "evidence_required": [
+        "reverse-reference audit",
+        "rejected and repaired patches"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-IDN-008",
+      "domain": "IDN",
+      "challenge": "Identity migration between imports",
+      "why_hard": "A remeshed source can preserve an object but not its original vertex or part numbering.",
+      "proposed_solution": "Compute correspondence with confidence and require explicit one-to-many migration records.",
+      "gate": {
+        "metric": "unreviewed_ambiguous_migrations",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Reimport 50 reordered, split and merged assemblies."
+      },
+      "evidence_required": [
+        "correspondence matrices",
+        "migration decisions"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-IDN-009",
+      "domain": "IDN",
+      "challenge": "Constraint-address stability",
+      "why_hard": "A constraint may bind to a transient vertex index that disappears after remeshing.",
+      "proposed_solution": "Bind constraints to semantic feature IDs with geometric correspondence and invalidation.",
+      "gate": {
+        "metric": "wrong_constraint_rebindings",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Remesh 50 constrained mechanical parts."
+      },
+      "evidence_required": [
+        "feature correspondence",
+        "constraint residuals"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-IDN-010",
+      "domain": "IDN",
+      "challenge": "Namespace collision isolation",
+      "why_hard": "Different source packages can use the same local name for unrelated assets.",
+      "proposed_solution": "Namespace IDs by immutable source identity and explicit import instance IDs.",
+      "gate": {
+        "metric": "cross_package_id_collisions",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Import 100 packages with adversarial duplicate names."
+      },
+      "evidence_required": [
+        "namespace inventory",
+        "collision test results"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-DEP-001",
+      "domain": "DEP",
+      "challenge": "Transitive invalidation completeness",
+      "why_hard": "A material or geometry edit can affect indirect consumers not listed by the editor.",
+      "proposed_solution": "Maintain a reverse dependency index and propagate revision changes to the fixed point.",
+      "gate": {
+        "metric": "stale_reachable_outputs",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Mutate every node in 100 generated acyclic graphs."
+      },
+      "evidence_required": [
+        "dependency closure",
+        "incremental-clean comparison"
+      ],
+      "status": "partial",
+      "status_note": "Transitive graph hashing exists; all dynamic dependency kinds are not covered.",
+      "implementation_refs": [
+        "forge/scenegraph.py"
+      ]
+    },
+    {
+      "id": "CMP-DEP-002",
+      "domain": "DEP",
+      "challenge": "Conditional dependency activation",
+      "why_hard": "A branch change can introduce a resource that was not in the previous active closure.",
+      "proposed_solution": "Track predicate dependencies and invalidate both branch selection and selected resources.",
+      "gate": {
+        "metric": "missed_active_dependencies",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Toggle 100 conditional material and geometry branches."
+      },
+      "evidence_required": [
+        "branch trace",
+        "clean closure inventory"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-DEP-003",
+      "domain": "DEP",
+      "challenge": "High-fanout edit scheduling",
+      "why_hard": "A shared asset edit can flood the scheduler with redundant work.",
+      "proposed_solution": "Coalesce dirty nodes into a topologically ordered worklist keyed by revision.",
+      "gate": {
+        "metric": "duplicate_executions",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Change one source feeding 10000 consumers in a diamond DAG."
+      },
+      "evidence_required": [
+        "scheduler execution counts",
+        "dependency graph"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-DEP-004",
+      "domain": "DEP",
+      "challenge": "Cycle diagnostics",
+      "why_hard": "Recursive recipe dependencies can deadlock compilation or hide the causal loop.",
+      "proposed_solution": "Detect strongly connected components and return a minimal actionable cycle path.",
+      "gate": {
+        "metric": "undetected_cycles",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Inject 100 self-loops and multi-node cycles."
+      },
+      "evidence_required": [
+        "cycle witnesses",
+        "rejection logs"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-DEP-005",
+      "domain": "DEP",
+      "challenge": "Incremental versus clean equivalence",
+      "why_hard": "Cached artifacts can differ from a clean rebuild despite matching high-level metadata.",
+      "proposed_solution": "Compare canonical artifact hashes and typed outputs after each edit transaction.",
+      "gate": {
+        "metric": "incremental_clean_mismatches",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Run 1000 seeded mixed edits against clean builds."
+      },
+      "evidence_required": [
+        "edit corpus",
+        "artifact hash pairs"
+      ],
+      "status": "partial",
+      "status_note": "Kernel commits compare incremental and clean graph compilation; full backend equivalence remains open.",
+      "implementation_refs": [
+        "forge/kernel_transactions.py"
+      ]
+    },
+    {
+      "id": "CMP-DEP-006",
+      "domain": "DEP",
+      "challenge": "No-op edit suppression",
+      "why_hard": "Repeatedly setting an existing value can invalidate expensive outputs for no reason.",
+      "proposed_solution": "Canonicalize values and suppress transactions with no semantic change.",
+      "gate": {
+        "metric": "unnecessary_recompiles",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Repeat identical property writes 1000 times."
+      },
+      "evidence_required": [
+        "compiler counters",
+        "semantic hash log"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-DEP-007",
+      "domain": "DEP",
+      "challenge": "Removed dependency cleanup",
+      "why_hard": "Removing an input can leave stale reverse edges that trigger phantom recompiles.",
+      "proposed_solution": "Update forward and reverse indexes in one graph revision and verify their transpose.",
+      "gate": {
+        "metric": "stale_reverse_edges",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Remove and replace 1000 dependency edges."
+      },
+      "evidence_required": [
+        "index snapshots",
+        "edge symmetry report"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-DEP-008",
+      "domain": "DEP",
+      "challenge": "Cache key completeness",
+      "why_hard": "Omitting compiler version or units from a cache key can reuse incompatible artifacts.",
+      "proposed_solution": "Hash typed inputs, units, compiler ABI, target profile and relevant options into cache keys.",
+      "gate": {
+        "metric": "incorrect_cache_hits",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Vary each key field across 200 paired builds."
+      },
+      "evidence_required": [
+        "cache-key matrix",
+        "artifact hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-DEP-009",
+      "domain": "DEP",
+      "challenge": "Cache eviction transparency",
+      "why_hard": "Eviction can change output if a hidden mutable state is treated as a cache.",
+      "proposed_solution": "Rebuild evicted artifacts from immutable inputs and compare canonical outputs.",
+      "gate": {
+        "metric": "eviction_output_mismatches",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Force eviction between 100 repeated scene builds."
+      },
+      "evidence_required": [
+        "eviction trace",
+        "clean artifact hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-DEP-010",
+      "domain": "DEP",
+      "challenge": "Parallel reduction determinism",
+      "why_hard": "Floating-point reductions and task completion order can alter compiled values.",
+      "proposed_solution": "Use stable ordering and deterministic reductions for canonical outputs.",
+      "gate": {
+        "metric": "cross_schedule_hash_mismatches",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Compile 100 scenes with randomized worker schedules."
+      },
+      "evidence_required": [
+        "worker schedule seeds",
+        "output hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-GEO-001",
+      "domain": "GEO",
+      "challenge": "Coincident CSG boundary selection",
+      "why_hard": "Coincident surfaces produce ambiguous entering and leaving events.",
+      "proposed_solution": "Classify boundary events with robust predicates and deterministic tie ownership.",
+      "gate": {
+        "metric": "incorrect_boolean_boundaries",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Evaluate 200 tangent and coincident Boolean pairs."
+      },
+      "evidence_required": [
+        "analytic reference intersections",
+        "boundary traces"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-GEO-002",
+      "domain": "GEO",
+      "challenge": "Thin feature preservation",
+      "why_hard": "Tolerance-based cleanup can erase thin but valid walls and gaps.",
+      "proposed_solution": "Use adaptive precision predicates and feature-aware tolerances before simplification.",
+      "gate": {
+        "metric": "lost_protected_features",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Compile wall and gap sweeps from 0.05 to 2 mm."
+      },
+      "evidence_required": [
+        "dimension probes",
+        "feature survival report"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-GEO-003",
+      "domain": "GEO",
+      "challenge": "Manifold surface validation",
+      "why_hard": "A watertight-looking mesh can contain nonmanifold edges or disconnected vertex fans.",
+      "proposed_solution": "Build half-edge adjacency and validate edge incidence and vertex links.",
+      "gate": {
+        "metric": "nonmanifold_links_accepted",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Test 100 deliberately malformed closed meshes."
+      },
+      "evidence_required": [
+        "topology witnesses",
+        "validator output"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-GEO-004",
+      "domain": "GEO",
+      "challenge": "Trimmed surface tessellation",
+      "why_hard": "Independent tessellation of adjacent parametric faces creates cracks along trim boundaries.",
+      "proposed_solution": "Share edge parameter samples and reconcile trim loops before face tessellation.",
+      "gate": {
+        "metric": "maximum_shared_edge_gap",
+        "operator": "le",
+        "threshold": 1e-05,
+        "unit": "metres",
+        "scope": "Tessellate 100 trimmed surface pairs at three tolerances."
+      },
+      "evidence_required": [
+        "edge correspondence",
+        "distance probes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-GEO-005",
+      "domain": "GEO",
+      "challenge": "Rational curve evaluation",
+      "why_hard": "Naive polynomial evaluation misrepresents weighted CAD curves near knots.",
+      "proposed_solution": "Use homogeneous de Boor evaluation with knot-aware subdivision.",
+      "gate": {
+        "metric": "maximum_curve_reference_error",
+        "operator": "le",
+        "threshold": 1e-06,
+        "unit": "metres",
+        "scope": "Sample 100 rational curves against an independent evaluator."
+      },
+      "evidence_required": [
+        "curve control data",
+        "sample residuals"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-GEO-006",
+      "domain": "GEO",
+      "challenge": "Nonuniform transform normals",
+      "why_hard": "Applying a position matrix to normals breaks shading under nonuniform scale.",
+      "proposed_solution": "Transform normals with inverse transpose and validate tangent handedness.",
+      "gate": {
+        "metric": "maximum_normal_angle_error",
+        "operator": "le",
+        "threshold": 0.01,
+        "unit": "degrees",
+        "scope": "Apply 100 nonsingular anisotropic transforms."
+      },
+      "evidence_required": [
+        "analytic normal comparisons",
+        "transform manifest"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-GEO-007",
+      "domain": "GEO",
+      "challenge": "Spatial ray acceleration parity",
+      "why_hard": "BVH traversal can miss thin geometry or select the wrong coincident primitive.",
+      "proposed_solution": "Build a deterministic BVH with conservative bounds and stable hit-ID tie rules.",
+      "gate": {
+        "metric": "ray_hit_id_mismatches",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Compare 100000 rays with brute force on pinned meshes."
+      },
+      "evidence_required": [
+        "ray corpus",
+        "hit IDs and distances"
+      ],
+      "status": "partial",
+      "status_note": "Native CSG query parity is not a full arbitrary-mesh BVH proof.",
+      "implementation_refs": [
+        "https://github.com/hqmdtbmw/forge3d/pull/36"
+      ]
+    },
+    {
+      "id": "CMP-GEO-008",
+      "domain": "GEO",
+      "challenge": "Manufacturing wall thickness",
+      "why_hard": "A printable exterior can hide internal walls thinner than the process permits.",
+      "proposed_solution": "Compute opposing-surface thickness with a process-specific tolerance map.",
+      "gate": {
+        "metric": "undetected_thin_walls",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Evaluate 100 seeded thin-wall CAD defects."
+      },
+      "evidence_required": [
+        "thickness field",
+        "known defect labels"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-GEO-009",
+      "domain": "GEO",
+      "challenge": "UV seam correspondence",
+      "why_hard": "Topology edits can preserve geometry while breaking texture continuity at UV seams.",
+      "proposed_solution": "Track face-corner UVs and rebuild seam correspondences after topology changes.",
+      "gate": {
+        "metric": "unmapped_protected_uv_corners",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Split and merge 100 textured mesh seams."
+      },
+      "evidence_required": [
+        "corner correspondence",
+        "texture sample diff"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-GEO-010",
+      "domain": "GEO",
+      "challenge": "Quantized geometry error",
+      "why_hard": "Vertex quantization can move small features outside dimensional tolerances.",
+      "proposed_solution": "Choose per-axis quantization from a declared geometric error bound and retain residuals.",
+      "gate": {
+        "metric": "maximum_vertex_displacement",
+        "operator": "le",
+        "threshold": 0.0001,
+        "unit": "metres",
+        "scope": "Round-trip 100 dimensioned parts at declared precision."
+      },
+      "evidence_required": [
+        "source-target vertex pairs",
+        "error histogram"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-REC-001",
+      "domain": "REC",
+      "challenge": "Repeated component discovery",
+      "why_hard": "Repeated windows and bolts may be exported as unrelated triangles with small noise.",
+      "proposed_solution": "Cluster invariant shape descriptors then verify candidate rigid correspondences before instancing.",
+      "gate": {
+        "metric": "false_instance_merges",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Evaluate 100 repeated and near-but-distinct component sets."
+      },
+      "evidence_required": [
+        "cluster assignments",
+        "ground-truth correspondence"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-REC-002",
+      "domain": "REC",
+      "challenge": "Irregular mesh patch reconstruction",
+      "why_hard": "A scanned organic surface rarely fits primitive or parametric templates.",
+      "proposed_solution": "Partition by curvature and use residual mesh patches with explicit boundary constraints.",
+      "gate": {
+        "metric": "maximum_protected_surface_error",
+        "operator": "le",
+        "threshold": 0.001,
+        "unit": "metres",
+        "scope": "Fit 50 calibrated irregular surface scans."
+      },
+      "evidence_required": [
+        "registered point clouds",
+        "surface residual maps"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-REC-003",
+      "domain": "REC",
+      "challenge": "Curve recovery from triangulation",
+      "why_hard": "A tessellated pipe or profile loses its original sweep parameters.",
+      "proposed_solution": "Estimate centreline and cross-section with robust fitting, retaining residuals where needed.",
+      "gate": {
+        "metric": "maximum_sweep_residual",
+        "operator": "le",
+        "threshold": 0.0005,
+        "unit": "metres",
+        "scope": "Recover 50 swept tubes with noise and varying bend radii."
+      },
+      "evidence_required": [
+        "fit parameters",
+        "held-out surface samples"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-REC-004",
+      "domain": "REC",
+      "challenge": "CAD feature history inference",
+      "why_hard": "A final B-rep does not uniquely identify the manufacturing operations that created it.",
+      "proposed_solution": "Search a typed feature grammar and retain alternative histories with uncertainty.",
+      "gate": {
+        "metric": "reconstructed_volume_relative_error",
+        "operator": "le",
+        "threshold": 0.0001,
+        "unit": "ratio",
+        "scope": "Reconstruct 50 drilled, filleted and pocketed parts."
+      },
+      "evidence_required": [
+        "candidate feature histories",
+        "independent volume checks"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-REC-005",
+      "domain": "REC",
+      "challenge": "Occluded geometry uncertainty",
+      "why_hard": "A single image cannot directly reveal the back of a character or object.",
+      "proposed_solution": "Track observed, inferred and unknown regions and request or synthesize explicitly labelled hypotheses.",
+      "gate": {
+        "metric": "unlabelled_inferred_regions",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Reconstruct 100 partly occluded references."
+      },
+      "evidence_required": [
+        "visibility masks",
+        "inference provenance"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-REC-006",
+      "domain": "REC",
+      "challenge": "Reference metric scale recovery",
+      "why_hard": "An image can be visually correct yet have the wrong physical dimensions.",
+      "proposed_solution": "Estimate scale from calibrated anchors and propagate scale uncertainty through the scene.",
+      "gate": {
+        "metric": "relative_scale_error",
+        "operator": "le",
+        "threshold": 0.01,
+        "unit": "ratio",
+        "scope": "Recover 50 objects with independent known dimensions."
+      },
+      "evidence_required": [
+        "calibration anchors",
+        "dimension comparisons"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-REC-007",
+      "domain": "REC",
+      "challenge": "Multi-view reconstruction consistency",
+      "why_hard": "Independent image fits can create contradictory geometry across viewpoints.",
+      "proposed_solution": "Use shared geometry with camera calibration and held-out reprojection residuals.",
+      "gate": {
+        "metric": "held_out_reprojection_error",
+        "operator": "le",
+        "threshold": 1,
+        "unit": "pixels",
+        "scope": "Test 50 multi-view objects at native reference resolution."
+      },
+      "evidence_required": [
+        "camera calibration",
+        "held-out reprojection maps"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-REC-008",
+      "domain": "REC",
+      "challenge": "Silhouette-constrained geometry",
+      "why_hard": "A plausible mesh may match texture while producing the wrong outline from a new view.",
+      "proposed_solution": "Optimize geometry against independently segmented silhouettes from held-out cameras.",
+      "gate": {
+        "metric": "minimum_reconstructed_silhouette_iou",
+        "operator": "ge",
+        "threshold": 0.98,
+        "unit": "ratio",
+        "scope": "Evaluate 50 calibrated objects across 12 views."
+      },
+      "evidence_required": [
+        "reference masks",
+        "rendered masks and IoU"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-REC-009",
+      "domain": "REC",
+      "challenge": "Scan normal orientation",
+      "why_hard": "Unoriented point-cloud normals create flipped surfaces and unstable shading.",
+      "proposed_solution": "Orient normals using neighbourhood propagation and calibrated scanner visibility.",
+      "gate": {
+        "metric": "flipped_reference_normals",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Check 50 closed scans with known outward normals."
+      },
+      "evidence_required": [
+        "normal field",
+        "orientation comparison"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-REC-010",
+      "domain": "REC",
+      "challenge": "Partial scan topology recovery",
+      "why_hard": "Holes and disconnected scan fragments can be mistaken for real openings.",
+      "proposed_solution": "Separate measured boundaries from inferred fills and verify topology against held-out scans.",
+      "gate": {
+        "metric": "incorrect_protected_hole_closures",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Reconstruct 50 partial scans with known holes."
+      },
+      "evidence_required": [
+        "observed-inferred masks",
+        "topology ground truth"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-COD-001",
+      "domain": "COD",
+      "challenge": "Procedural recipe canonicalization",
+      "why_hard": "Equivalent recipes can serialize differently and defeat reuse or identity checks.",
+      "proposed_solution": "Normalize typed expressions and stable parameter ordering before content hashing.",
+      "gate": {
+        "metric": "equivalent_recipe_hash_mismatches",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Compare 500 algebraically equivalent supported recipes."
+      },
+      "evidence_required": [
+        "recipe pairs",
+        "canonical hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-COD-002",
+      "domain": "COD",
+      "challenge": "Residual geometry exactness",
+      "why_hard": "A procedural fit can discard details that do not fit the chosen generator.",
+      "proposed_solution": "Encode a procedural base plus exact residual patches and verify reconstructed vertices.",
+      "gate": {
+        "metric": "changed_protected_vertex_bits",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Round-trip 100 pinned meshes in exact mode."
+      },
+      "evidence_required": [
+        "base recipes",
+        "residuals and vertex hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-COD-003",
+      "domain": "COD",
+      "challenge": "Procedural decode version pinning",
+      "why_hard": "A generator update can alter old worlds despite unchanged seed and parameters.",
+      "proposed_solution": "Pin generator ABI and algorithm version in the recipe dependency closure.",
+      "gate": {
+        "metric": "unnoticed_decode_changes",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Decode 100 archived recipes across two generator versions."
+      },
+      "evidence_required": [
+        "version manifest",
+        "decoded artifact hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-COD-004",
+      "domain": "COD",
+      "challenge": "Recipe dependency closure size",
+      "why_hard": "A tiny recipe can secretly depend on a large uncounted asset library.",
+      "proposed_solution": "Traverse and deduplicate all cold dependencies and report full closure bytes.",
+      "gate": {
+        "metric": "unaccounted_dependency_bytes",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "bytes",
+        "scope": "Compare closure accounting with disk inventory on 50 packages."
+      },
+      "evidence_required": [
+        "dependency inventory",
+        "byte totals"
+      ],
+      "status": "partial",
+      "status_note": "World closure inventory exists on the separate source-compiler draft; full installation audit remains open.",
+      "implementation_refs": [
+        "https://github.com/hqmdtbmw/forge3d/pull/25"
+      ]
+    },
+    {
+      "id": "CMP-COD-005",
+      "domain": "COD",
+      "challenge": "Sparse edit write amplification",
+      "why_hard": "A one-row edit can rewrite an entire population array.",
+      "proposed_solution": "Use immutable base arrays with exact sparse scale overlays and materialize only at export.",
+      "gate": {
+        "metric": "new_edit_object_bytes",
+        "operator": "le",
+        "threshold": 256,
+        "unit": "bytes",
+        "scope": "Scale one tree in the pinned Real Valley layer; exclude baseline and receipts."
+      },
+      "evidence_required": [
+        "edit object hashes and sizes",
+        "flat export parity"
+      ],
+      "status": "partial",
+      "status_note": "Real Valley edit-object byte counts and exact legacy export were measured; not a physical or whole-world proof.",
+      "implementation_refs": [
+        "benchmarks/results/instance-overlay/real-valley.json",
+        "forge/world_overlay.py"
+      ]
+    },
+    {
+      "id": "CMP-COD-006",
+      "domain": "COD",
+      "challenge": "Dense overlay crossover",
+      "why_hard": "Sparse patches can become larger than a full array when most rows change.",
+      "proposed_solution": "Estimate encoded sizes and select a verified dense or sparse representation without changing values.",
+      "gate": {
+        "metric": "avoidable_storage_overhead",
+        "operator": "le",
+        "threshold": 0,
+        "unit": "bytes",
+        "scope": "Test 20 edit densities from one row to the full layer."
+      },
+      "evidence_required": [
+        "both encoded sizes",
+        "selection and parity report"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-COD-007",
+      "domain": "COD",
+      "challenge": "Seed collision detection",
+      "why_hard": "A small seed or namespace collision can produce unintended repeated populations.",
+      "proposed_solution": "Derive counter-based streams from domain IDs and detect duplicate stream keys.",
+      "gate": {
+        "metric": "undetected_stream_key_collisions",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Generate one million deterministic instance stream keys."
+      },
+      "evidence_required": [
+        "seed namespace manifest",
+        "collision audit"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-COD-008",
+      "domain": "COD",
+      "challenge": "Texture residual reconstruction",
+      "why_hard": "A compact texture basis can miss small but visually important surface marks.",
+      "proposed_solution": "Store a role-aware predictor and protected residual tiles with exact reconstruction mode.",
+      "gate": {
+        "metric": "protected_texel_mismatches",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Round-trip 50 maps with rare high-contrast marks."
+      },
+      "evidence_required": [
+        "source and decoded map hashes",
+        "residual tile inventory"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-COD-009",
+      "domain": "COD",
+      "challenge": "Unrepresentable source features",
+      "why_hard": "An importer can drop unsupported features while reporting a deceptively small package.",
+      "proposed_solution": "Enumerate typed source features and block any undeclared loss before compilation.",
+      "gate": {
+        "metric": "silent_feature_drops",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Import 100 files with unsupported extensions and attributes."
+      },
+      "evidence_required": [
+        "source feature manifests",
+        "loss decisions"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-COD-010",
+      "domain": "COD",
+      "challenge": "Shared-asset accounting across recipes",
+      "why_hard": "Summing each recipe's closure independently double-counts common assets.",
+      "proposed_solution": "Union content-addressed dependencies and report marginal bytes per added recipe.",
+      "gate": {
+        "metric": "double_counted_bytes",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "bytes",
+        "scope": "Audit 50 overlapping recipe collections against their physical file inventory."
+      },
+      "evidence_required": [
+        "per-recipe closures",
+        "union inventory and byte totals"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-LOD-001",
+      "domain": "LOD",
+      "challenge": "Large-origin coordinate precision",
+      "why_hard": "Float coordinates lose millimetre detail when a scene sits at a continental origin.",
+      "proposed_solution": "Use hierarchical origin cells and local high-precision offsets; rebase only derived views.",
+      "gate": {
+        "metric": "maximum_local_position_error",
+        "operator": "le",
+        "threshold": 0.0001,
+        "unit": "metres",
+        "scope": "Sample centimetre features at origins up to 1000000 km."
+      },
+      "evidence_required": [
+        "coordinate anchors",
+        "double-reference residuals"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-LOD-002",
+      "domain": "LOD",
+      "challenge": "Cross-tile terrain continuity",
+      "why_hard": "Adjacent tiles can disagree on border heights or normals after independent generation.",
+      "proposed_solution": "Share boundary samples and derivative constraints in the canonical terrain field.",
+      "gate": {
+        "metric": "maximum_border_height_gap",
+        "operator": "le",
+        "threshold": 1e-05,
+        "unit": "metres",
+        "scope": "Traverse 100 tile boundaries at four detail levels."
+      },
+      "evidence_required": [
+        "tile hashes",
+        "edge height and normal probes"
+      ],
+      "status": "partial",
+      "status_note": "Continuous field evaluation exists; rendered tile seam proof is still missing.",
+      "implementation_refs": [
+        "forge/multiscale.py",
+        "https://github.com/hqmdtbmw/forge3d/pull/43"
+      ]
+    },
+    {
+      "id": "CMP-LOD-003",
+      "domain": "LOD",
+      "challenge": "Continuous semantic LOD",
+      "why_hard": "Discrete detail levels visibly pop and can change object identity.",
+      "proposed_solution": "Use footprint-weighted detail and correspondence-aware geomorphing with stable IDs.",
+      "gate": {
+        "metric": "maximum_lod_screen_displacement",
+        "operator": "le",
+        "threshold": 0.5,
+        "unit": "pixels",
+        "scope": "Sweep camera distance across 100 LOD transitions at fixed resolution."
+      },
+      "evidence_required": [
+        "uncropped transition frames",
+        "correspondence traces"
+      ],
+      "status": "partial",
+      "status_note": "Footprint-weighted field detail exists; display-level pop and silhouette gates are unpassed.",
+      "implementation_refs": [
+        "forge/multiscale.py"
+      ]
+    },
+    {
+      "id": "CMP-LOD-004",
+      "domain": "LOD",
+      "challenge": "Unseen-view LOD fidelity",
+      "why_hard": "A level selected for one view may destroy silhouettes from another.",
+      "proposed_solution": "Evaluate projected error over a declared view envelope, not one camera.",
+      "gate": {
+        "metric": "minimum_lod_silhouette_iou",
+        "operator": "ge",
+        "threshold": 0.98,
+        "unit": "ratio",
+        "scope": "Test 50 assets from 24 held-out views each."
+      },
+      "evidence_required": [
+        "view envelope",
+        "reference and target masks"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-LOD-005",
+      "domain": "LOD",
+      "challenge": "Zoom traversal detail validity",
+      "why_hard": "A zoom can expose an empty procedural level or a discontinuous handoff.",
+      "proposed_solution": "Resolve nested semantic detail by physical footprint and retain parent-child constraints.",
+      "gate": {
+        "metric": "unresolved_zoom_steps",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Sweep a pinned hierarchy from city to millimetre detail."
+      },
+      "evidence_required": [
+        "zoom trace",
+        "resolved semantic IDs"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-LOD-006",
+      "domain": "LOD",
+      "challenge": "Instant camera arrival state",
+      "why_hard": "A camera cut can show stale scene state while resources load.",
+      "proposed_solution": "Precompute dependency closures for candidate views and atomically bind the new revision.",
+      "gate": {
+        "metric": "incorrect_arrival_frames",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Inspect 120 physical cold and warm camera cuts."
+      },
+      "evidence_required": [
+        "raw clocked display captures",
+        "trigger and camera receipts"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-LOD-007",
+      "domain": "LOD",
+      "challenge": "Vegetation population stability",
+      "why_hard": "Random resampling when a tile changes can make trees move or disappear.",
+      "proposed_solution": "Assign counter-based IDs and spatially local deterministic sampling to populations.",
+      "gate": {
+        "metric": "unchanged_region_id_changes",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Rebuild 100 adjacent terrain edits with pinned seeds."
+      },
+      "evidence_required": [
+        "population IDs",
+        "before-after spatial diff"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-LOD-008",
+      "domain": "LOD",
+      "challenge": "Instance density under scale",
+      "why_hard": "A naive scatter can overpopulate slopes or leave artificial rings near cameras.",
+      "proposed_solution": "Condition density on terrain, ecology and visibility using stable hierarchical sampling.",
+      "gate": {
+        "metric": "density_envelope_violations",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Evaluate 100 surveyed habitat cells against declared density bounds."
+      },
+      "evidence_required": [
+        "survey samples",
+        "cell density report"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-LOD-009",
+      "domain": "LOD",
+      "challenge": "Spatial query boundary ownership",
+      "why_hard": "Objects on a cell boundary can be omitted or returned twice.",
+      "proposed_solution": "Use half-open cell ownership with conservative overlap references and stable IDs.",
+      "gate": {
+        "metric": "missing_or_duplicate_query_ids",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Run 100000 queries across cell edges and corners."
+      },
+      "evidence_required": [
+        "query corpus",
+        "full-scan comparisons"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-LOD-010",
+      "domain": "LOD",
+      "challenge": "Planet curvature transition",
+      "why_hard": "A flat local map becomes geometrically wrong at planetary distances.",
+      "proposed_solution": "Compose geodetic coordinates with tangent frames and explicit ellipsoid transforms.",
+      "gate": {
+        "metric": "maximum_geodetic_roundtrip_error",
+        "operator": "le",
+        "threshold": 0.001,
+        "unit": "metres",
+        "scope": "Round-trip 10000 points from local to global frames."
+      },
+      "evidence_required": [
+        "ellipsoid specification",
+        "independent coordinate residuals"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-MAT-001",
+      "domain": "MAT",
+      "challenge": "Material channel role preservation",
+      "why_hard": "Treating normal, roughness and albedo maps as interchangeable images changes lighting.",
+      "proposed_solution": "Type each texture channel with transfer function, units and tangent convention.",
+      "gate": {
+        "metric": "misinterpreted_channel_roles",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Import 100 mixed PBR material sets."
+      },
+      "evidence_required": [
+        "source channel metadata",
+        "decoded linear samples"
+      ],
+      "status": "partial",
+      "status_note": "Role-aware texture fitting exists in a draft; end-to-end relighting is unverified.",
+      "implementation_refs": [
+        "https://github.com/hqmdtbmw/forge3d/pull/18"
+      ]
+    },
+    {
+      "id": "CMP-MAT-002",
+      "domain": "MAT",
+      "challenge": "PBR energy conservation",
+      "why_hard": "A reconstructed shader can reflect more energy than arrives.",
+      "proposed_solution": "Constrain BSDF parameterization and integrate a white-furnace validation over angles.",
+      "gate": {
+        "metric": "maximum_furnace_energy_excess",
+        "operator": "le",
+        "threshold": 0.01,
+        "unit": "ratio",
+        "scope": "Test 100 material and view-angle combinations."
+      },
+      "evidence_required": [
+        "hemispherical integration results",
+        "shader parameters"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-MAT-003",
+      "domain": "MAT",
+      "challenge": "Tangent-frame handedness",
+      "why_hard": "Mirrored UV islands can invert normal-map lighting.",
+      "proposed_solution": "Carry tangent handedness and reconstruct orthonormal frames after transforms.",
+      "gate": {
+        "metric": "maximum_normal_reconstruction_error",
+        "operator": "le",
+        "threshold": 0.1,
+        "unit": "degrees",
+        "scope": "Test 100 mirrored and nonuniformly transformed UV islands."
+      },
+      "evidence_required": [
+        "tangent frames",
+        "independent normal samples"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-MAT-004",
+      "domain": "MAT",
+      "challenge": "Material relighting generalization",
+      "why_hard": "A baked appearance can match one image while failing under new lights.",
+      "proposed_solution": "Recover a typed BSDF plus residual maps and evaluate held-out illumination.",
+      "gate": {
+        "metric": "minimum_held_out_relight_ssim",
+        "operator": "ge",
+        "threshold": 0.98,
+        "unit": "ratio",
+        "scope": "Compare 50 calibrated materials under 12 held-out lights."
+      },
+      "evidence_required": [
+        "calibrated reference captures",
+        "relighting residuals"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-MAT-005",
+      "domain": "MAT",
+      "challenge": "Texture coordinate derivatives",
+      "why_hard": "Texture filtering can shimmer when UV derivatives become unstable at seams.",
+      "proposed_solution": "Propagate analytic or conservative UV differentials through the shader graph.",
+      "gate": {
+        "metric": "maximum_temporal_texel_error",
+        "operator": "le",
+        "threshold": 0.02,
+        "unit": "linear_rgb",
+        "scope": "Evaluate 100 motion frames over grazing-angle texture seams."
+      },
+      "evidence_required": [
+        "reference supersamples",
+        "temporal difference map"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-MAT-006",
+      "domain": "MAT",
+      "challenge": "Layered surface ordering",
+      "why_hard": "A varnish, dirt layer and substrate cannot generally be replaced by one flat color.",
+      "proposed_solution": "Compile ordered energy-aware material layers with explicit masks and blend semantics.",
+      "gate": {
+        "metric": "layer_order_mismatches",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Compare 100 layered reference shader graphs."
+      },
+      "evidence_required": [
+        "layer graph hashes",
+        "reference relight samples"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-MAT-007",
+      "domain": "MAT",
+      "challenge": "Measured material uncertainty",
+      "why_hard": "Several reflectance models may explain the same photograph.",
+      "proposed_solution": "Fit calibrated multi-light samples and retain parameter uncertainty and residuals.",
+      "gate": {
+        "metric": "unlabelled_uncertain_materials",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Fit 50 ambiguous material captures."
+      },
+      "evidence_required": [
+        "calibration records",
+        "parameter confidence intervals"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-MAT-008",
+      "domain": "MAT",
+      "challenge": "Texture atlas bleed",
+      "why_hard": "Packed texture islands can sample neighbouring surfaces at lower mip levels.",
+      "proposed_solution": "Use per-island padding and mip-aware dilation with source-region ownership.",
+      "gate": {
+        "metric": "cross_island_sample_leaks",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Sample 100 atlas islands through all declared mip levels."
+      },
+      "evidence_required": [
+        "atlas layout",
+        "boundary sample probes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-MAT-009",
+      "domain": "MAT",
+      "challenge": "Spectral to RGB conversion",
+      "why_hard": "Different spectra can match under one illuminant but diverge under another.",
+      "proposed_solution": "Retain spectral samples when available and integrate against declared illuminants and observer curves.",
+      "gate": {
+        "metric": "maximum_reference_delta_e",
+        "operator": "le",
+        "threshold": 1,
+        "unit": "deltaE00",
+        "scope": "Compare 50 measured spectral samples under three illuminants."
+      },
+      "evidence_required": [
+        "spectral source data",
+        "reference colorimetry"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-MAT-010",
+      "domain": "MAT",
+      "challenge": "Material edit isolation",
+      "why_hard": "Changing a garment roughness can inadvertently recolor shared body materials.",
+      "proposed_solution": "Use material slot bindings and copy-on-write parameter blocks with dependency isolation.",
+      "gate": {
+        "metric": "unrelated_material_changes",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Edit 100 independently bound material slots."
+      },
+      "evidence_required": [
+        "slot binding map",
+        "before-after material hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RIG-001",
+      "domain": "RIG",
+      "challenge": "Skeleton joint correspondence",
+      "why_hard": "Different rigs use inconsistent joint names, rest poses and axes.",
+      "proposed_solution": "Map joints using anatomical landmarks and explicit rest-frame transforms.",
+      "gate": {
+        "metric": "incorrect_joint_mappings",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Retarget 50 labelled skeleton pairs."
+      },
+      "evidence_required": [
+        "joint correspondence",
+        "landmark ground truth"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RIG-002",
+      "domain": "RIG",
+      "challenge": "Skin weight normalization",
+      "why_hard": "Interpolated weights can drift from unity or become negative after edits.",
+      "proposed_solution": "Project weights onto the simplex and validate every vertex influence set.",
+      "gate": {
+        "metric": "maximum_weight_sum_error",
+        "operator": "le",
+        "threshold": 1e-06,
+        "unit": "ratio",
+        "scope": "Test 100 skinned meshes with edited influence sets."
+      },
+      "evidence_required": [
+        "weight arrays",
+        "per-vertex validation"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RIG-003",
+      "domain": "RIG",
+      "challenge": "Joint limit enforcement",
+      "why_hard": "Unconstrained rotations can bend a joint beyond its anatomical range.",
+      "proposed_solution": "Compile joint-specific swing-twist limits into pose projection and diagnostics.",
+      "gate": {
+        "metric": "joint_limit_violations",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Evaluate 100 adversarial motion clips."
+      },
+      "evidence_required": [
+        "joint limit definitions",
+        "pose violation traces"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RIG-004",
+      "domain": "RIG",
+      "challenge": "Garment-body penetration",
+      "why_hard": "Separately editable garments can intersect the body during motion.",
+      "proposed_solution": "Bind cloth or corrective deformation to body collision proxies with penetration checks.",
+      "gate": {
+        "metric": "maximum_body_penetration",
+        "operator": "le",
+        "threshold": 0.002,
+        "unit": "metres",
+        "scope": "Evaluate 50 garment motions against calibrated body meshes."
+      },
+      "evidence_required": [
+        "body and garment meshes",
+        "penetration time series"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RIG-005",
+      "domain": "RIG",
+      "challenge": "Garment rig compatibility",
+      "why_hard": "A garment can look correct in rest pose yet bind to the wrong joints.",
+      "proposed_solution": "Validate rig signatures, bind matrices and joint remapping before attaching the garment.",
+      "gate": {
+        "metric": "invalid_bindings_accepted",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Attempt 100 compatible and incompatible garment swaps."
+      },
+      "evidence_required": [
+        "rig signatures",
+        "binding acceptance log"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RIG-006",
+      "domain": "RIG",
+      "challenge": "Dual-quaternion deformation parity",
+      "why_hard": "Linear skinning can collapse volume near twisting limbs.",
+      "proposed_solution": "Provide explicit dual-quaternion deformation with independently verified fallback semantics.",
+      "gate": {
+        "metric": "maximum_reference_vertex_error",
+        "operator": "le",
+        "threshold": 0.0005,
+        "unit": "metres",
+        "scope": "Compare 50 twisting limbs against a trusted skinning implementation."
+      },
+      "evidence_required": [
+        "bind poses and weights",
+        "per-frame vertex residuals"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RIG-007",
+      "domain": "RIG",
+      "challenge": "Facial identity preservation",
+      "why_hard": "Expression controls can change a person's identity rather than only expression.",
+      "proposed_solution": "Separate identity and expression parameter spaces with landmark and shape constraints.",
+      "gate": {
+        "metric": "identity_landmark_drift",
+        "operator": "le",
+        "threshold": 0.002,
+        "unit": "metres",
+        "scope": "Evaluate 50 identities across 30 expressions."
+      },
+      "evidence_required": [
+        "consented identity scans",
+        "landmark displacement report"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RIG-008",
+      "domain": "RIG",
+      "challenge": "Hair attachment stability",
+      "why_hard": "Hair roots can detach when scalp geometry or rig poses change.",
+      "proposed_solution": "Bind strands or cards to barycentric scalp coordinates with revision-aware remapping.",
+      "gate": {
+        "metric": "maximum_root_attachment_error",
+        "operator": "le",
+        "threshold": 0.001,
+        "unit": "metres",
+        "scope": "Test 100 scalp edits and animated poses."
+      },
+      "evidence_required": [
+        "root bindings",
+        "posed scalp distance probes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RIG-009",
+      "domain": "RIG",
+      "challenge": "Rigged part swap continuity",
+      "why_hard": "Replacing a sleeve mid-clip can reset pose or break animation bindings.",
+      "proposed_solution": "Migrate compatible part bindings at a canonical time without rewriting motion.",
+      "gate": {
+        "metric": "unexpected_pose_resets",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Swap 50 parts at varied motion times."
+      },
+      "evidence_required": [
+        "swap receipts",
+        "joint transforms before-after"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RIG-010",
+      "domain": "RIG",
+      "challenge": "Character anatomy validation",
+      "why_hard": "A valid skeleton can drive implausible limb proportions and joint centres.",
+      "proposed_solution": "Fit anatomical priors to labelled landmarks and expose uncertainty for unsupported anatomy.",
+      "gate": {
+        "metric": "maximum_landmark_error",
+        "operator": "le",
+        "threshold": 0.01,
+        "unit": "metres",
+        "scope": "Evaluate 50 consented calibrated character references."
+      },
+      "evidence_required": [
+        "landmark annotations",
+        "anatomy residual maps"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-TIM-001",
+      "domain": "TIM",
+      "challenge": "Continuous motion sampling",
+      "why_hard": "Sampling only keyframes can miss defects between them.",
+      "proposed_solution": "Evaluate interpolants over intervals with adaptive subdivision around high curvature.",
+      "gate": {
+        "metric": "missed_between_key_defects",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Test 100 clips containing seeded subframe defects."
+      },
+      "evidence_required": [
+        "continuous reference trajectories",
+        "defect intervals"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-TIM-002",
+      "domain": "TIM",
+      "challenge": "Quaternion sign continuity",
+      "why_hard": "Equivalent quaternion signs can force an animation through the long rotation arc.",
+      "proposed_solution": "Canonicalize adjacent signs and use shortest-arc interpolation with explicit spin tracks.",
+      "gate": {
+        "metric": "unexpected_long_arc_events",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Sample 100 rotation tracks crossing sign boundaries."
+      },
+      "evidence_required": [
+        "quaternion keys",
+        "angular velocity traces"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-TIM-003",
+      "domain": "TIM",
+      "challenge": "Loop boundary continuity",
+      "why_hard": "A loop can match its last pose while discontinuously changing velocity.",
+      "proposed_solution": "Constrain pose and derivative continuity at declared loop boundaries.",
+      "gate": {
+        "metric": "maximum_loop_velocity_jump",
+        "operator": "le",
+        "threshold": 0.01,
+        "unit": "metres_per_second",
+        "scope": "Evaluate 50 looping walk and run clips."
+      },
+      "evidence_required": [
+        "endpoint derivatives",
+        "loop residual report"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-TIM-004",
+      "domain": "TIM",
+      "challenge": "Time seek determinism",
+      "why_hard": "Seeking to a time after a different play history can produce a different world state.",
+      "proposed_solution": "Use canonical initial conditions and deterministic checkpoints or event replay.",
+      "gate": {
+        "metric": "seek_state_hash_mismatches",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Seek 100 worlds in random order and compare fresh evaluation."
+      },
+      "evidence_required": [
+        "seek order",
+        "state hash pairs"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-TIM-005",
+      "domain": "TIM",
+      "challenge": "Event ordering at simultaneous contacts",
+      "why_hard": "Events at the same time can be resolved differently with thread scheduling.",
+      "proposed_solution": "Assign deterministic tie keys and batch simultaneous events with declared solver policy.",
+      "gate": {
+        "metric": "event_order_hash_mismatches",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Replay 100 simultaneous-contact scenes under varied schedules."
+      },
+      "evidence_required": [
+        "event queues",
+        "state hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-TIM-006",
+      "domain": "TIM",
+      "challenge": "Physics time-unit conversion",
+      "why_hard": "A milliseconds-versus-seconds mismatch can change motion by orders of magnitude.",
+      "proposed_solution": "Type all time and velocity units and normalize at solver boundaries.",
+      "gate": {
+        "metric": "unit_conversion_trajectory_error",
+        "operator": "le",
+        "threshold": 1e-05,
+        "unit": "metres",
+        "scope": "Run 100 equivalent metre-second and centimetre-millisecond scenes."
+      },
+      "evidence_required": [
+        "typed units",
+        "trajectory residuals"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-TIM-007",
+      "domain": "TIM",
+      "challenge": "Camera edit during motion",
+      "why_hard": "A camera cut may accidentally reset simulation or sample a different instant.",
+      "proposed_solution": "Bind camera and world time to one atomic revision with explicit cut semantics.",
+      "gate": {
+        "metric": "camera_cut_state_resets",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Cut 100 animated scenes at non-keyframe times."
+      },
+      "evidence_required": [
+        "camera receipts",
+        "simulation state hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-TIM-008",
+      "domain": "TIM",
+      "challenge": "Motion retarget contact preservation",
+      "why_hard": "Retargeted steps can slide even when joint angles appear similar.",
+      "proposed_solution": "Solve planted-foot constraints in the target rig over contact intervals.",
+      "gate": {
+        "metric": "maximum_planted_foot_slip",
+        "operator": "le",
+        "threshold": 0.005,
+        "unit": "metres",
+        "scope": "Retarget 50 walks across differing limb lengths."
+      },
+      "evidence_required": [
+        "contact annotations",
+        "foot trajectories"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-TIM-009",
+      "domain": "TIM",
+      "challenge": "Checkpoint invalidation after edits",
+      "why_hard": "A physics checkpoint can be stale after changing an earlier collision or initial state.",
+      "proposed_solution": "Key checkpoints by causal input hashes and invalidate downstream time intervals.",
+      "gate": {
+        "metric": "stale_checkpoint_reuses",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Edit initial states and collisions in 100 timelines."
+      },
+      "evidence_required": [
+        "checkpoint dependency trace",
+        "fresh replay hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-TIM-010",
+      "domain": "TIM",
+      "challenge": "Simulation cache provenance",
+      "why_hard": "A cached cloth or fluid sequence can be mistaken for a newly simulated result.",
+      "proposed_solution": "Bind caches to solver version, initial state, parameters and time range with explicit cache labels.",
+      "gate": {
+        "metric": "unbound_simulation_cache_acceptances",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Substitute stale caches in 100 scene revisions."
+      },
+      "evidence_required": [
+        "cache manifests",
+        "solver and source hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-XPT-001",
+      "domain": "XPT",
+      "challenge": "glTF skin round-trip",
+      "why_hard": "A valid GLB can still deform parts differently from the canonical rig.",
+      "proposed_solution": "Export joint indices, inverse bind matrices and weights, then compare decoded vertices.",
+      "gate": {
+        "metric": "maximum_skinned_vertex_error",
+        "operator": "le",
+        "threshold": 1e-05,
+        "unit": "metres",
+        "scope": "Round-trip 50 multi-part skinned characters over all sampled frames."
+      },
+      "evidence_required": [
+        "GLB validator report",
+        "vertex residuals"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-XPT-002",
+      "domain": "XPT",
+      "challenge": "USD layer composition",
+      "why_hard": "Flattening a composed scene can destroy overrides, variants and asset references.",
+      "proposed_solution": "Map canonical IDs to authored prim paths and preserve layer opinions and variants.",
+      "gate": {
+        "metric": "lost_composition_opinions",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Round-trip 50 nested USD composition fixtures."
+      },
+      "evidence_required": [
+        "layer stacks",
+        "resolved prim and opinion diff"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-XPT-003",
+      "domain": "XPT",
+      "challenge": "Coordinate-system interchange",
+      "why_hard": "Y-up and Z-up importers can flip handedness or scale.",
+      "proposed_solution": "Encode explicit basis and unit transforms with inverse round-trip validation.",
+      "gate": {
+        "metric": "incorrect_handedness_cases",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Convert 100 asymmetric scenes across coordinate conventions."
+      },
+      "evidence_required": [
+        "axis anchors",
+        "round-trip transforms"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-XPT-004",
+      "domain": "XPT",
+      "challenge": "Unsupported extension handling",
+      "why_hard": "An importer can silently ignore a vendor extension that changes appearance or behavior.",
+      "proposed_solution": "Inventory extension requirements and require explicit exact support or a blocked loss manifest.",
+      "gate": {
+        "metric": "silent_extension_drops",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Import 100 files with required and optional extensions."
+      },
+      "evidence_required": [
+        "extension inventories",
+        "target loss decisions"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-XPT-005",
+      "domain": "XPT",
+      "challenge": "External asset path confinement",
+      "why_hard": "A malicious texture URI can escape the package or fetch unintended network content.",
+      "proposed_solution": "Resolve only declared confined paths and reject traversal, symlinks and unapproved schemes.",
+      "gate": {
+        "metric": "escaped_dependency_reads",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Test 100 traversal and URI adversarial cases."
+      },
+      "evidence_required": [
+        "filesystem access trace",
+        "rejection results"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-XPT-006",
+      "domain": "XPT",
+      "challenge": "Material target mapping",
+      "why_hard": "A destination shader may lack the source's transmission or layered lobes.",
+      "proposed_solution": "Translate typed shader graphs with explicit per-lobe support and a loss report.",
+      "gate": {
+        "metric": "unreported_shader_losses",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Convert 100 layered material graphs to two targets."
+      },
+      "evidence_required": [
+        "shader mapping table",
+        "held-out relight reports"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-XPT-007",
+      "domain": "XPT",
+      "challenge": "Animation interpolation interchange",
+      "why_hard": "A destination may interpret cubic tangents or step keys differently.",
+      "proposed_solution": "Export interpolation semantics and independently sample decoded tracks between keys.",
+      "gate": {
+        "metric": "maximum_track_translation_error",
+        "operator": "le",
+        "threshold": 0.0001,
+        "unit": "metres",
+        "scope": "Round-trip 100 step, linear and cubic tracks."
+      },
+      "evidence_required": [
+        "source keys and tangents",
+        "decoded track samples"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-XPT-008",
+      "domain": "XPT",
+      "challenge": "Video color pipeline interchange",
+      "why_hard": "An export can silently change transfer function, primaries or range.",
+      "proposed_solution": "Carry explicit color metadata and compare decoded reference patches in a common space.",
+      "gate": {
+        "metric": "maximum_decoded_patch_delta_e",
+        "operator": "le",
+        "threshold": 1,
+        "unit": "deltaE00",
+        "scope": "Export 50 calibrated color charts through supported targets."
+      },
+      "evidence_required": [
+        "color metadata",
+        "decoded patch measurements"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-XPT-009",
+      "domain": "XPT",
+      "challenge": "Versioned schema migration",
+      "why_hard": "Old projects can acquire new defaults that alter their appearance.",
+      "proposed_solution": "Write deterministic migrations with explicit defaults and source-to-target semantic diffs.",
+      "gate": {
+        "metric": "unapproved_semantic_migrations",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Migrate 100 archived scene versions and reject unknown fields."
+      },
+      "evidence_required": [
+        "migration manifests",
+        "before-after semantic hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-XPT-010",
+      "domain": "XPT",
+      "challenge": "Deterministic export closure",
+      "why_hard": "An export can reference files that exist only on the originating machine.",
+      "proposed_solution": "Bundle or pin every dependency and verify the package in an isolated environment.",
+      "gate": {
+        "metric": "unresolved_export_dependencies",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Open 50 exports in clean offline workspaces."
+      },
+      "evidence_required": [
+        "closure manifests",
+        "offline import logs"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RUN-001",
+      "domain": "RUN",
+      "challenge": "Cold dependency scheduling",
+      "why_hard": "A cold scene can fetch the same resource repeatedly along different dependency paths.",
+      "proposed_solution": "Plan a deduplicated cold dependency closure and schedule each required object once.",
+      "gate": {
+        "metric": "duplicate_cold_loads",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Compile 100 cold graphs with shared dependency diamonds."
+      },
+      "evidence_required": [
+        "dependency plans",
+        "actual resource-load traces"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RUN-002",
+      "domain": "RUN",
+      "challenge": "Revision-to-frame binding",
+      "why_hard": "A warm edit can present an old frame under a new revision label.",
+      "proposed_solution": "Carry the committed scene revision through evaluation, render submission and presentation receipts.",
+      "gate": {
+        "metric": "mislabeled_frame_revisions",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Inject delayed frames during 100 mixed edit sequences."
+      },
+      "evidence_required": [
+        "frame revision trace",
+        "source and displayed frame hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RUN-003",
+      "domain": "RUN",
+      "challenge": "Frame pacing under load",
+      "why_hard": "Average FPS hides stutters that break interaction on budget devices.",
+      "proposed_solution": "Schedule bounded tasks with measured frame budgets and preserve protected quality.",
+      "gate": {
+        "metric": "physical_frame_time_p99",
+        "operator": "le",
+        "threshold": 16.67,
+        "unit": "milliseconds",
+        "scope": "Run a 10-minute full-quality scene on each declared physical target."
+      },
+      "evidence_required": [
+        "device and thermal profile",
+        "presented-frame timing trace"
+      ],
+      "status": "blocked",
+      "status_note": "No independently captured physical-device frame trace is available.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RUN-004",
+      "domain": "RUN",
+      "challenge": "Memory pressure recovery",
+      "why_hard": "Evicting resources under memory pressure can corrupt state or cause unbounded churn.",
+      "proposed_solution": "Use dependency-aware residency with deterministic rehydration and budget accounting.",
+      "gate": {
+        "metric": "incorrect_rehydrated_artifacts",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Force repeated memory pressure during 100 scene edits."
+      },
+      "evidence_required": [
+        "residency trace",
+        "reconstructed hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RUN-005",
+      "domain": "RUN",
+      "challenge": "Energy per completed task",
+      "why_hard": "Lower wall time can consume more energy or shift work to uncounted hardware.",
+      "proposed_solution": "Measure whole-device energy for the same brief and report cold and warm cost separately.",
+      "gate": {
+        "metric": "unaccounted_energy_sources",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Compare 20 paired runs on each physical reference device."
+      },
+      "evidence_required": [
+        "power meter or calibrated energy trace",
+        "hardware inventory"
+      ],
+      "status": "blocked",
+      "status_note": "Paired physical whole-device energy measurements are not available.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RUN-006",
+      "domain": "RUN",
+      "challenge": "Small-model routing cost",
+      "why_hard": "A router may use a costly model even when a deterministic or smaller route passes.",
+      "proposed_solution": "Evaluate a fixed model ladder and select the least-cost route satisfying every gate.",
+      "gate": {
+        "metric": "avoidable_higher_tier_selections",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Run 100 identical briefs across the preregistered model ladder."
+      },
+      "evidence_required": [
+        "model versions and token bills",
+        "quality and routing decisions"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RUN-007",
+      "domain": "RUN",
+      "challenge": "Preemptible background compilation",
+      "why_hard": "A long background build can block an urgent camera or edit action.",
+      "proposed_solution": "Use cooperative cancellation and revision-tagged jobs with bounded checkpoints.",
+      "gate": {
+        "metric": "stale_job_publications",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Interrupt 100 builds with camera cuts and edits."
+      },
+      "evidence_required": [
+        "job cancellation trace",
+        "published revision hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RUN-008",
+      "domain": "RUN",
+      "challenge": "Offline export throughput",
+      "why_hard": "A short or low-resolution clip cannot establish an hour-long delivery budget.",
+      "proposed_solution": "Pipeline shared scene evaluation, rendering and encoding while tracking quality and total wall time.",
+      "gate": {
+        "metric": "one_hour_export_wall_time",
+        "operator": "le",
+        "threshold": 1800,
+        "unit": "seconds",
+        "scope": "Export a full one-hour preregistered clip at the declared quality and device profile."
+      },
+      "evidence_required": [
+        "full output file and checksum",
+        "wall clock and quality report"
+      ],
+      "status": "blocked",
+      "status_note": "No full-quality one-hour export at the declared target profile has been verified.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RUN-009",
+      "domain": "RUN",
+      "challenge": "Concurrent editing convergence",
+      "why_hard": "Two agents editing overlapping semantic nodes can silently overwrite each other.",
+      "proposed_solution": "Use revision preconditions and explicit conflict detection or deterministic commutative operations.",
+      "gate": {
+        "metric": "lost_or_duplicated_edits",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Replay 100 concurrent edit histories with conflicting operations."
+      },
+      "evidence_required": [
+        "operation log",
+        "replica convergence report"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-RUN-010",
+      "domain": "RUN",
+      "challenge": "Cancellation resource release",
+      "why_hard": "Cancelled builds can continue consuming CPU or retain GPU and file resources.",
+      "proposed_solution": "Propagate cancellation tokens and release owned resources before acknowledging stop.",
+      "gate": {
+        "metric": "resources_retained_after_cancel",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Cancel 100 tasks at each execution stage."
+      },
+      "evidence_required": [
+        "resource counters",
+        "process and job traces"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-EVD-001",
+      "domain": "EVD",
+      "challenge": "Physical visible-frame timing",
+      "why_hard": "CPU timers and compositor callbacks cannot prove when a real display showed the correct scene.",
+      "proposed_solution": "Capture the full display with synchronized external trigger and calibrated exposure timestamps.",
+      "gate": {
+        "metric": "worst_cohort_visible_p99",
+        "operator": "le",
+        "threshold": 1000,
+        "unit": "milliseconds",
+        "scope": "At least 20 physical runs per cold and warm build, edit and camera cohort; first-correct and settled p95/p99 must each pass with uncertainty."
+      },
+      "evidence_required": [
+        "raw uncropped optical recordings",
+        "external trigger and calibration traces"
+      ],
+      "status": "blocked",
+      "status_note": "No qualified synchronized physical display capture has passed the required cohorts.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-EVD-002",
+      "domain": "EVD",
+      "challenge": "Realism against captured reality",
+      "why_hard": "A scene can pass analytic tests and still look like a toy.",
+      "proposed_solution": "Use independent real-world and production references with blind full-resolution material, light, scale and composition review.",
+      "gate": {
+        "metric": "failed_realism_gates",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Review every preregistered shot against matched real references; any toy read fails."
+      },
+      "evidence_required": [
+        "original reference captures",
+        "uncropped candidate and independent review"
+      ],
+      "status": "blocked",
+      "status_note": "No independent full-resolution realism review has passed against captured references.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-EVD-003",
+      "domain": "EVD",
+      "challenge": "Largest-AI same-brief comparison",
+      "why_hard": "Different prompts, fidelity or hardware make speed ratios meaningless.",
+      "proposed_solution": "Preregister the strongest eligible AI version, identical brief and output gates, and capture both runs.",
+      "gate": {
+        "metric": "unmatched_comparator_conditions",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Compare paired frontier-AI and FORGE runs for every claimed benchmark."
+      },
+      "evidence_required": [
+        "model and environment manifests",
+        "paired raw runs and invoices"
+      ],
+      "status": "blocked",
+      "status_note": "No same-brief, pinned frontier-model comparison has been collected.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-EVD-004",
+      "domain": "EVD",
+      "challenge": "Independent evidence authenticity",
+      "why_hard": "A candidate can sign its own fabricated pass or reuse a prior recording.",
+      "proposed_solution": "Bind fresh nonce, raw capture hashes and an independently pinned evaluator signature.",
+      "gate": {
+        "metric": "accepted_forged_or_replayed_proofs",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Attack 100 signed bundles with tampering and replay."
+      },
+      "evidence_required": [
+        "independent key policy",
+        "negative-test receipts"
+      ],
+      "status": "partial",
+      "status_note": "Signed evidence verification exists; no independent physical pass is recorded here.",
+      "implementation_refs": [
+        "forge/kernel_proof.py",
+        "https://github.com/hqmdtbmw/forge3d/pull/21"
+      ]
+    },
+    {
+      "id": "CMP-EVD-005",
+      "domain": "EVD",
+      "challenge": "Clock and log visibility",
+      "why_hard": "A screenshot can omit the timing clock or show a log from a different run.",
+      "proposed_solution": "Require full-display capture with visible elapsed time, timezone stamps and bound run log.",
+      "gate": {
+        "metric": "accepted_missing_clock_log_runs",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Audit 120 physical cohort runs including missing-overlay negatives."
+      },
+      "evidence_required": [
+        "raw display recordings",
+        "visible log and hash audit"
+      ],
+      "status": "partial",
+      "status_note": "Optical analysis and acquisition tools exist; physical display runs remain unpassed.",
+      "implementation_refs": [
+        "forge/optical_analysis.py",
+        "tools/capture/v4l2_record.c"
+      ]
+    },
+    {
+      "id": "CMP-EVD-006",
+      "domain": "EVD",
+      "challenge": "Physical device provenance",
+      "why_hard": "Emulation can be misreported as an actual low-end device.",
+      "proposed_solution": "Bind hardware identity, thermals, OS and external capture to each physical result.",
+      "gate": {
+        "metric": "mislabelled_simulated_runs",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Mix 50 physical and emulated device records for audit."
+      },
+      "evidence_required": [
+        "hardware attestation records",
+        "device classification report"
+      ],
+      "status": "blocked",
+      "status_note": "No qualified physical-device evidence is present for this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-EVD-007",
+      "domain": "EVD",
+      "challenge": "Unseen-reference evaluation",
+      "why_hard": "Optimizing against visible test views can overfit the benchmark.",
+      "proposed_solution": "Hold out camera paths and lighting from compilation and use a separate evaluator.",
+      "gate": {
+        "metric": "held_out_protected_gate_failures",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Evaluate 50 scenes with independently withheld views and lights."
+      },
+      "evidence_required": [
+        "sealed split manifest",
+        "held-out quality reports"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-EVD-008",
+      "domain": "EVD",
+      "challenge": "Identity fidelity in one-shot builds",
+      "why_hard": "A plausible generic character can score well while not matching the supplied identity.",
+      "proposed_solution": "Compare calibrated landmarks, silhouette and identity-preserving part geometry across views.",
+      "gate": {
+        "metric": "minimum_identity_retrieval_accuracy",
+        "operator": "ge",
+        "threshold": 0.98,
+        "unit": "ratio",
+        "scope": "Blindly match 50 consented identities against held-out reference views; require geometry and landmark gates as well."
+      },
+      "evidence_required": [
+        "consent and held-out identity manifests",
+        "blinded match decisions and geometry residuals"
+      ],
+      "status": "blocked",
+      "status_note": "No independently captured, consented multi-view character identity gate has passed.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-EVD-009",
+      "domain": "EVD",
+      "challenge": "Reference provenance and rights",
+      "why_hard": "A downloaded asset may lack permission or have an untraceable source.",
+      "proposed_solution": "Require source hashes, license and consent records in the dependency closure.",
+      "gate": {
+        "metric": "unlicensed_exported_assets",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Audit 100 mixed-rights source packages."
+      },
+      "evidence_required": [
+        "rights manifest",
+        "source and export dependency hashes"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    },
+    {
+      "id": "CMP-EVD-010",
+      "domain": "EVD",
+      "challenge": "Benchmark version drift",
+      "why_hard": "Changing a scoring rule can make old and new results look comparable when they are not.",
+      "proposed_solution": "Version the benchmark, evaluator and thresholds and require reruns after changes.",
+      "gate": {
+        "metric": "unversioned_score_comparisons",
+        "operator": "eq",
+        "threshold": 0,
+        "unit": "count",
+        "scope": "Compare 100 results across incompatible benchmark revisions."
+      },
+      "evidence_required": [
+        "versioned suite manifests",
+        "comparison rejection logs"
+      ],
+      "status": "planned",
+      "status_note": "Not yet evaluated against this gate.",
+      "implementation_refs": []
+    }
+  ]
+}
