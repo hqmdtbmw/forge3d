@@ -1,0 +1,73 @@
+{
+  "after": {
+    "brute_face_tests": 2120832,
+    "faces_tested": 11522,
+    "failed_ray_indices": [],
+    "max_barycentric_error": 2.5537941682448857e-14,
+    "max_distance_error_m": 2.220446049250313e-16,
+    "nodes_visited": 3660,
+    "passed": true,
+    "protocol": "forge.mesh-ray-parity/1",
+    "rays": 144,
+    "scope": "CPU triangle query parity only; not rendering, physical timing or realism",
+    "tolerance_m": 1e-07,
+    "triangles": 14728
+  },
+  "before": {
+    "brute_face_tests": 2120832,
+    "faces_tested": 11522,
+    "failed_ray_indices": [],
+    "max_barycentric_error": 2.5537941682448857e-14,
+    "max_distance_error_m": 2.220446049250313e-16,
+    "nodes_visited": 3660,
+    "passed": true,
+    "protocol": "forge.mesh-ray-parity/1",
+    "rays": 144,
+    "scope": "CPU triangle query parity only; not rendering, physical timing or realism",
+    "tolerance_m": 1e-07,
+    "triangles": 14728
+  },
+  "billion_scale": "UNMEASURED",
+  "cpu_seconds": {
+    "before_query_and_brute": 4.311862520999966,
+    "build": 2.5974454199995307,
+    "refit": 0.06231398300042201
+  },
+  "frontier_comparator": "UNMEASURED",
+  "identities": {
+    "index_after": "4a4808ef74e34cbe6ec061a1fead23eb81becf371882496e2e6aad0afc43795b",
+    "index_before": "57b98889f9a4d8ef8e4deec185ff612a15d528115ea4bf351ac8fd3191cd0c7b",
+    "journal_revision": "977d1156a0ad162861b27960e4601041366fb16a861727e279ced87cfa2b9275",
+    "mesh_after": "1d88654ea886bb4cf2149d7cef8a71168a697f5336eaae3fc2d93a8de78f0890",
+    "mesh_before": "74c7955179aaf0bb83364d80d767983daaaf9eafac6bac315add73ef10a1c00a",
+    "picked_face": "f.4a7b6bef9f25497e1df40844620a9d7d",
+    "rays": "6ad75414c222eda4a43eeee2322c73e8c047fb983edacb09d8c579d65cab7d6b",
+    "wire": "f8671377231dabb6143e23e324032f7e12d0d45790c306e4462f5c96436d51f8"
+  },
+  "initial_audit": {
+    "faces": 14728,
+    "nodes": 1023,
+    "verified": true
+  },
+  "leaf_size": 32,
+  "model_calls_in_study": 0,
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.mesh-spatial-study/1",
+  "realism": "FAIL",
+  "refit": {
+    "changed_index_bytes": 4236,
+    "changed_index_objects": 15,
+    "scope": "changed BVH paths against a trusted prior index",
+    "verified": true
+  },
+  "refit_audit": {
+    "faces": 14728,
+    "nodes": 1023,
+    "verified": true
+  },
+  "scope": "CPU compiler queries on an inferred photo silhouette. BVH page caches are reused within each ray batch; not a render, physical capture, frontier comparison or device performance proof.",
+  "source_sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5",
+  "source_url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/astronaut.png",
+  "triangles": 14728,
+  "vertices": 7366
+}
