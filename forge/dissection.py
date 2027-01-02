@@ -45,7 +45,8 @@ ENGINE_MODULES = (
     "dissection_mesh.py", "skin_kernel.py", "garment_pattern.py", "rig_fit.py", "mesh_pages.py", "pbr_kernel.py", "mesh_streams.py",
 )
 OPTIONAL_ENGINE_MODULES = ("world_kernel_bridge.py", "world_instances.py", "world_overlay.py",
-                           "world_graph.py", "world_assets.py", "world.py", "world_detail.py")
+                           "world_graph.py", "world_assets.py", "world.py", "world_detail.py",
+                           "rgbd_assets.py", "rgbd_fusion.py", "image_seed.py")
 
 
 def engine_archive(objects=None):

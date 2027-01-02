@@ -19,7 +19,7 @@ import tempfile
 import uuid
 
 from . import blender_adapter,blender_pbr,character_glb,character_glb_verify,image_seed
-from . import character_pbr,character_pbr_verify,character_render_verify
+from . import character_pbr,character_pbr_verify,character_render_verify,rgbd_assets,rgbd_fusion
 from . import pbr_glb,pbr_glb_verify,reference_verifier,rig_fit,skin_kernel,garment_pattern
 from .dissection import DissectionJournal
 from .merkle_arrays import put_bytes
@@ -76,6 +76,16 @@ OP={"oneOf":[
     obj({"op":{"const":"add_node"},"spec":NODE},("op","spec")),
     obj({"op":{"const":"remove_node"},"node":S},("op","node"))]}
 OPS={"type":"array","maxItems":128,"items":OP}
+MAT4={"type":"array","minItems":4,"maxItems":4,
+      "items":{"type":"array","minItems":4,"maxItems":4,"items":NUM}}
+RGBD_SOURCE=obj({"name":S,"url":S,"license":S,"attribution":S},("name","url","license","attribution"))
+RGBD_CONFIG=obj({"bounds":{"type":"array","minItems":2,"maxItems":2,"items":VEC3},
+                 "voxel_m":NUM,"truncation_m":NUM,"min_weight":INT,"depth_range_m":VEC2,"depth_units_per_m":NUM,
+                 "color_tolerance_m":NUM,"max_time_delta_s":NUM},
+                ("bounds","voxel_m","truncation_m","min_weight","depth_range_m","depth_units_per_m","color_tolerance_m","max_time_delta_s"))
+RGBD_FRAME=obj({"id":S,"depth":S,"rgb":S,"intrinsics":{"type":"array","items":NUM,"minItems":4,"maxItems":4},
+                "camera_to_world":MAT4,"timestamps":obj({"depth":NUM,"rgb":NUM,"pose":NUM},("depth","rgb","pose"))},
+               ("id","depth","rgb","intrinsics","camera_to_world","timestamps"))
 TOOLS=[
     {"name":"forge_studio_capabilities","description":"Describe typed studio operations, budgets and unpassed gates.",
      "inputSchema":obj({})},
@@ -87,6 +97,12 @@ TOOLS=[
         "mask_mode":{"type":"string","enum":["alpha","luma"]},
         "threshold":{"type":"integer","minimum":0,"maximum":255},
         "min_iou":{"type":"number","minimum":0,"maximum":1}},("views",))},
+    {"name":"forge_studio_rgbd","description":"Fuse calibrated, synchronized RGB-D PNG frames into an editable, source-pinned surface.",
+     "inputSchema":obj({"source":RGBD_SOURCE,"config":RGBD_CONFIG,
+                        "frames":{"type":"array","minItems":1,"maxItems":32,"items":RGBD_FRAME}},
+                       ("source","config","frames"))},
+    {"name":"forge_studio_rgbd_verify","description":"Reconstruct a source-pinned RGB-D surface and compare its current node.",
+     "inputSchema":obj(dict(TARGET,node=S),("project","revision","node"))},
     {"name":"forge_studio_seed_verify","description":"Rebuild the original seed from pinned source images and verify its base revision.",
      "inputSchema":obj({"project":PROJECT},("project",))},
     {"name":"forge_studio_inspect","description":"Page through semantic node IDs, types and dependencies at a revision.",
@@ -211,6 +227,42 @@ class Studio:
             (root/"seed.json").write_bytes(canonical(record))
             return {"revision":rev,"source_hash":g.source_hash,"seed":record}
         return self.new(build)
+
+    def rgbd(self,a):
+        fields(a,("source","config","frames"),("source","config","frames"))
+        if not isinstance(a["frames"],list) or not 1<=len(a["frames"])<=32:raise ValueError("invalid RGB-D frames")
+        uploads=[];total=0
+        for row in a["frames"]:
+            fields(row,("id","depth","rgb","intrinsics","camera_to_world","timestamps"),
+                   ("id","depth","rgb","intrinsics","camera_to_world","timestamps"))
+            data={}
+            for key in ("depth","rgb"):
+                raw=decode(row[key],MAX_UPLOAD-total);total+=len(raw);png_dimensions(raw,1_000_000)
+                data[key]=raw
+            uploads.append((row,data))
+        def build(root,j):
+            with tempfile.TemporaryDirectory(prefix=".rgbd-",dir=root) as td:
+                frames=[]
+                for i,(row,data) in enumerate(uploads):
+                    f={k:row[k] for k in ("id","intrinsics","camera_to_world","timestamps")}
+                    for key,raw in data.items():
+                        path=Path(td)/(str(i)+"-"+key+".png");path.write_bytes(raw);f[key]=path
+                    frames.append(f)
+                prov=rgbd_assets.write_manifest(a["source"],a["config"],frames,j.blobs)
+            g,report=rgbd_fusion.reconstruct(prov,j.blobs);rev=j.create(g)
+            return {"revision":rev,"source_hash":g.source_hash,"provenance":prov,"fusion":report}
+        return self.new(build)
+
+    def rgbd_verify(self,a):
+        fields(a,("project","revision","node"),("project","revision","node"))
+        p,j,g=self.checked(a);node=g.nodes[a["node"]]
+        if node.kind not in ("mesh","surface"):raise ValueError("expected RGB-D surface")
+        actual=node.spec();prov=actual["params"].get("provenance")
+        if not prov or prov.get("protocol")!=rgbd_assets.PROVENANCE:raise ValueError("missing RGB-D provenance")
+        expected,report=rgbd_fusion.reconstruct(prov,j.blobs)
+        match=actual==expected.nodes[actual["id"]].spec()
+        return {"verified":match,"node":node.id,"original_reconstruction":report,
+                "scope":"Source reconstruction of this node only; later edits may differ."}
 
     def seed_verify(self,a):
         fields(a,("project",),("project",));p,j=self.project(a["project"])
@@ -421,6 +473,8 @@ class Studio:
                     "physical_timed_instant":"FAIL","realism":"FAIL"}
         if name=="forge_studio_open":return self.open(a)
         if name=="forge_studio_seed":return self.seed(a)
+        if name=="forge_studio_rgbd":return self.rgbd(a)
+        if name=="forge_studio_rgbd_verify":return self.rgbd_verify(a)
         if name=="forge_studio_seed_verify":return self.seed_verify(a)
         if name=="forge_studio_edit":return self.edit(a)
         if name=="forge_studio_rig_fit":return self.rig(a)

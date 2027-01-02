@@ -31,11 +31,11 @@ the named asset, not a physical display capture.
 ## Scope and loss boundaries
 
 The initial backend supports static triangle meshes with authored normals,
-UV0–UV2, PBR factors and base-colour, metallic/roughness, normal, occlusion and
+UV0–UV2 and vertex colour 0, PBR factors and base-colour, metallic/roughness, normal, occlusion and
 emissive maps. Blender derives shading tangents from UVs; authored tangents
 are retained as mesh attributes. Sampler LOD is managed by Blender/Cycles.
 Occlusion is retained as the glTF auxiliary output, not multiplied into direct
-lighting. Vertex colours, animation, skinning, arbitrary sampler filters and
+lighting. Animation, skinning, additional vertex-colour sets, arbitrary sampler filters and
 different S/T wrap modes are rejected. No generic glTF equivalence is claimed.
 
 The [pinned study](../benchmarks/results/gltf-seed/scifi-blender-render.json)

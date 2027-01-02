@@ -53,7 +53,7 @@ def stage(graph,blobs,folder,*,width=256,height=256,samples=16,view=(1.4,-2.,1.1
             raise ValueError("PBR backend requires identified triangle geometry and PBR material")
         p=gn.spec()["params"]
         if "streams" not in p:raise ValueError("PBR backend requires bound vertex streams")
-        if set(p["streams"])-{"NORMAL","TANGENT","TEXCOORD_0","TEXCOORD_1","TEXCOORD_2"}:
+        if set(p["streams"])-{"NORMAL","TANGENT","TEXCOORD_0","TEXCOORD_1","TEXCOORD_2","COLOR_0"}:
             raise ValueError("unsupported Blender vertex stream")
         if "NORMAL" not in p["streams"]:raise ValueError("PBR backend requires authored normals")
         if geom not in geometries:
