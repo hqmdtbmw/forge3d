@@ -13,7 +13,27 @@ EPS = 1e-6
 
 @dataclass
 class Material:
-    albedo: tuple = (0.8, 0.8, 0.8)   # linear RGB diffuse reflectance, each in [0, 1]
+    albedo: tuple = (0.8, 0.8, 0.8)   # linear RGB base colour, each in [0, 1]
+    # glTF metallic-roughness. Both None: pure Lambertian (the analytic baseline).
+    # Either set: the energy-conserving PBR model in forge.render.pbr.
+    metallic: float | None = None
+    roughness: float | None = None
+
+    @property
+    def is_pbr(self) -> bool:
+        return self.metallic is not None or self.roughness is not None
+
+    def to_dict(self) -> dict:
+        d = {"albedo": list(self.albedo)}
+        if self.metallic is not None:
+            d["metallic"] = self.metallic
+        if self.roughness is not None:
+            d["roughness"] = self.roughness
+        return d
+
+    @classmethod
+    def from_dict(cls, m: dict) -> "Material":
+        return cls(tuple(m["albedo"]), m.get("metallic"), m.get("roughness"))
 
 
 @dataclass
@@ -100,12 +120,16 @@ class Scene:
             a = np.asarray(m.albedo, dtype=np.float64)
             if a.shape != (3,) or (a < 0).any() or (a > 1).any():
                 raise ValueError(f"albedo must be 3 values in [0, 1], got {m.albedo}")
+            for name in ("metallic", "roughness"):
+                v = getattr(m, name)
+                if v is not None and not 0 <= v <= 1:
+                    raise ValueError(f"{name} must be in [0, 1], got {v}")
 
     @classmethod
     def from_dict(cls, d: dict) -> "Scene":
         return cls(
             camera=Camera(**d.get("camera", {})),
-            materials=[Material(tuple(m["albedo"])) for m in d.get("materials", [{"albedo": [0.8] * 3}])],
+            materials=[Material.from_dict(m) for m in d.get("materials", [{"albedo": [0.8] * 3}])],
             spheres=[Sphere(tuple(s["center"]), s["radius"], s.get("material", 0)) for s in d.get("spheres", [])],
             planes=[Plane(tuple(p.get("point", (0, 0, 0))), tuple(p.get("normal", (0, 1, 0))), p.get("material", 0))
                     for p in d.get("planes", [])],
@@ -117,7 +141,10 @@ class Scene:
     def is_furnace_exact(self) -> bool:
         all_white = all(np.allclose(m.albedo, 1.0) for m in self.materials)
         single_convex = (len(self.spheres) + len(self.boxes) == 1 and not self.planes and not self.meshes)
-        return all_white or single_convex
+        # white reflects everything for any metallic/roughness (energy-conserving PBR); a
+        # non-white PBR object has no closed form, because its reflectance varies with angle
+        lambertian = not any(m.is_pbr for m in self.materials)
+        return all_white or (single_convex and lambertian)
 
     def intersect(self, o: np.ndarray, d: np.ndarray):
         """Nearest hit per ray. Returns (t, object_index); index -1 means miss.

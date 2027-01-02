@@ -18,6 +18,12 @@ from ..render.scene import Scene
 
 CONTACT_TOL = 1e-6          # metres: overlap or gap beyond this is a defect
 ALBEDO_RANGE = (0.03, 0.90)  # real diffuse materials: charcoal ~0.04 to fresh snow ~0.9
+METAL_RANGE = (0.03, 0.98)   # real metal reflectance (glTF base colour): iron ~0.53 to silver ~0.97
+
+
+def albedo_range(m) -> tuple:
+    """Plausible base-colour range for a material: metals reflect more than any diffuse surface."""
+    return METAL_RANGE if (m.metallic or 0.0) >= 0.5 else ALBEDO_RANGE
 FILL_RANGE = (0.35, 0.90)    # subject height as a fraction of frame height
 EXPOSURE_RANGE = (0.12, 0.30)  # subject mean linear luminance; 0.18 is photographic mid-grey
 CLIP_MAX = 0.01              # at most 1% of subject pixels blown out
@@ -123,8 +129,8 @@ def detect_geometry(scene: Scene) -> list[Defect]:
 
 def detect_materials(scene: Scene) -> list[Defect]:
     out = []
-    lo, hi = ALBEDO_RANGE
     for i, m in enumerate(scene.materials):
+        lo, hi = albedo_range(m)
         a = np.asarray(m.albedo, dtype=np.float64)
         if (a < lo).any() or (a > hi).any():
             out.append(Defect("impossible_material",

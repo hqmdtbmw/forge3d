@@ -4,6 +4,7 @@ words for what it changed, so the loop's report reads like a fix log."""
 from __future__ import annotations
 
 import copy
+import dataclasses
 
 import numpy as np
 
@@ -31,13 +32,13 @@ def add_ground(scene: Scene) -> tuple[Scene, list[str]]:
 
 
 def fix_materials(scene: Scene) -> tuple[Scene, list[str]]:
-    lo, hi = D.ALBEDO_RANGE
     mats, log = [], []
     for i, m in enumerate(scene.materials):
+        lo, hi = D.albedo_range(m)
         a = np.clip(np.asarray(m.albedo, dtype=np.float64), lo, hi)
         if not np.array_equal(a, np.asarray(m.albedo, dtype=np.float64)):
             log.append(f"material {i}: albedo {_fmt(m.albedo)} -> {_fmt(a)}, inside the range real surfaces have")
-        mats.append(Material(tuple(float(v) for v in a)))
+        mats.append(dataclasses.replace(m, albedo=tuple(float(v) for v in a)))   # keeps metallic/roughness
     return (rebuild(scene, materials=mats), log) if log else (scene, [])
 
 

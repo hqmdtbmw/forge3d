@@ -45,6 +45,9 @@ def test_glb_keeps_boxes_and_colours():
     ("add a yellow ball", lambda s: len(s.spheres) == 3),
     ("remove the small ball", lambda s: len(s.spheres) == 1),
     ("brighter", lambda s: s.environment[0] == pytest.approx(0.56)),
+    ("make the big ball gold", lambda s: s.materials[s.spheres[0].material].metallic == 1.0),
+    ("make the small ball shiny", lambda s: s.materials[s.spheres[1].material].roughness == pytest.approx(0.12)),
+    ("make the big ball matte", lambda s: not s.materials[s.spheres[0].material].is_pbr),
 ])
 def test_typed_adjustments_apply_and_stay_physically_valid(cmd, check):
     out, msg = apply(scene(), cmd)
@@ -84,3 +87,22 @@ def test_oneshot_report_measures_what_exists_and_fails_closed_on_the_rest(tmp_pa
     for k in ("identity_vs_reference", "character_rig_binding", "weak_model_one_shot"):
         assert g[k]["status"] == "UNVERIFIED" and not g[k]["passed"]
     assert rep["one_shot_passed"] is False
+
+
+def test_the_last_colour_or_finish_word_is_the_one_asked_for():
+    s = scene()
+    s, _ = apply(s, "make the big ball gold")
+    s, msg = apply(s, "make the gold ball red")            # 'gold' names the ball, 'red' is the ask
+    m = s.materials[s.spheres[0].material]
+    assert m.albedo == (0.75, 0.12, 0.10) and m.metallic == 1.0, msg   # colour changed, finish kept
+    s, _ = apply(s, "make the small ball shiny")
+    s, msg = apply(s, "make the shiny ball matte")
+    assert not s.materials[s.spheres[1].material].is_pbr, msg
+
+
+def test_bake_ignores_materials_no_object_uses():
+    from forge.runtime import bake
+    s = scene()
+    s, _ = apply(s, "make the big ball gold")
+    s, _ = apply(s, "make the big ball matte")             # the gold material is left unused
+    bake(s, samples=4)                                     # must not refuse the scene
