@@ -1,0 +1,61 @@
+{
+  "archive": {
+    "bytes": 34872416,
+    "report_hash": "a97325ef0f8a47d075c6e03762e9c6a8abf3d63894a606e9d3991c815028682d",
+    "sha256": "d2cf26e7cd9aa81ec7ada4b9d6a7aa206348becf659548cdb167d42c5f08a4b6",
+    "verified": true
+  },
+  "evidence_hash": "57f916e28a0caa5fd0ad48eca08526f0b366da16e324ceb4b0e2e1bcf796d0d2",
+  "fit_candidates": 2,
+  "fit_scores": [
+    {
+      "alpha_iou": null,
+      "linear_rmse": 0.011226288910781488,
+      "mean_delta_e2000": 1.087517514634624,
+      "ssim": 0.9957796781085682
+    },
+    {
+      "alpha_iou": null,
+      "linear_rmse": 0.0,
+      "mean_delta_e2000": 0.0,
+      "ssim": 1.0
+    }
+  ],
+  "frontier_comparator": "UNMEASURED",
+  "holdout_scores": [
+    {
+      "alpha_iou": null,
+      "linear_rmse": 0.0,
+      "mean_delta_e2000": 0.0,
+      "ssim": 1.0
+    }
+  ],
+  "independent_audit_seconds": 15.480038268000499,
+  "passed": true,
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.multiview-study/1",
+  "realism": "FAIL",
+  "reference_origin": "Blender renders of the pinned CC0 asset; not independent photographs",
+  "render_and_score_seconds": 26.063310575000287,
+  "report_hash": "a97325ef0f8a47d075c6e03762e9c6a8abf3d63894a606e9d3991c815028682d",
+  "resolution": [
+    128,
+    96
+  ],
+  "samples": 4,
+  "scope": "Rendered-reference regression only; no independent real-world identity or realism evidence.",
+  "selected": 1,
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/SciFiHelmet",
+  "source_commit": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "source_sha256": {
+    "SciFiHelmet.bin": "6a7af42896359f8e0d9ba65260cbb7b1a1d36aa787439d3775a48aba1f9a25ba",
+    "SciFiHelmet.gltf": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a",
+    "SciFiHelmet_AmbientOcclusion.png": "95823e77b0a6e45308b53be4fdf1b7a7b6ac085c190dc1c5ef47097d0e35eb2f",
+    "SciFiHelmet_BaseColor.png": "bda08dd029775ea0964d5721b779a639da091222eaa750233ba34e01e3eeace2",
+    "SciFiHelmet_MetallicRoughness.png": "f38f025af3201697679e2a04ba4cf01b4506e68ce4e0e0f09c268a7dfb80b2c3",
+    "SciFiHelmet_Normal.png": "437c034b60900b503bb41be3328011ab3b7602c8454f8eebcab98929ea25fe99"
+  },
+  "verified": true,
+  "vertices": 70074,
+  "views": 2
+}
