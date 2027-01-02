@@ -7,7 +7,10 @@ at twice real time or better, encoding included. Three things make that
 possible without a GPU:
 - the light is already baked, so each frame is one ray per pixel and a lookup;
 - frames are independent, so they render in parallel on every CPU core;
-- frames are piped to ffmpeg as raw pixels, with no image files in between.
+- frames are piped to ffmpeg as raw pixels, with no image files in between;
+  native frames go as YUV 4:2:0 converted in C, so the encoder does no colour
+  conversion and gets half the bytes, and the next frame renders while the
+  last one is being written.
 The reported real-time factor is measured on the whole path, from the first
 frame rendered to the finished, encoded file on disk.
 """
@@ -65,6 +68,45 @@ COLOUR_TAGS = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc"
 CRF = 18
 
 
+def _encoder_cmd(w: int, h: int, fps: int, out: Path, yuv: bool) -> list:
+    src = ["-pix_fmt", "yuv420p"] if yuv else ["-pix_fmt", "rgb24"]
+    conv = [] if yuv else COLOUR_IN
+    return ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", *src, "-s", f"{w}x{h}", "-r", str(fps),
+            "-i", "-", *conv, "-c:v", "libx264", "-preset", "ultrafast", "-crf", str(CRF), "-pix_fmt", "yuv420p",
+            *COLOUR_TAGS, str(out)]
+
+
+def _pipe_frames(stdin, render, n: int) -> None:
+    """Render frame i+1 while frame i is written to the encoder: the C kernel and
+    the pipe write both release the GIL, so the two overlap. At most two frames
+    wait in the queue, so memory stays flat however long the film."""
+    import queue
+    import threading
+    q: queue.Queue = queue.Queue(maxsize=2)
+    err = []
+
+    def writer():
+        try:
+            while (buf := q.get()) is not None:
+                stdin.write(buf)
+        except BaseException as e:   # a broken pipe must stop the renderer, not hang it
+            err.append(e)
+            while q.get() is not None:
+                pass
+    t = threading.Thread(target=writer, daemon=True)
+    t.start()
+    try:
+        for i in range(n):
+            if err:
+                break
+            q.put(memoryview(render(i)).cast("B"))
+    finally:
+        q.put(None)
+        t.join()
+    if err:
+        raise err[0]
+
+
 def export_movie(scene, bake_state, out: Path, seconds: float = 10.0, fps: int = 24,
                  workers: int | None = None, use_native: bool = True) -> dict:
     """Render a turntable of `seconds` at `fps` and encode it. Returns timings."""
@@ -75,9 +117,6 @@ def export_movie(scene, bake_state, out: Path, seconds: float = 10.0, fps: int =
     w, h = scene.camera.width, scene.camera.height
     workers = workers or os.cpu_count() or 1
     t0 = time.perf_counter()
-    enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                            "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", *COLOUR_IN, "-c:v", "libx264", "-preset", "ultrafast",
-                            "-crf", str(CRF), "-pix_fmt", "yuv420p", *COLOUR_TAGS, str(out)], stdin=subprocess.PIPE)
     renderer = "python"
     native = None
     if use_native:
@@ -88,10 +127,14 @@ def export_movie(scene, bake_state, out: Path, seconds: float = 10.0, fps: int =
             renderer = "native"
         except (RuntimeError, OSError):
             native = None
+    # native frames go to the encoder as YUV 4:2:0 converted in C (BT.709, exact
+    # rounding), so the encoder does no colour conversion and gets half the bytes
+    yuv = native is not None and w % 2 == 0 and h % 2 == 0
+    enc = subprocess.Popen(_encoder_cmd(w, h, fps, out, yuv), stdin=subprocess.PIPE)
     if native is not None:   # the C kernel spreads each frame over `workers` threads
         from .compile import orbit_camera
-        for i in range(n):
-            enc.stdin.write(native.render_srgb8(orbit_camera(scene, 360.0 * i / n)).tobytes())
+        _pipe_frames(enc.stdin, (lambda i: native.render_yuv420(orbit_camera(scene, 360.0 * i / n)))
+                     if yuv else (lambda i: native.render_srgb8(orbit_camera(scene, 360.0 * i / n))), n)
     else:
         import multiprocessing as mp
         # forkserver, not fork: forking a process that has threads running (OpenMP, say) can deadlock
@@ -117,7 +160,7 @@ def export_movie(scene, bake_state, out: Path, seconds: float = 10.0, fps: int =
     check = max(checks, key=lambda q: q["delta_e2000"])
     check = {**check, "ssim": min(q["ssim"] for q in checks), "frames_checked": [q["frame"] for q in checks],
              "invisible": all(q["invisible"] for q in checks)}
-    return {"renderer": renderer, "encode_check": check, "frames": n, "fps": fps, "video_seconds": seconds, "wall_seconds": round(wall, 3),
+    return {"renderer": renderer, "pipe_format": "yuv420p" if yuv else "rgb24", "encode_check": check, "frames": n, "fps": fps, "video_seconds": seconds, "wall_seconds": round(wall, 3),
             "realtime_factor": round(seconds / wall, 2), "workers": workers, "resolution": [w, h],
             "one_hour_video_minutes": round(60 / (seconds / wall), 1), "bytes": out.stat().st_size}
 

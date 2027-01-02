@@ -128,3 +128,50 @@ def test_native_load_survives_an_unwritable_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(rn, "_TRIED", False)
     lib = rn.load()          # builds in a temporary folder, or returns None: never raises
     assert lib is None or hasattr(lib, "forge_render")
+
+
+def test_native_yuv420_matches_ffmpeg_accurate_bt709():
+    """The C colour conversion must agree with ffmpeg's accurate BT.709 path."""
+    import subprocess
+    from forge.runtime_native import load, rgb_to_yuv420
+    if load() is None or not shutil.which("ffmpeg"):
+        pytest.skip("needs a C compiler and ffmpeg")
+    w, h = 64, 32
+    yy, xx = np.mgrid[0:h, 0:w]
+    rgb = np.stack([xx * 4, yy * 8, 255 - xx * 2], -1).clip(0, 255).astype(np.uint8)   # smooth, like renders
+    ours = rgb_to_yuv420(rgb, threads=2)
+    ref = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
+                          "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int",
+                          "-pix_fmt", "yuv420p", "-f", "rawvideo", "-"], input=rgb.tobytes(),
+                         capture_output=True, check=True).stdout
+    ref = np.frombuffer(ref, np.uint8)
+    y = w * h
+    assert np.abs(ours[:y].astype(int) - ref[:y]).max() <= 1          # luma: rounding only
+    assert np.abs(ours[y:].astype(int) - ref[y:]).max() <= 1           # chroma: box mean vs ffmpeg's filter
+
+
+def test_native_movie_pipes_yuv_and_stays_invisible(tmp_path):
+    from forge.movie import export_movie
+    from forge.runtime_native import load
+    if load() is None or not shutil.which("ffmpeg"):
+        pytest.skip("needs a C compiler and ffmpeg")
+    sc = scene(160, 90)
+    r = export_movie(sc, bake(sc, samples=16), tmp_path / "m.mp4", seconds=1.0, fps=24, workers=2)
+    assert r["renderer"] == "native" and r["pipe_format"] == "yuv420p"
+    assert r["encode_check"]["invisible"], r["encode_check"]
+
+
+def test_a_broken_encoder_pipe_stops_the_renderer():
+    from forge.movie import _pipe_frames
+
+    class Broken:
+        def write(self, b):
+            raise BrokenPipeError("encoder gone")
+    rendered = []
+
+    def render(i):
+        rendered.append(i)
+        return np.zeros(12, np.uint8)
+    with pytest.raises(BrokenPipeError):
+        _pipe_frames(Broken(), render, 1000)
+    assert len(rendered) < 1000
