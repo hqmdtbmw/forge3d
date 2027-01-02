@@ -1,0 +1,171 @@
+{
+  "protocol": "forge.glb-pose-comparison/1",
+  "all_influences": {
+    "protocol": "forge.glb-pose-parity/1",
+    "input_sha256": {
+      "scene": "24c9d7b9e4ad7542a6a4985474e299e797157e07c185d110e7f23ef75b082164",
+      "glb": "96db735c9fe7920a72eb5bac45edabe505bb449bbd075b5ef0179e59f3fd1b6a"
+    },
+    "implementation_sha256": {
+      "tools/audit-glb-pose.py": "93a2b431a8884b57e03b5a200e72b75930f0909c1ca5b7ee9d686bcc05008cec",
+      "forge/pose_parity.py": "c33dede5a4820a3f9056f1985957b3366e6f1d4d3d9e5a1aeb24a434e6753ba1"
+    },
+    "blender": "4.3.2",
+    "mesh": "Human_trousers",
+    "vertices": 16120,
+    "rest_max_m": 1.490414092586434e-06,
+    "ambiguous_vertices": 9,
+    "tolerance_m": 0.001,
+    "linear_gltf": [
+      {
+        "frame": 1,
+        "median_m": 0.0011476204656174155,
+        "p95_m": 0.003547827033828909,
+        "max_m": 0.004384445403742579
+      },
+      {
+        "frame": 10,
+        "median_m": 0.005382983356805484,
+        "p95_m": 0.033283800097368275,
+        "max_m": 0.12789134514441114
+      },
+      {
+        "frame": 19,
+        "median_m": 0.004841628943963262,
+        "p95_m": 0.015001273067320017,
+        "max_m": 0.020414114563452206
+      },
+      {
+        "frame": 28,
+        "median_m": 0.001948553176472809,
+        "p95_m": 0.006780737349114056,
+        "max_m": 0.021029888070683008
+      },
+      {
+        "frame": 37,
+        "median_m": 0.0028809402332395017,
+        "p95_m": 0.01619184927384336,
+        "max_m": 0.03218148733811203
+      }
+    ],
+    "blender_dq_diagnostic": [
+      {
+        "frame": 1,
+        "median_m": 2.3879172547476368e-06,
+        "p95_m": 6.016554385084001e-06,
+        "max_m": 0.00024076377484985356
+      },
+      {
+        "frame": 10,
+        "median_m": 3.69229080330378e-06,
+        "p95_m": 2.7737852884626858e-05,
+        "max_m": 0.00030540594295397274
+      },
+      {
+        "frame": 19,
+        "median_m": 1.372201971199672e-06,
+        "p95_m": 1.7823459448780665e-05,
+        "max_m": 0.001083443429366483
+      },
+      {
+        "frame": 28,
+        "median_m": 3.0304727122512246e-06,
+        "p95_m": 1.3361490245513426e-05,
+        "max_m": 0.00048640255535567316
+      },
+      {
+        "frame": 37,
+        "median_m": 2.0154405724821943e-06,
+        "p95_m": 1.3174719994037792e-05,
+        "max_m": 0.0002949300406645288
+      }
+    ],
+    "portable_gate": "FAIL",
+    "scope": "Nearest-rest mapping and sampled reimport only; Blender DQ is not standard glTF skinning."
+  },
+  "default_four": {
+    "protocol": "forge.glb-pose-parity/1",
+    "input_sha256": {
+      "scene": "24c9d7b9e4ad7542a6a4985474e299e797157e07c185d110e7f23ef75b082164",
+      "glb": "4f1b5d812dcfea8ae0f5c78fa19be8df7e7abad988d7dae3ebdbf89c7433f113"
+    },
+    "implementation_sha256": {
+      "tools/audit-glb-pose.py": "93a2b431a8884b57e03b5a200e72b75930f0909c1ca5b7ee9d686bcc05008cec",
+      "forge/pose_parity.py": "c33dede5a4820a3f9056f1985957b3366e6f1d4d3d9e5a1aeb24a434e6753ba1"
+    },
+    "blender": "4.3.2",
+    "mesh": "Human_trousers",
+    "vertices": 16120,
+    "rest_max_m": 1.490414092586434e-06,
+    "ambiguous_vertices": 9,
+    "tolerance_m": 0.001,
+    "linear_gltf": [
+      {
+        "frame": 1,
+        "median_m": 0.001160907145783608,
+        "p95_m": 0.0035176109772522826,
+        "max_m": 0.004384445403742579
+      },
+      {
+        "frame": 10,
+        "median_m": 0.005331146708079556,
+        "p95_m": 0.03324901241840711,
+        "max_m": 0.12789134514441114
+      },
+      {
+        "frame": 19,
+        "median_m": 0.004879852778388604,
+        "p95_m": 0.015031378196607523,
+        "max_m": 0.020807726059122632
+      },
+      {
+        "frame": 28,
+        "median_m": 0.0019666780257536157,
+        "p95_m": 0.006767090060556798,
+        "max_m": 0.021029888070683008
+      },
+      {
+        "frame": 37,
+        "median_m": 0.0029042990658103,
+        "p95_m": 0.016221174002047915,
+        "max_m": 0.03218148733811203
+      }
+    ],
+    "blender_dq_diagnostic": [
+      {
+        "frame": 1,
+        "median_m": 4.117821388886173e-06,
+        "p95_m": 0.00033636684881812527,
+        "max_m": 0.002255933219153813
+      },
+      {
+        "frame": 10,
+        "median_m": 1.6689831999996752e-05,
+        "p95_m": 0.0011908382601886766,
+        "max_m": 0.00425635374899712
+      },
+      {
+        "frame": 19,
+        "median_m": 1.1770280821134142e-05,
+        "p95_m": 0.0008326910270954794,
+        "max_m": 0.004088591278884469
+      },
+      {
+        "frame": 28,
+        "median_m": 1.014746375204589e-05,
+        "p95_m": 0.0006999804374127281,
+        "max_m": 0.003290578737166538
+      },
+      {
+        "frame": 37,
+        "median_m": 8.898476413021814e-06,
+        "p95_m": 0.0008998446835232542,
+        "max_m": 0.003978017459719407
+      }
+    ],
+    "portable_gate": "FAIL",
+    "scope": "Nearest-rest mapping and sampled reimport only; Blender DQ is not standard glTF skinning."
+  },
+  "physical": "FAIL_NOT_CAPTURED",
+  "realism": "FAIL_UNVERIFIED"
+}
