@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import shutil
 import subprocess
@@ -27,6 +28,10 @@ def utc():return datetime.now(timezone.utc).isoformat()
 
 def main():
     start=time.perf_counter();started=utc()
+    def host_load():
+        return {"utc":utc(),"loadavg":list(os.getloadavg()) if hasattr(os,"getloadavg") else None,
+                "cpu_count":os.cpu_count(),"platform":platform.platform()}
+    load_start=host_load()
     p=argparse.ArgumentParser(description=__doc__)
     for n in ("assets","motion","blender","out"):p.add_argument("--"+n,type=Path,required=True)
     p.add_argument("--frames",type=int,default=4)
@@ -38,6 +43,7 @@ def main():
     # falsely attribute later edits to an earlier render.
     snapshot=work/"source"
     source_files=("forge/__init__.py","forge/human_scan.py","forge/human_rig.py",
+      "forge/scan_binding.py","forge/scan_segmentation.py",
       "assets/human-scan-pins.json","assets/cmu-walk-pins.json","tools/render-human-scan.py",
       "tools/retarget-human-walk.py","tools/render-human-frames.py","tools/scan-walk-capture.py",
       "src/proof-claim.js","tools/evaluate-proof-claim.js")
@@ -114,7 +120,7 @@ def main():
             f.write("\nMotion: "+json.loads((snapshot/"assets/cmu-walk-pins.json").read_text())["credit"]+
                     " BVH conversion by Bruce Hahne. Motion retargeted; raw data not redistributed.\n")
         (out/"processes.json").write_text(json.dumps({"protocol":"forge.scan-walk-processes/1",
-            "source_files":source_hashes,"steps":steps},indent=2)+"\n")
+            "source_files":source_hashes,"steps":steps,"host_load_start":load_start,"host_load_end":host_load()},indent=2)+"\n")
         for src,dst in [
           (snapshot/"tools/render-human-scan.py","render-human-scan.py"),
           (snapshot/"tools/retarget-human-walk.py","retarget-human-walk.py"),

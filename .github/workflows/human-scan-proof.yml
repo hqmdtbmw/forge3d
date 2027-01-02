@@ -3,9 +3,12 @@ on:
   push:
     paths:
       - 'forge/human_*.py'
+      - 'forge/scan_*.py'
       - 'src/proof-claim.js'
       - 'assets/*-pins.json'
       - 'tools/*human*'
+      - 'tools/*scan*'
+      - 'tests/test_scan_binding.py'
       - 'tools/scan-walk-capture.py'
       - 'tools/run-scan-benchmarks.py'
       - 'benchmarks/results/human-scan/**'
@@ -16,9 +19,12 @@ on:
   pull_request:
     paths:
       - 'forge/human_*.py'
+      - 'forge/scan_*.py'
       - 'src/proof-claim.js'
       - 'assets/*-pins.json'
       - 'tools/*human*'
+      - 'tools/*scan*'
+      - 'tests/test_scan_binding.py'
       - 'tools/scan-walk-capture.py'
       - 'tools/run-scan-benchmarks.py'
       - 'benchmarks/results/human-scan/**'
@@ -41,6 +47,6 @@ jobs:
         with:
           node-version: '20'
       - run: python -m pip install numpy pytest
-      - run: python -m pytest -q tests/test_human_scan.py
+      - run: python -m pytest -q tests/test_human_scan.py tests/test_scan_binding.py
       - run: node --test tests/proof-claim.test.js tests/human-scan.test.js
       - run: python -m compileall -q forge/human_scan.py forge/human_rig.py tools

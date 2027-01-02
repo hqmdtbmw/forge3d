@@ -104,6 +104,7 @@ def main():
     # The same source vertex on split boundaries must deform identically.
     merged={};seam_error=0.
     for name,(vs,fs,ids,fsid) in posed.items():
+        if name=="scan_artifact":continue  # reversible hidden floor mask, not a seam
         for v,idx in zip(vs,ids):
             if idx in merged: seam_error=max(seam_error,(v-merged[idx]).length)
             else:merged[idx]=v

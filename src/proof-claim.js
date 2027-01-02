@@ -106,6 +106,7 @@ function evaluateProofClaim(root, options={}) {
       (manifest.execution==='fresh-blender-pipeline' && !!hashes['processes.json'] &&
        (()=>{const p=JSON.parse(read(root,'processes.json'));
           const required=['forge/__init__.py','forge/human_scan.py','forge/human_rig.py',
+            'forge/scan_binding.py','forge/scan_segmentation.py',
             'assets/human-scan-pins.json','assets/cmu-walk-pins.json','tools/render-human-scan.py',
             'tools/retarget-human-walk.py','tools/render-human-frames.py','tools/scan-walk-capture.py',
             'src/proof-claim.js','tools/evaluate-proof-claim.js'];

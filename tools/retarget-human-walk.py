@@ -48,7 +48,7 @@ def main():
                             use_fps_scale=False,update_scene_fps=False)
     source=bpy.context.object
     if source==rig or source.type!="ARMATURE":raise ValueError("BVH import failed")
-    if any(n not in source.pose.bones for n in MAP.values()):raise ValueError("missing source joint")
+    if any(n not in source.pose.bones for n in [*MAP.values(),"LeftToeBase","RightToeBase"]):raise ValueError("missing source joint")
     src_action=source.animation_data.action
     first,last=map(int,src_action.frame_range)
     # CMU faces -Y after Blender import; the scan faces +Y.
@@ -60,9 +60,13 @@ def main():
         return {n:(mat@source.pose.bones[s].head,
                    mat@source.pose.bones[s].tail,
                    (mat@source.pose.bones[s].matrix).to_quaternion())
-                for n,s in MAP.items()}
+                for n,s in {**MAP,"toe.L":"LeftToeBase","toe.R":"RightToeBase"}.items()}
     # 1.2 seconds at 30 fps, four 120-Hz source samples per output frame.
-    nframes=37;step=4;span=(nframes-1)*step
+    key_rate=120;output_fps=30;nframes=145;step=1;span=(nframes-1)*step
+    frame_time=next((float(line.split(":",1)[1]) for line in a.motion.read_text().splitlines()
+                     if line.strip().startswith("Frame Time:")),None)
+    if frame_time is None or abs(frame_time-1/key_rate)>1e-5:
+        raise ValueError("source frame rate does not match 120 Hz solver")
     if last-first<span:raise ValueError("motion clip too short")
     weighted=[n for n in MAP if n.startswith(("thigh","shin","foot","upper_arm","forearm","chest","head"))]
     best=None
@@ -73,6 +77,18 @@ def main():
             desired=(rest[n][1]-rest[n][0]).normalized()
             weight=3. if n.startswith(("thigh","shin","foot")) else 1.
             err+=weight*(1.-max(-1.,min(1.,direction.dot(desired))))
+        # Select a reference whose foot/pelvis arrangement also fits the
+        # scanned pose, not merely the individual joint directions.
+        src_leg=sum((pose[a][0]-pose[b][0]).length for a,b in
+                    (("thigh.L","shin.L"),("shin.L","foot.L")))
+        dst_leg=sum((rest[a][0]-rest[b][0]).length for a,b in
+                    (("thigh.L","shin.L"),("shin.L","foot.L")))
+        s0=dst_leg/src_leg
+        for side in ("L","R"):
+            ft="foot."+side
+            actual=(align@(pose[ft][0]-pose["pelvis"][0]))*s0
+            target=rest[ft][0]-rest["pelvis"][0]
+            err+=.75*((actual-target).length/.08)**2
         if best is None or err<best[0]:best=(err,f)
     err,ref=best
     poses=[source_pose(ref+i*step) for i in range(nframes)]
@@ -102,99 +118,162 @@ def main():
         zmin=min(v.z for v in verts)
         sole[side]=[v.copy() for v in verts if v.z<=zmin+.012]
         if len(sole[side])<3:raise ValueError("missing sole")
-    source_floor=min(min(p["foot."+side][0].z,p["foot."+side][1].z)
-                     for p in poses for side in ("L","R"))
-    poles={}
     def projected(v,axis):
         q=v-axis*v.dot(axis)
         if q.length<1e-7:raise ValueError("degenerate knee plane")
         return q.normalized()
+    # A fixed anatomical rest plane, rotated with the pelvis, avoids source
+    # knee-plane flips as the reference leg approaches full extension.
+    rest_poles={}
     for side in ("L","R"):
         th,sh,ft=(k+"."+side for k in ("thigh","shin","foot"))
-        src_axis=(align@(reference[ft][0]-reference[th][0])).normalized()
-        src_pole=projected(align@(reference[sh][0]-reference[th][0]),src_axis)
-        dst_axis=(rest[ft][0]-rest[th][0]).normalized()
-        dst_pole=projected(rest[sh][0]-rest[th][0],dst_axis)
-        swing=src_axis.rotation_difference(dst_axis)
-        moved=projected(swing@src_pole,dst_axis)
-        angle=math.atan2(dst_axis.dot(moved.cross(dst_pole)),moved.dot(dst_pole))
-        poles[side]=Quaternion(dst_axis,angle)@swing
+        axis=(rest[ft][0]-rest[th][0]).normalized()
+        rest_poles[side]=projected(rest[sh][0]-rest[th][0],axis)
+    def orient_chain_bone(name,child,axis,normal,rest_normal):
+        old=(rest[child][0]-rest[name][0]).normalized()
+        new=axis.normalized()
+        swing=old.rotation_difference(new)
+        before=projected(swing@projected(rest_normal.cross(old),old),new)
+        after=projected(normal.cross(new),new)
+        twist=math.atan2(new.dot(before.cross(after)),before.dot(after))
+        return Quaternion(new,twist)@swing@rest_rot[name]
     def hip_position(root_delta,desired,side):
         phead=rest["pelvis"][0]+root_delta
         return phead+desired["pelvis"]@(rest_rot["pelvis"].inverted()@
                    (rest["thigh."+side][0]-rest["pelvis"][0]))
-    # Retarget FK first. Estimate contact anchors jointly over each stance
-    # interval, then solve a smooth root correction before the leg IK pass.
-    initial=[];source_stance={s:[] for s in ("L","R")}
-    for i,pose in enumerate(poses):
-        desired={n:(align@pose[n][2]@reference[n][2].inverted()@align.inverted())@rest_rot[n]
-                 for n in MAP}
-        root_delta=(align@(pose["pelvis"][0]-reference["pelvis"][0]))*scale
-        feet={}
-        for side in ("L","R"):
-            th,sh,ft=(k+"."+side for k in ("thigh","shin","foot"))
-            hip=hip_position(root_delta,desired,side)
-            knee=hip+desired[th]@(rest_rot[th].inverted()@(rest[sh][0]-rest[th][0]))
-            ankle=knee+desired[sh]@(rest_rot[sh].inverted()@(rest[ft][0]-rest[sh][0]))
-            delta=desired[ft]@rest_rot[ft].inverted()
-            offsets=[delta@(v-rest[ft][0]) for v in sole[side]]
-            elevation=max(0.,(min(pose[ft][0].z,pose[ft][1].z)-source_floor)*scale)
-            endpoint=min((0,1),key=lambda j:pose[ft][j].z)
-            neighbour=i-1 if i else 1
-            speed=(pose[ft][endpoint]-poses[neighbour][ft][endpoint]).length*scale*30.
-            source_stance[side].append(elevation<=.04 and speed<=.35)
-            feet[side]=(ankle,offsets,elevation)
-        initial.append((desired,root_delta,feet))
+    # Infer support intervals from source toe/heel points in world space.
+    source_points={side:[[ *pose["foot."+side][:2],*pose["toe."+side][:2]]
+                        for pose in poses] for side in ("L","R")}
+    floor=min(p.z for side in ("L","R") for row in source_points[side] for p in row)
+    stance={side:[] for side in ("L","R")};lifts={side:[] for side in ("L","R")}
+    for side in ("L","R"):
+        for i,src in enumerate(source_points[side]):
+            prev=source_points[side][i-1 if i else 1];low=min(p.z for p in src)
+            height=(low-floor)*scale
+            candidates=[j for j,p in enumerate(src) if (p.z-low)*scale<=.035]
+            speed=min(math.hypot(src[j].x-prev[j].x,src[j].y-prev[j].y)*scale*float(key_rate)
+                      for j in candidates)
+            yes=height<=.055 and speed<=.65
+            stance[side].append(yes);lifts[side].append(0. if yes else max(0.,height-.045))
+    for side in ("L","R"):
+        flags=stance[side]
+        for i in range(1,len(flags)-3):
+            if flags[i-1] and not any(flags[i:i+3]) and flags[i+3]:
+                flags[i:i+3]=[True]*3
+        start=0
+        while start<len(flags):
+            if not flags[start]:start+=1;continue
+            end=start
+            while end<len(flags) and flags[end]:end+=1
+            if end-start<6:flags[start:end]=[False]*(end-start)
+            start=end
+        for i,yes in enumerate(flags):
+            if yes:lifts[side][i]=0.
     segments=[]
     for side in ("L","R"):
         run=[]
-        for i,yes in enumerate(source_stance[side]+[False]):
+        for i,yes in enumerate(stance[side]+[False]):
             if yes:run.append(i)
             elif run:
-                if len(run)>=2:
-                    mid=run[len(run)//2];ankle,offsets,_=initial[mid][2][side]
-                    pivot=min(range(len(offsets)),key=lambda j:offsets[j].z)
-                    segments.append((side,run,pivot))
+                if len(run)>=2:segments.append((side,run))
                 run=[]
-    n=len(initial);eye=np.eye(n);d1=np.diff(eye,axis=0);d2=np.diff(eye,n=2,axis=0)
-    base=eye+40.*(d1.T@d1)+180.*(d2.T@d2)
-    xy=base.copy();z=base.copy();rhs=np.zeros((n,3));weight=100.
-    for side,run,pivot in segments:
-        m=len(run);center=np.eye(m)-np.ones((m,m))/m
-        pts=np.asarray([list(initial[i][2][side][0]+initial[i][2][side][1][pivot]) for i in run])
-        xy[np.ix_(run,run)]+=weight*center
-        rhs[run,:2]-=weight*(center@pts[:,:2])
-        for i,pt in zip(run,pts):
-            z[i,i]+=weight;rhs[i,2]-=weight*pt[2]
-    corrections=np.column_stack((np.linalg.solve(xy,rhs[:,:2]),np.linalg.solve(z,rhs[:,2])))
-    anchors={}
-    for side,run,pivot in segments:
-        pts=[initial[i][2][side][0]+initial[i][2][side][1][pivot]+Vector(corrections[i]) for i in run]
-        anchor=sum(pts,Vector())/len(pts);anchor.z=0.
-        for i in run:anchors[(side,i)]=(pivot,anchor)
-    states=[];reach_corrections=[]
-    for i,(desired,root_delta,feet) in enumerate(initial):
-        correction=Vector(corrections[i]);root_delta=root_delta+correction;ankles={}
+    # Isolated detections are not support intervals. Keep a swinging
+    # sole above the contact band until the anchored phase begins.
+    covered={side:set() for side in ("L","R")}
+    for side,run in segments:covered[side].update(run)
+    for side in ("L","R"):
+        for i in range(nframes):
+            if i not in covered[side]:lifts[side][i]=max(.020,lifts[side][i])
+    # During a support interval, keep the sole orientation and yaw fixed.
+    # Blend to and from the source orientation over four swing frames.
+    # This deliberately trades heel roll for a measurable no-slip candidate;
+    # it is not a claim of natural gait or a physical validation.
+    def smoothstep(t):
+        t=max(0.,min(1.,t));return t*t*(3.-2.*t)
+    rotations={side:[] for side in ("L","R")}
+    desired_rows=[]
+    for pose in poses:
+        desired_rows.append({n:(align@pose[n][2]@reference[n][2].inverted()@align.inverted())@rest_rot[n]
+                             for n in MAP})
+    for side in ("L","R"):
+        ft="foot."+side;forward=(rest[ft][1]-rest[ft][0]);forward.z=0.;forward.normalize()
+        for desired in desired_rows:
+            delta=desired[ft]@rest_rot[ft].inverted()
+            moved=delta@forward;moved.z=0.
+            yaw=math.atan2(forward.x*moved.y-forward.y*moved.x,forward.dot(moved))
+            rotations[side].append((delta,yaw))
+    locked={side:[None]*nframes for side in ("L","R")}
+    for side,run in segments:
+        yaw=math.atan2(sum(math.sin(rotations[side][i][1]) for i in run),
+                       sum(math.cos(rotations[side][i][1]) for i in run))
+        flat=Quaternion((0,0,1),yaw)
+        for i in range(max(0,run[0]-16),min(nframes,run[-1]+17)):
+            dist=max(run[0]-i,0,i-run[-1]);weight=1.-smoothstep(dist/20.)
+            if locked[side][i] is None or weight>locked[side][i][0]:
+                locked[side][i]=(weight,flat)
+    raw=[]
+    for i,pose in enumerate(poses):
+        desired=desired_rows[i]
+        root_delta=(align@(pose["pelvis"][0]-reference["pelvis"][0]))*scale
+        feet={}
         for side in ("L","R"):
-            ankle,offsets,elevation=feet[side];ankle=ankle+correction
-            if (side,i) in anchors:
-                pivot,anchor=anchors[(side,i)];ankle=anchor-offsets[pivot]
-            # Keep the lowest sampled sole point above the plane. A rotating
-            # foot can switch contact points; this is still only a proxy.
-            ankle.z=max(ankle.z,-min(v.z for v in offsets)+elevation)
-            ankles[side]=ankle
-        original_delta=root_delta.copy()
-        for _ in range(8):
-            adjust=[]
+            ft="foot."+side;delta=rotations[side][i][0].copy()
+            if locked[side][i]:
+                weight,flat=locked[side][i];delta.make_compatible(flat)
+                delta=delta.slerp(flat,weight)
+                desired[ft]=delta@rest_rot[ft]
+            ankle=rest[ft][0]+(align@(pose[ft][0]-reference[ft][0]))*scale
+            offsets=[delta@(v-rest[ft][0]) for v in sole[side]]
+            feet[side]=(ankle,offsets)
+        raw.append((desired,root_delta,feet))
+    targets={side:[] for side in ("L","R")}
+    for side in ("L","R"):
+        for i,(_,_,feet) in enumerate(raw):
+            ankle,offsets=feet[side];ankle=ankle.copy()
+            ankle.z=-min(v.z for v in offsets)+lifts[side][i]
+            targets[side].append(ankle)
+    correction_weights={side:np.zeros(nframes) for side in ("L","R")}
+    uncorrected={side:[v.copy() for v in targets[side]] for side in ("L","R")}
+    for side,run in segments:
+        mid=run[len(run)//2];offsets=raw[mid][2][side][1]
+        pivot=min(range(len(offsets)),key=lambda j:offsets[j].z)
+        pts=[uncorrected[side][i]+raw[i][2][side][1][pivot] for i in run]
+        anchor=sum(pts,Vector())/len(pts)
+        for i in range(max(0,run[0]-16),min(nframes,run[-1]+17)):
+            dist=max(run[0]-i,0,i-run[-1]);weight=1.-smoothstep(dist/20.)
+            if weight<correction_weights[side][i]:continue
+            off=raw[i][2][side][1][pivot];base=uncorrected[side][i]
+            desired_xy=anchor-off
+            targets[side][i].x=base.x*(1-weight)+desired_xy.x*weight
+            targets[side][i].y=base.y*(1-weight)+desired_xy.y*weight
+            correction_weights[side][i]=weight
+            if i in run:
+                targets[side][i].z=-min(v.z for v in raw[i][2][side][1])
+    # Coupled, smooth root correction. Linearise the two leg reach
+    # inequalities and solve all frames together; feet stay in world space.
+    n=len(raw);eye=np.eye(n);d1=np.diff(eye,axis=0);d2=np.diff(eye,n=2,axis=0)
+    smooth=eye+480.*(d1.T@d1)+30720.*(d2.T@d2)
+    base=np.kron(smooth,np.eye(3));corrections=np.zeros((n,3));weight=5000.
+    for iteration in range(30):
+        A=base.copy();rhs=np.zeros((n,3))
+        for i,(desired,root_delta,_) in enumerate(raw):
             for side in ("L","R"):
                 th,sh,ft=(k+"."+side for k in ("thigh","shin","foot"))
-                hip=hip_position(root_delta,desired,side);ankle=ankles[side]
+                hip=hip_position(root_delta,desired,side)
+                v=np.asarray(targets[side][i])-np.asarray(hip)-corrections[i]
+                length=np.linalg.norm(v)
                 limit=(rest[sh][0]-rest[th][0]).length+(rest[ft][0]-rest[sh][0]).length-.001
-                v=ankle-hip;distance=v.length
-                if distance>limit:adjust.append(v*(1.-limit/distance))
-            if not adjust:break
-            root_delta+=sum(adjust,Vector())/len(adjust)
-        reach_corrections.append((root_delta-original_delta).length)
+                if length<=limit:continue
+                u=v/length;sl=slice(3*i,3*i+3)
+                A[sl,sl]+=weight*np.outer(u,u)
+                rhs[i]+=weight*u*(length-limit+u@corrections[i])
+        nxt=np.linalg.solve(A,rhs.reshape(-1)).reshape(n,3)
+        if np.max(np.linalg.norm(nxt-corrections,axis=1))<1e-7:
+            corrections=nxt;break
+        corrections=nxt
+    states=[];reach_corrections=list(np.linalg.norm(corrections,axis=1))
+    for i,(desired,root_delta,_) in enumerate(raw):
+        root_delta=root_delta+Vector(corrections[i]);ankles={s:targets[s][i] for s in ("L","R")}
         reach_errors=[]
         for side in ("L","R"):
             th,sh,ft=(k+"."+side for k in ("thigh","shin","foot"))
@@ -203,16 +282,20 @@ def main():
             direction=ankle-hip;raw=direction.length;direction.normalize()
             dist=max(abs(l1-l2)+1e-5,min(l1+l2-1e-5,raw))
             reach_errors.append(abs(raw-dist))
-            pole=projected(poles[side]@(align@(poses[i][sh][0]-poses[i][th][0])),direction)
+            pelvis_delta=desired["pelvis"]@rest_rot["pelvis"].inverted()
+            pole=projected(pelvis_delta@rest_poles[side],direction)
+            normal=direction.cross(pole).normalized()
+            old_axis=(rest[ft][0]-rest[th][0]).normalized()
+            rest_normal=old_axis.cross(rest_poles[side]).normalized()
             along=(l1*l1+dist*dist-l2*l2)/(2*dist)
             knee=hip+direction*along+pole*math.sqrt(max(0.,l1*l1-along*along))
             solved=hip+direction*dist
-            for bone,axis in ((th,knee-hip),(sh,solved-knee)):
-                current=desired[bone]@(rest_rot[bone].inverted()@(rest[sh if bone==th else ft][0]-rest[bone][0]))
-                desired[bone]=current.rotation_difference(axis)@desired[bone]
+            desired[th]=orient_chain_bone(th,sh,knee-hip,normal,rest_normal)
+            desired[sh]=orient_chain_bone(sh,ft,solved-knee,normal,rest_normal)
         states.append((desired,root_delta,ankles,max(reach_errors)))
     old={}
-    for frame,(desired,root_delta,ankles,reach_error) in enumerate(states,1):
+    for key_index,(desired,root_delta,ankles,reach_error) in enumerate(states):
+        frame=1+key_index*output_fps/key_rate
         for name,parent,_,_,_ in BONES:
             pb=rig.pose.bones[name];qr=rest_rot[name]
             if parent:
@@ -229,13 +312,14 @@ def main():
     action=rig.animation_data.action;action.name="CMU 07_01 retarget candidate"
     for curve in action.fcurves:
         for key in curve.keyframe_points:key.interpolation="LINEAR"
-    scene.render.fps=30;scene.render.fps_base=1.;scene.frame_start=1;scene.frame_end=nframes
+    scene.render.fps=output_fps;scene.render.fps_base=1.;scene.frame_start=1;scene.frame_end=1+round((nframes-1)*output_fps/key_rate)
     scene.frame_set(1)
     scene["motion_source"]=pin["source"];scene["motion_source_sha256"]=pin["sha256"]
     scene["motion_credit"]=pin["credit"];scene["motion_status"]="FK candidate; contact and collisions unverified"
     # Track the camera with the subject in X/Y without changing its orientation.
     cam=scene.camera;camloc=cam.location.copy()
-    for frame,pose in enumerate(poses,1):
+    for key_index,pose in enumerate(poses):
+        frame=1+key_index*output_fps/key_rate
         d=(align@(pose["pelvis"][0]-reference["pelvis"][0]))*scale
         cam.location=camloc+Vector((d.x,d.y,0))
         cam.keyframe_insert(data_path="location",frame=frame)
@@ -245,12 +329,14 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=str(a.out.resolve()),compress=True)
     report={"protocol":"forge.scan-motion-retarget/1","source_scene_sha256":sha(a.scene),
       "motion_sha256":pin["sha256"],"output_sha256":sha(a.out),"source_reference_frame":ref,
-      "reference_direction_error":err,"source_to_metres":scale,"frames":nframes,"fps":30,
-      "source_frame_step":step,"method":"source-relative rotations; smooth least-squares root; two-bone IK; candidate sole anchors",
+      "reference_direction_error":err,"source_to_metres":scale,"frames":scene.frame_end,"fps":output_fps,"key_rate_hz":key_rate,"keyframes":nframes,
+      "source_frame_step":step,"method":"source toe/heel contact; smoothly locked sole orientation and anchors; coupled root reach solve; stable two-bone IK",
       "max_pelvis_projection_m":max(reach_corrections),
       "max_root_smoothing_correction_m":float(np.linalg.norm(corrections,axis=1).max()),
       "candidate_contact_segments":len(segments),"max_ankle_reach_error_m":max(x[3] for x in states),
-      "source_contact_threshold_m":.04,"source_contact_speed_m_s":.35,
+      "source_contact_threshold_m":.055,"source_contact_speed_m_s":.65,
+      "stance_frames":{s:sum(stance[s]) for s in ("L","R")},
+      "source_contact_floor":floor,"root_solver":"coupled screened least squares with reach constraints",
       "physical":"FAIL_NOT_CAPTURED","motion_quality":"FAIL_UNVERIFIED",
       "credit":pin["credit"],"terms":pin["terms"]}
     a.report.write_text(json.dumps(report,indent=2)+"\n");print(json.dumps(report))
