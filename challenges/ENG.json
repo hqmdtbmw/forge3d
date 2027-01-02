@@ -1,0 +1,1151 @@
+{
+  "lane": "engineering",
+  "prefix": "ENG",
+  "statuses": {
+    "FAIL": "the gate needs real capture or measurement that does not exist yet, or was measured and missed",
+    "OPEN": "not started",
+    "SYNTHETIC-ONLY": "code exists and passes on synthetic or closed-form checks only; not FORGE-proven"
+  },
+  "challenges": [
+    {
+      "id": "ENG-001",
+      "area": "capture",
+      "challenge": "Ball-drop trajectory matches real footage",
+      "why_hard": "A real camera, a real floor and a real ball carry losses, spin and timing errors that no synthetic scene has.",
+      "solution": "Score the exact event-driven contact solver against a 240 fps video with forge.capture.drop; FORGE gets only the release and the first bounce.",
+      "gate": "Gravity check within 5% of 9.81 and trajectory Reality Score >= 90 from the first bounce on, on at least 2 balls.",
+      "evidence": "Original slow-motion video, ball diameters, forge.capture.drop JSON report committed with publish permission.",
+      "status": "FAIL"
+    },
+    {
+      "id": "ENG-002",
+      "area": "capture",
+      "challenge": "Rendered ball matches an outdoor overcast photo",
+      "why_hard": "Sky light, ground bounce and the camera's colour pipeline all shift the colour of a real photo.",
+      "solution": "Calibrate exposure and white balance from white paper in shot, then compare a FORGE render of the same ball and camera pose.",
+      "gate": "Mean CIEDE2000 <= 2 on the ball and SSIM >= 0.95 on the ball crop, on 2-3 angles.",
+      "evidence": "Original photos with white paper in shot, camera pose, scored report committed with publish permission.",
+      "status": "FAIL"
+    },
+    {
+      "id": "ENG-003",
+      "area": "capture",
+      "challenge": "Restitution as a function of impact speed from footage",
+      "why_hard": "Real balls lose more energy at higher speeds, so one constant restitution over-predicts late bounces.",
+      "solution": "Fit e(v) from every bounce in a capture and feed it to the contact solver as a table.",
+      "gate": "Bounce-time error <= 5 ms for every bounce after the first on held-out footage.",
+      "evidence": "Two or more real drop videos per ball type, fitted e(v) table and held-out scoring report.",
+      "status": "FAIL"
+    },
+    {
+      "id": "ENG-004",
+      "area": "capture",
+      "challenge": "Air drag for light balls against footage",
+      "why_hard": "A ping-pong ball's drag changes the fall measurably, so a vacuum model fails the gravity check.",
+      "solution": "Add quadratic drag with a coefficient fitted from the first fall, then predict the rest.",
+      "gate": "Trajectory RMSE <= 5 mm over the first 3 bounces of a light ball.",
+      "evidence": "Real drop video of a light ball and a scored report.",
+      "status": "FAIL"
+    },
+    {
+      "id": "ENG-005",
+      "area": "capture",
+      "challenge": "Motion blur length matches a captured streak",
+      "why_hard": "Shutter time, rolling readout and motion all shape the streak a real camera records.",
+      "solution": "Render motion blur from the shutter interval and compare streak length with a known-shutter photo.",
+      "gate": "Streak length error <= 5% on a ball moving at a known speed.",
+      "evidence": "Photo with known shutter speed, tracked speed and a scored report.",
+      "status": "FAIL"
+    },
+    {
+      "id": "ENG-006",
+      "area": "capture",
+      "challenge": "Human walk gait matches captured walking",
+      "why_hard": "Stride, cadence and foot timing of real people vary and are easy to get subtly wrong.",
+      "solution": "Compare FORGE walk gait metrics with a tracked phone video of a person walking.",
+      "gate": "Stride length and cadence within 5% and zero foot-slide defects on the FORGE side.",
+      "evidence": "Real walking video with consent, tracked metrics and a scored report.",
+      "status": "FAIL"
+    },
+    {
+      "id": "ENG-007",
+      "area": "capture",
+      "challenge": "Publishable capture dataset",
+      "why_hard": "Footage needs consent, permission, checksums and a stable format before anyone can rescore it.",
+      "solution": "Store captures with SHA-256, licence and permission notes beside their scored reports.",
+      "gate": "Every scored capture in the repo has a checksum, a licence line and a report that reproduces its score.",
+      "evidence": "Dataset folder with checksums and a CI job that rescores it.",
+      "status": "FAIL"
+    },
+    {
+      "id": "ENG-008",
+      "area": "capture",
+      "challenge": "Frame rate truth for slow-motion files",
+      "why_hard": "Phones often store slow motion at playback speed, so the file's own frame rate lies.",
+      "solution": "Cross-check the container rate with gravity from the first fall and refuse to score when they disagree.",
+      "gate": "A file read at the wrong rate is always rejected, never scored.",
+      "evidence": "Regression tests on generated files plus one real slow-motion file from each phone used.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-009",
+      "area": "capture",
+      "challenge": "Ball tracker robust to a hand and clutter",
+      "why_hard": "The hand that holds the ball moves too, and the background is never clean.",
+      "solution": "Track the ball blob by size and circularity, detect release, and ignore other moving blobs.",
+      "gate": "Ball found in >= 98% of frames after release on real footage with the hand in shot.",
+      "evidence": "Real footage with the hand in shot and a tracking report.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-010",
+      "area": "capture",
+      "challenge": "Sub-pixel ball centre under motion blur",
+      "why_hard": "A blurred ball is a capsule, so its centroid is biased along the motion.",
+      "solution": "Fit a blurred-disc model to each frame instead of a plain centroid.",
+      "gate": "Centre error <= 0.2 px on a generated blurred ball and no worse than the centroid on real footage.",
+      "evidence": "Generated test plus a real-footage comparison report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-011",
+      "area": "capture",
+      "challenge": "Rolling-shutter correction for phone video",
+      "why_hard": "Rows are exposed at different times, so a fast ball is skewed and its height is wrong.",
+      "solution": "Model row readout time and correct each tracked point to its row's timestamp.",
+      "gate": "Corrected gravity within 2% of 9.81 on a phone video where the uncorrected value is worse.",
+      "evidence": "Real phone footage before and after correction.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-012",
+      "area": "capture",
+      "challenge": "Camera pose from one photo with a tape measure",
+      "why_hard": "Without pose, a render can't be compared pixel for pixel with the photo.",
+      "solution": "Solve pose from the tape markings and the floor plane, then render from that pose.",
+      "gate": "Reprojection error <= 1 px on tape markings.",
+      "evidence": "Photo with tape in shot and the solved pose report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-013",
+      "area": "capture",
+      "challenge": "Colour calibration from a reference card",
+      "why_hard": "Camera colour processing differs per phone and per scene.",
+      "solution": "Fit a 3x3 colour matrix from a white card or colour chart in shot.",
+      "gate": "Patch CIEDE2000 <= 1.5 after calibration.",
+      "evidence": "Photo with the card and the fitted matrix report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-014",
+      "area": "capture",
+      "challenge": "Sun and sky split estimated from a photo",
+      "why_hard": "Matching a photo needs the light, and the light is not measured directly.",
+      "solution": "Estimate direct and sky light from shadows and the white card, then render with them.",
+      "gate": "Ball render CIEDE2000 <= 2 against the photo with estimated light.",
+      "evidence": "Outdoor photo set and a scored report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-015",
+      "area": "render",
+      "challenge": "Energy conservation across the full roughness range",
+      "why_hard": "Single-scatter microfacet models lose energy at high roughness, so rough metal looks too dark.",
+      "solution": "Kulla-Conty multiscatter compensation with tabulated directional albedo.",
+      "gate": "White furnace error <= 0.5% for roughness 0 to 1 and metals and dielectrics.",
+      "evidence": "forge.bench furnace scenes; real comparison still needs captured photos.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-016",
+      "area": "render",
+      "challenge": "Area lights with analytic soft shadows",
+      "why_hard": "Point lights give hard shadows that no real room has.",
+      "solution": "Linearly transformed cosines for shading plus sampled area-light shadows, checked against a path-traced reference.",
+      "gate": "CIEDE2000 <= 1 against a 64k spp path-traced reference on 5 scenes.",
+      "evidence": "Reference renders and a scored report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-017",
+      "area": "render",
+      "challenge": "Multiple importance sampling for all lights",
+      "why_hard": "Sampling only the light or only the surface leaves noise in one of the two.",
+      "solution": "Balance-heuristic MIS across light, BSDF and environment sampling.",
+      "gate": "Variance at equal time at least 2x lower than either strategy alone, with unbiased mean.",
+      "evidence": "Variance benchmark report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-018",
+      "area": "render",
+      "challenge": "Unbiased denoising",
+      "why_hard": "Most denoisers blur detail and shift brightness.",
+      "solution": "Edge-aware filtering guided by albedo and normal, with an energy-preserving constraint.",
+      "gate": "Mean luminance within 0.5% and SSIM >= 0.98 against 64k spp at 16 spp input.",
+      "evidence": "Reference and denoised renders with a report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-019",
+      "area": "render",
+      "challenge": "Colour pipeline survives video encoding",
+      "why_hard": "Default YUV conversion shifts colours by about 1 CIEDE2000 unit.",
+      "solution": "Exact BT.709 conversion and tags on encode, checked on decoded frames.",
+      "gate": "Decoded frame CIEDE2000 <= 0.7 against the rendered frame at CRF 18.",
+      "evidence": "Encode round-trip test on rendered frames.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-020",
+      "area": "render",
+      "challenge": "Camera exposure from physical units",
+      "why_hard": "Artists set brightness by eye; real cameras use ISO, shutter and aperture.",
+      "solution": "Physical camera model with EV and sensor response, matched to photo EXIF.",
+      "gate": "Rendered mean luminance within 5% of a photo taken with the same EXIF settings.",
+      "evidence": "Photo with EXIF and a scored report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-021",
+      "area": "render",
+      "challenge": "Depth of field from a thin lens",
+      "why_hard": "Fake blur ignores aperture shape and focus distance.",
+      "solution": "Sample a thin-lens aperture in the path tracer and runtime.",
+      "gate": "Circle of confusion within 3% of the thin-lens formula on a test chart.",
+      "evidence": "Analytic test plus one real photo comparison.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-022",
+      "area": "render",
+      "challenge": "Lens distortion and vignetting",
+      "why_hard": "Real lenses bend straight lines and darken corners.",
+      "solution": "Brown-Conrady distortion and cos^4 vignetting fitted from a checkerboard photo.",
+      "gate": "Reprojection error <= 0.5 px across the frame.",
+      "evidence": "Checkerboard photo and the fitted model.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-023",
+      "area": "render",
+      "challenge": "Lighting from a captured HDR probe",
+      "why_hard": "Real environments have bright small sources that low-dynamic-range images clip.",
+      "solution": "Merge bracketed exposures into an HDR probe and importance-sample it.",
+      "gate": "Ball render CIEDE2000 <= 2 against a photo lit by the same environment.",
+      "evidence": "Bracketed captures and a scored report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-024",
+      "area": "render",
+      "challenge": "Caustics through a glass ball",
+      "why_hard": "Focused light paths are rare and path tracers miss them.",
+      "solution": "Bidirectional or photon-guided paths for specular chains.",
+      "gate": "Caustic peak position within 2 mm and brightness within 10% of a captured photo.",
+      "evidence": "Photo of a glass ball caustic and a scored report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-025",
+      "area": "render",
+      "challenge": "Measured BRDF import",
+      "why_hard": "Real materials don't fit simple models exactly.",
+      "solution": "Fit glTF metallic-roughness to measured BRDF data and report the residual.",
+      "gate": "Fitted render CIEDE2000 <= 2 against a measured-BRDF render.",
+      "evidence": "Fit report for a set of measured materials.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-026",
+      "area": "render",
+      "challenge": "Texture filtering at any zoom",
+      "why_hard": "Infinite zoom aliases textures unless the footprint is known.",
+      "solution": "Ray differentials driving anisotropic filtering and analytic detail.",
+      "gate": "No frame-to-frame flicker above 1% luminance during a 10^4 zoom sweep.",
+      "evidence": "Zoom sweep video and a flicker report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-027",
+      "area": "render",
+      "challenge": "Physically based materials in the movie path",
+      "why_hard": "The fast bake refuses non-Lambertian materials, so a gold object can't be filmed.",
+      "solution": "Evaluate GGX with multiscatter in the native renderer with the same tables as the path tracer.",
+      "gate": "Movie frames of PBR scenes within CIEDE2000 1 of the path tracer at 2x real time, 720p.",
+      "evidence": "Movie export report on PBR scenes.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-028",
+      "area": "render",
+      "challenge": "GPU backend with identical output",
+      "why_hard": "GPU maths differs from CPU maths and drifts.",
+      "solution": "Shared kernel source with controlled floating-point rules.",
+      "gate": "Max per-pixel difference <= 1e-4 against the CPU renderer on the benchmark scenes.",
+      "evidence": "Cross-device comparison report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-029",
+      "area": "render",
+      "challenge": "Deterministic pixels across machines",
+      "why_hard": "Thread order and compiler flags change results.",
+      "solution": "Fixed-seed sampling per pixel and order-independent accumulation.",
+      "gate": "Same scene and seed give the same frame hash on 3 different machines.",
+      "evidence": "Hashes from 3 machines in CI.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-030",
+      "area": "render",
+      "challenge": "Contact shadows without acne or gaps",
+      "why_hard": "Analytic occlusion misses some contact geometry.",
+      "solution": "Exact sphere-cap occlusion plus a short ray-marched contact term.",
+      "gate": "CIEDE2000 <= 1 against the path tracer in 6 of 6 contact scenes (4 of 6 today).",
+      "evidence": "Live-world quality report.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-031",
+      "area": "render",
+      "challenge": "Sky model against a measured overcast sky",
+      "why_hard": "Analytic sky models are fitted to clear skies.",
+      "solution": "Fit a sky model to luminance measured from a fisheye or sky photo.",
+      "gate": "Sky luminance error <= 10% across the dome.",
+      "evidence": "Sky photo and a fit report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-032",
+      "area": "render",
+      "challenge": "Refraction in the live renderer",
+      "why_hard": "Live shading today handles opaque spheres only.",
+      "solution": "Analytic refraction for spheres with Fresnel and Beer absorption.",
+      "gate": "CIEDE2000 <= 1.5 against the path tracer on glass-ball scenes.",
+      "evidence": "Live-world quality report with glass scenes.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-033",
+      "area": "render",
+      "challenge": "Spectral rendering for dispersion",
+      "why_hard": "RGB rendering can't split light into a rainbow.",
+      "solution": "Hero-wavelength spectral sampling in the path tracer.",
+      "gate": "Prism dispersion angle within 0.1 degree of Snell's law with Cauchy coefficients.",
+      "evidence": "Analytic prism test.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-034",
+      "area": "render",
+      "challenge": "Subsurface scattering",
+      "why_hard": "Skin and wax look like plastic without light travelling under the surface.",
+      "solution": "Random-walk subsurface scattering with measured coefficients.",
+      "gate": "Diffusion profile within 5% of the measured profile for a reference material.",
+      "evidence": "Profile comparison report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-035",
+      "area": "render",
+      "challenge": "Thin-film iridescence",
+      "why_hard": "Soap films and oil change colour with angle.",
+      "solution": "Airy-summation thin-film Fresnel in the BSDF.",
+      "gate": "Reflectance spectrum within 2% of the analytic thin-film formula.",
+      "evidence": "Analytic test.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-036",
+      "area": "render",
+      "challenge": "Participating media",
+      "why_hard": "Fog and smoke need light scattered inside a volume.",
+      "solution": "Delta tracking with analytic transmittance checks.",
+      "gate": "Beam transmittance within 0.5% of Beer-Lambert in a homogeneous medium.",
+      "evidence": "Analytic test plus one captured fog photo.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-037",
+      "area": "render",
+      "challenge": "Water surface rendering",
+      "why_hard": "Water needs Fresnel, refraction, absorption and waves together.",
+      "solution": "Analytic wave spectrum with exact Fresnel and absorption.",
+      "gate": "CIEDE2000 <= 3 against a captured photo of still water.",
+      "evidence": "Photo and a scored report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-038",
+      "area": "render",
+      "challenge": "Hair and fur",
+      "why_hard": "Thousands of thin fibres scatter light along their length.",
+      "solution": "Fibre BSDF with a curve primitive in the kernel.",
+      "gate": "Energy conservation within 1% in a furnace test for fibres.",
+      "evidence": "Furnace test report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-039",
+      "area": "render",
+      "challenge": "Night scenes with emissive lights",
+      "why_hard": "Small bright lamps and dark surroundings break exposure and sampling.",
+      "solution": "Light-tree sampling and automatic exposure adaptation.",
+      "gate": "Noise at 64 spp within 2x of a daylight scene's noise at equal time.",
+      "evidence": "Night benchmark report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-040",
+      "area": "runtime",
+      "challenge": "1080p movie export at twice real time",
+      "why_hard": "1080p has 2.25x the pixels of 720p; today it runs at about 1.0-1.2x.",
+      "solution": "Tile reuse and unchanged-pixel reuse between frames in the native renderer.",
+      "gate": "1080p export at >= 2.0x real time with CIEDE2000 <= 1 against full re-render.",
+      "evidence": "Movie benchmark report on a stated machine.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-041",
+      "area": "runtime",
+      "challenge": "4K movie export at real time",
+      "why_hard": "4K has 9x the pixels of 720p.",
+      "solution": "Reuse plus SIMD and GPU paths.",
+      "gate": "4K export at >= 1.0x real time.",
+      "evidence": "Movie benchmark report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-042",
+      "area": "runtime",
+      "challenge": "Instant camera cut at 1080p",
+      "why_hard": "A cut must show a correct frame within one display frame; today p95 is 33 ms.",
+      "solution": "Precomputed acceleration structure and progressive refinement without pops.",
+      "gate": "p95 cut-to-first-correct-frame <= 16.7 ms at 1080p.",
+      "evidence": "Live-world timing report.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-043",
+      "area": "runtime",
+      "challenge": "Instant camera cut at 720p with margin",
+      "why_hard": "Today's p95 of 15-22 ms sits at the edge of one frame.",
+      "solution": "SIMD row shading and a warm cache.",
+      "gate": "p95 <= 12 ms at 720p over 1000 random cuts.",
+      "evidence": "Live-world timing report.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-044",
+      "area": "runtime",
+      "challenge": "Teleport determinism",
+      "why_hard": "A cut must show the same world whether you got there by flying or teleporting.",
+      "solution": "Camera reads the world state only; state hash checked on both paths.",
+      "gate": "State and frame hash identical for cut and fly-through to the same pose.",
+      "evidence": "Regression test.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-045",
+      "area": "runtime",
+      "challenge": "Frame reuse without visible error",
+      "why_hard": "Reusing pixels saves time but can leave stale colour.",
+      "solution": "Reuse only pixels whose rays hit unchanged geometry with unchanged light.",
+      "gate": "Reused frames within CIEDE2000 0.5 of a full render on every frame.",
+      "evidence": "Movie benchmark report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-046",
+      "area": "runtime",
+      "challenge": "Cheap-device runtime at 30 fps",
+      "why_hard": "A 2 GB phone-class device has little memory and slow cores.",
+      "solution": "Distilled scene plus a fixed-point path in the runtime.",
+      "gate": "30 fps at 360p on a stated low-end device.",
+      "evidence": "Device timing report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-047",
+      "area": "runtime",
+      "challenge": "Browser runtime parity",
+      "why_hard": "WebGPU and WASM differ from native maths.",
+      "solution": "Shared kernel compiled to WASM with the same tables.",
+      "gate": "Browser frame within CIEDE2000 1 of native on benchmark scenes.",
+      "evidence": "Browser comparison report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-048",
+      "area": "runtime",
+      "challenge": "Bounded memory for long exports",
+      "why_hard": "An hour-long export must not keep frames in memory.",
+      "solution": "Fixed-size batches with a bounded in-flight window.",
+      "gate": "Peak memory under 1 GB for a one-hour 640x360 export.",
+      "evidence": "Memory profile report.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-049",
+      "area": "runtime",
+      "challenge": "First pixel in under a second",
+      "why_hard": "Native build and table generation cost time on first run.",
+      "solution": "Cached builds and lazy tables.",
+      "gate": "Cold start to first frame <= 1 s on a warm cache and <= 5 s cold.",
+      "evidence": "Startup timing report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-050",
+      "area": "runtime",
+      "challenge": "Native build on every platform",
+      "why_hard": "The C kernel must build on Linux, macOS and Windows, x86 and ARM.",
+      "solution": "Compiler fallback chain and CI on each platform.",
+      "gate": "CI green on 4 platform targets with native enabled.",
+      "evidence": "CI matrix.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-051",
+      "area": "runtime",
+      "challenge": "Thread scaling",
+      "why_hard": "Memory bandwidth and load imbalance cap speedups.",
+      "solution": "Tile scheduling with work stealing.",
+      "gate": "Parallel efficiency >= 80% from 1 to 16 cores.",
+      "evidence": "Scaling report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-052",
+      "area": "runtime",
+      "challenge": "Steady frame pacing",
+      "why_hard": "Uneven frame times feel worse than a lower steady rate.",
+      "solution": "Fixed-budget rendering with progressive refinement.",
+      "gate": "p99 minus p50 frame time <= 2 ms over one minute of live view.",
+      "evidence": "Pacing report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-053",
+      "area": "runtime",
+      "challenge": "Energy per frame on battery",
+      "why_hard": "Fast on a plugged-in server is not fast on a laptop battery.",
+      "solution": "Measure joules per frame and pick a power-aware path.",
+      "gate": "Joules per frame reported on every runtime PR and never regress by more than 10%.",
+      "evidence": "Power measurement report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-054",
+      "area": "runtime",
+      "challenge": "Camera never clips into geometry",
+      "why_hard": "An instant cut can land the camera inside an object.",
+      "solution": "Resolve the pose against the kernel's distance field before showing the frame.",
+      "gate": "Zero frames rendered from inside geometry over 10000 random cuts.",
+      "evidence": "Regression test.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-055",
+      "area": "kernel",
+      "challenge": "Infinite zoom without pops",
+      "why_hard": "Level-of-detail switches cause visible jumps.",
+      "solution": "Continuous analytic detail read from one source of truth.",
+      "gate": "Zero frame-to-frame pops above 1% luminance over a 10^6 zoom range.",
+      "evidence": "Zoom sweep report.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-056",
+      "area": "kernel",
+      "challenge": "Exact detail at every scale",
+      "why_hard": "Baked levels of detail are copies that can disagree.",
+      "solution": "Evaluate geometry and material from the kernel at the pixel footprint.",
+      "gate": "No baked copies in the runtime and zoom sweep error <= 1% at every scale.",
+      "evidence": "Code check plus zoom report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-057",
+      "area": "kernel",
+      "challenge": "One source of truth for render, physics and animation",
+      "why_hard": "Each subsystem tends to keep its own copy of the world.",
+      "solution": "All subsystems read the same world state; a test fails on duplicated state.",
+      "gate": "A test proves render, physics and animation read the same object identities and values.",
+      "evidence": "Regression test.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-058",
+      "area": "kernel",
+      "challenge": "World stays alive through edits",
+      "why_hard": "Edits often reset or bake the simulation.",
+      "solution": "Identity-mapped edits applied to the running world without settling.",
+      "gate": "Momentum and identity of untouched bodies unchanged across 100 random live edits.",
+      "evidence": "Regression test.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-059",
+      "area": "kernel",
+      "challenge": "Undo and redo are exact",
+      "why_hard": "Floating-point state drifts after undo.",
+      "solution": "Edits stored as transactions with exact inverses and state hashes.",
+      "gate": "State hash after edit then undo equals the original for 1000 random edits.",
+      "evidence": "Regression test.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-060",
+      "area": "kernel",
+      "challenge": "Scrub the simulation backwards",
+      "why_hard": "Reversing a simulation with contacts is not stable.",
+      "solution": "Event-driven checkpoints with exact replay.",
+      "gate": "Scrub to any time gives the same state hash as a forward run.",
+      "evidence": "Regression test.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-061",
+      "area": "kernel",
+      "challenge": "Save and load round trip",
+      "why_hard": "Serialisation can lose precision or hidden state.",
+      "solution": "Canonical serialisation with a state hash.",
+      "gate": "Load of a saved live world gives the same hash and next frame.",
+      "evidence": "Regression test.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-062",
+      "area": "kernel",
+      "challenge": "Runtime consumes kernel transactions with no copy",
+      "why_hard": "A runtime cache can drift from the kernel after edits.",
+      "solution": "Runtime applies kernel transactions and checks the state hash after each.",
+      "gate": "Runtime and kernel hashes equal after every transaction in a 10000-edit run.",
+      "evidence": "Regression test against the kernel's transaction format.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-063",
+      "area": "physics",
+      "challenge": "Resting sphere-on-sphere contact",
+      "why_hard": "Stacked spheres press together, which event-driven impulses alone can't hold; today it is refused.",
+      "solution": "Contact manifold with complementarity solve for resting contacts beside event handling.",
+      "gate": "A stack of 3 spheres stays within 1e-6 m of rest for 60 s with zero penetration.",
+      "evidence": "Benchmark scene and report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-064",
+      "area": "physics",
+      "challenge": "Rolling with friction and spin",
+      "why_hard": "Real balls spin and roll, which changes bounce direction and speed.",
+      "solution": "Coulomb friction with angular momentum at each impact.",
+      "gate": "Ramp-roll time within 2% of a captured roll.",
+      "evidence": "Captured ramp video and a scored report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-065",
+      "area": "physics",
+      "challenge": "Exact box-box contact",
+      "why_hard": "Edge-edge and face-face cases are numerous and easy to miss.",
+      "solution": "Separating-axis contact with exact time of impact.",
+      "gate": "Zero penetration and energy error <= 1e-9 on box drop scenes.",
+      "evidence": "Benchmark scenes.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-066",
+      "area": "physics",
+      "challenge": "Continuous collision for convex shapes",
+      "why_hard": "Fast objects tunnel through thin ones between steps.",
+      "solution": "Conservative advancement on convex support functions.",
+      "gate": "Zero tunnelling at any speed on a thin-wall benchmark.",
+      "evidence": "Benchmark report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-067",
+      "area": "physics",
+      "challenge": "Continuous collision for any shape",
+      "why_hard": "General shapes have no closed-form time of impact.",
+      "solution": "Conservative advancement on the kernel's signed distance fields.",
+      "gate": "Zero tunnelling on 100 random shape pairs at up to 100 m/s.",
+      "evidence": "Benchmark report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-068",
+      "area": "physics",
+      "challenge": "Stable stacking of 100 boxes",
+      "why_hard": "Errors accumulate and stacks jitter or collapse.",
+      "solution": "Exact contact with a warm-started solver and sleeping.",
+      "gate": "Drift under 1 mm over one hour of simulated time.",
+      "evidence": "Benchmark report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-069",
+      "area": "physics",
+      "challenge": "Energy conservation over a million events",
+      "why_hard": "Tiny per-event errors add up.",
+      "solution": "Closed-form flights and exact impulses.",
+      "gate": "Energy error <= 1e-9 relative after 1e6 elastic events.",
+      "evidence": "Benchmark report.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-070",
+      "area": "physics",
+      "challenge": "Bitwise deterministic physics",
+      "why_hard": "Different machines order floating-point operations differently.",
+      "solution": "Fixed operation order and no fused multiply-add differences.",
+      "gate": "Identical state hashes on 3 machines after 1e5 events.",
+      "evidence": "CI hashes.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-071",
+      "area": "physics",
+      "challenge": "Infinitely many bounces in finite time",
+      "why_hard": "A ball's bounces accumulate before it comes to rest.",
+      "solution": "Closed-form bounce series and a switch to rest at the accumulation time.",
+      "gate": "Rest time within 1e-9 s of the geometric series sum.",
+      "evidence": "Analytic test.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-072",
+      "area": "physics",
+      "challenge": "Cloth drape matches a capture",
+      "why_hard": "Fabric stiffness and friction vary and are hard to measure.",
+      "solution": "Fit bending and stretch from a captured drape, then predict a new drape.",
+      "gate": "Silhouette IoU >= 0.9 on a held-out drape photo.",
+      "evidence": "Drape photos and a scored report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-073",
+      "area": "physics",
+      "challenge": "Cloth self-collision without penetration",
+      "why_hard": "Folds make cloth collide with itself constantly.",
+      "solution": "Continuous self-collision with an impact-zone solve.",
+      "gate": "Zero self-penetration over a 10 s crumple test.",
+      "evidence": "Benchmark report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-074",
+      "area": "physics",
+      "challenge": "Soft bodies preserve volume",
+      "why_hard": "Simple soft bodies shrink or inflate under load.",
+      "solution": "Volume constraints in a finite-element solver.",
+      "gate": "Volume error <= 0.5% under compression.",
+      "evidence": "Benchmark report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-075",
+      "area": "physics",
+      "challenge": "Dam break against experiment",
+      "why_hard": "Free-surface fluids are chaotic and hard to validate.",
+      "solution": "Particle or grid fluid solver checked against published dam-break data.",
+      "gate": "Front position within 5% of the published experiment over time.",
+      "evidence": "Comparison report with the data source cited.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-076",
+      "area": "physics",
+      "challenge": "Fracture",
+      "why_hard": "Breaking objects need crack paths that look physical.",
+      "solution": "Energy-based fracture on the kernel's geometry.",
+      "gate": "Fragment mass sums to the original within 1e-9 and no penetration after breaking.",
+      "evidence": "Benchmark report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-077",
+      "area": "physics",
+      "challenge": "Joints and ragdolls",
+      "why_hard": "Chains of joints drift apart and explode.",
+      "solution": "Reduced-coordinate articulated bodies.",
+      "gate": "Joint separation <= 1e-6 m over 60 s of a falling ragdoll.",
+      "evidence": "Benchmark report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-078",
+      "area": "physics",
+      "challenge": "Vehicle tyres",
+      "why_hard": "Tyre forces are nonlinear and depend on slip.",
+      "solution": "Brush or Pacejka tyre model in the contact solver.",
+      "gate": "Braking distance within 5% of a published vehicle test.",
+      "evidence": "Comparison report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-079",
+      "area": "physics",
+      "challenge": "Mid-flight edits keep momentum",
+      "why_hard": "Editing a world can swap or reset the motion of other bodies.",
+      "solution": "Identity-mapped edits with no settling of unaffected bodies.",
+      "gate": "Untouched bodies keep velocity within 1e-12 across edits.",
+      "evidence": "Regression test.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-080",
+      "area": "physics",
+      "challenge": "Rain collides with the world",
+      "why_hard": "Thousands of fast particles must hit thin geometry.",
+      "solution": "Particle continuous collision against the distance field.",
+      "gate": "Zero particles pass through geometry in a 10 s storm.",
+      "evidence": "Benchmark report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-081",
+      "area": "physics",
+      "challenge": "Smoke and fire",
+      "why_hard": "Buoyant flows need fine grids and stable advection.",
+      "solution": "Stable fluid solver with temperature and combustion terms.",
+      "gate": "Plume rise height within 10% of a published buoyant-plume correlation.",
+      "evidence": "Comparison report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-082",
+      "area": "physics",
+      "challenge": "Terrain changes stay alive",
+      "why_hard": "Erosion and digging change geometry that other systems read.",
+      "solution": "Terrain edits as kernel transactions with physics and render reading the same field.",
+      "gate": "No stale collision or shading after 1000 terrain edits.",
+      "evidence": "Regression test.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-083",
+      "area": "animation",
+      "challenge": "Walk and jump on the reference character",
+      "why_hard": "Zero defects on the mannequin doesn't prove it for a real character mesh.",
+      "solution": "Bind the reference mesh and run the same 8 defect detectors and surface gates.",
+      "gate": "Zero animation and surface defects on the reference character's walk and jump.",
+      "evidence": "forge.animate report on the reference mesh.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-084",
+      "area": "animation",
+      "challenge": "One-shot character in under a second",
+      "why_hard": "Text to a rigged, animated character normally takes minutes.",
+      "solution": "Parametric body and rig from typed parts, validated by the defect detectors.",
+      "gate": "Typed description to validated GLB in < 1 s with zero defects.",
+      "evidence": "Timing and defect report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-085",
+      "area": "animation",
+      "challenge": "Feet planted on uneven ground",
+      "why_hard": "Flat-ground walks float or sink on slopes and steps.",
+      "solution": "Foot IK against the kernel's ground field.",
+      "gate": "Zero floating and ground-penetration defects on a stair and slope course.",
+      "evidence": "Defect report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-086",
+      "area": "animation",
+      "challenge": "Retarget captured motion to any skeleton",
+      "why_hard": "Different proportions break foot contacts and joint limits.",
+      "solution": "Contact-preserving retargeting with IK correction.",
+      "gate": "Zero defects after retargeting a captured clip to 3 skeletons.",
+      "evidence": "Defect report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-087",
+      "area": "animation",
+      "challenge": "Weighted glTF skin export",
+      "why_hard": "Rigid parts crease at joints; real characters need weighted skins.",
+      "solution": "Export JOINTS_0 and WEIGHTS_0 with inverse bind matrices.",
+      "gate": "Khronos validator 0 errors and vertex round trip <= 1e-5 m.",
+      "evidence": "Validator report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-088",
+      "area": "animation",
+      "challenge": "Animated GLB other tools can play",
+      "why_hard": "Other players cull, wind and interpret files differently.",
+      "solution": "Outward winding, double-sided garments and validator checks.",
+      "gate": "Khronos validator 0 errors and 0 warnings and round trip <= 1e-6 m.",
+      "evidence": "Validator report.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-089",
+      "area": "animation",
+      "challenge": "Clothes come off the body cleanly",
+      "why_hard": "Baked-in clothing can't be swapped without reworking the body.",
+      "solution": "Garments as separate parts bound to the same rig.",
+      "gate": "Removing a garment changes no body vertex.",
+      "evidence": "Regression test.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-090",
+      "area": "animation",
+      "challenge": "Garments never pass through the body",
+      "why_hard": "Animation pushes cloth into the body at joints.",
+      "solution": "Closest-face signed distance gate on every frame.",
+      "gate": "Zero cloth-through-body frames on the reference character's walk and jump.",
+      "evidence": "Surface defect report.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-091",
+      "area": "animation",
+      "challenge": "Facial blendshapes",
+      "why_hard": "Faces need many small, combined deformations.",
+      "solution": "Blendshape export with morph targets and a correctness check.",
+      "gate": "Morph round trip <= 1e-5 m and zero mesh tears.",
+      "evidence": "Validator report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-092",
+      "area": "animation",
+      "challenge": "Hands grasp without interpenetration",
+      "why_hard": "Fingers clip into held objects.",
+      "solution": "Contact-aware hand IK against the object's distance field.",
+      "gate": "Penetration <= 0.5 mm on 20 grasp tests.",
+      "evidence": "Defect report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-093",
+      "area": "animation",
+      "challenge": "Physically balanced locomotion",
+      "why_hard": "Keyframed walks don't react to pushes.",
+      "solution": "Controller driving the ragdoll to track the walk.",
+      "gate": "Character recovers from a 50 N push in 9 of 10 trials.",
+      "evidence": "Simulation report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-094",
+      "area": "animation",
+      "challenge": "Crowds in real time",
+      "why_hard": "Many characters multiply skinning and animation cost.",
+      "solution": "Instanced skinning and shared motion data.",
+      "gate": "1000 animated characters at 30 fps on a stated machine.",
+      "evidence": "Timing report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-095",
+      "area": "animation",
+      "challenge": "Blending without foot slide",
+      "why_hard": "Blending walk and run makes feet skate.",
+      "solution": "Phase-aligned blending with contact locks.",
+      "gate": "Zero foot-slide defects through walk-run-walk transitions.",
+      "evidence": "Defect report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-096",
+      "area": "animation",
+      "challenge": "Typed edit changes the motion",
+      "why_hard": "A request like 'make him run' must update the motion quickly and correctly.",
+      "solution": "Typed edits map to motion parameters validated by the detectors.",
+      "gate": "Edit to validated motion in < 1 s with zero defects.",
+      "evidence": "Timing and defect report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-097",
+      "area": "export",
+      "challenge": "Universal Scene Description round trip",
+      "why_hard": "USD has many schemas and variants.",
+      "solution": "Export and import of geometry, materials and animation with a diff check.",
+      "gate": "Round trip with zero lost objects and geometry error <= 1e-6 m.",
+      "evidence": "Round-trip report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-098",
+      "area": "export",
+      "challenge": "Unity and Unreal import parity",
+      "why_hard": "Each engine interprets materials and units differently.",
+      "solution": "glTF export with engine-specific checks.",
+      "gate": "Imported frame CIEDE2000 <= 3 against FORGE's render in both engines.",
+      "evidence": "Import comparison report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-099",
+      "area": "export",
+      "challenge": "Blender parity matrix",
+      "why_hard": "Blender has hundreds of features; parity needs evidence per feature.",
+      "solution": "One scored scene per Blender feature, tracked in a table.",
+      "gate": "Matrix lists >= 100 features, each with a scored scene and status.",
+      "evidence": "Matrix file and scores.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-100",
+      "area": "export",
+      "challenge": "Render Blender scenes identically",
+      "why_hard": "Blender's materials don't map one to one to glTF.",
+      "solution": "Import .blend through glTF export and compare renders.",
+      "gate": "CIEDE2000 <= 2 against Cycles on 10 scenes.",
+      "evidence": "Comparison report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-101",
+      "area": "export",
+      "challenge": "Simulation caches",
+      "why_hard": "Other tools need baked simulation results for playback.",
+      "solution": "Alembic or point-cache export from the live world, kept as an output only.",
+      "gate": "Cache playback matches the live world within 1e-6 m.",
+      "evidence": "Round-trip report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-102",
+      "area": "export",
+      "challenge": "HDR video export",
+      "why_hard": "PQ and HLG need exact transfer functions and metadata.",
+      "solution": "HDR encode path with exact transfer and tags.",
+      "gate": "Decoded luminance within 1% of rendered luminance.",
+      "evidence": "Encode round-trip report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-103",
+      "area": "export",
+      "challenge": "Impact sounds in sync",
+      "why_hard": "Sound must land on the exact frame of each contact.",
+      "solution": "Emit audio events from the contact solver's exact impact times.",
+      "gate": "Audio onset within 1 ms of each impact time.",
+      "evidence": "Sync report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-104",
+      "area": "export",
+      "challenge": "Impact sound matches a recording",
+      "why_hard": "Real impact sounds depend on material and size.",
+      "solution": "Modal synthesis fitted to a recorded impact.",
+      "gate": "Spectral distance below a set threshold against a held-out recording.",
+      "evidence": "Recordings and a scored report.",
+      "status": "FAIL"
+    },
+    {
+      "id": "ENG-105",
+      "area": "distill",
+      "challenge": "10 GB asset distilled to megabytes",
+      "why_hard": "Big assets carry detail the viewer never sees.",
+      "solution": "View-dependent distillation with a measured quality budget.",
+      "gate": "Output <= 1% of input size with SSIM >= 0.97 on 20 views.",
+      "evidence": "Distillation report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-106",
+      "area": "distill",
+      "challenge": "Geometry compression with an error bound",
+      "why_hard": "Quantisation can crack meshes.",
+      "solution": "Watertight quantisation with a stated error bound.",
+      "gate": "Max vertex error <= the stated bound and zero cracks.",
+      "evidence": "Compression report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-107",
+      "area": "distill",
+      "challenge": "Progressive streaming",
+      "why_hard": "Users shouldn't wait for the whole asset.",
+      "solution": "Coarse-to-fine streaming with no pops.",
+      "gate": "First frame from the first 5% of data and no pop above 1% luminance.",
+      "evidence": "Streaming report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-108",
+      "area": "distill",
+      "challenge": "Texture compression per device",
+      "why_hard": "ASTC and BC formats lose quality differently.",
+      "solution": "Per-device codec choice with a quality gate.",
+      "gate": "SSIM >= 0.97 against uncompressed textures per format.",
+      "evidence": "Compression report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-109",
+      "area": "bench",
+      "challenge": "Comparison against the largest AI",
+      "why_hard": "The law says compare against the largest AI, never humans.",
+      "solution": "Same prompt to FORGE and the largest available video or 3D model, scored by the same harness.",
+      "gate": "Every engineering PR reports the comparator, its score and FORGE's score.",
+      "evidence": "PR reports.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-110",
+      "area": "bench",
+      "challenge": "AI cost on every PR",
+      "why_hard": "Cheap results must be shown to be cheap.",
+      "solution": "Record tokens, model tier and cost for each gate.",
+      "gate": "Every engineering PR reports model tier, wall clock and AI cost.",
+      "evidence": "PR reports.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-111",
+      "area": "bench",
+      "challenge": "A small model reaches the same score",
+      "why_hard": "Frontier models can hide weak engines.",
+      "solution": "Drive the engine with a small model through the same actions.",
+      "gate": "Small-model scores within 2 points of the frontier model's on the benchmark.",
+      "evidence": "Benchmark report.",
+      "status": "OPEN"
+    },
+    {
+      "id": "ENG-112",
+      "area": "bench",
+      "challenge": "Scores from reference-free metrics",
+      "why_hard": "Human-judged scores can't run in CI.",
+      "solution": "Score axes from closed-form references and measured capture only.",
+      "gate": "Every Reality Score axis names its reference and none uses human ratings.",
+      "evidence": "Harness documentation and tests.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-113",
+      "area": "bench",
+      "challenge": "Benchmark runs in CI under ten minutes",
+      "why_hard": "A slow benchmark stops being run.",
+      "solution": "Small but sufficient scenes and cached tables.",
+      "gate": "forge.bench completes in CI in under 10 minutes.",
+      "evidence": "CI timing.",
+      "status": "SYNTHETIC-ONLY"
+    },
+    {
+      "id": "ENG-114",
+      "area": "bench",
+      "challenge": "No score may drop",
+      "why_hard": "Regressions slip in when nobody compares scores between commits.",
+      "solution": "Store the last scores and fail CI on any drop beyond noise.",
+      "gate": "CI fails when any benchmark score drops by more than 0.5.",
+      "evidence": "CI check.",
+      "status": "OPEN"
+    }
+  ]
+}
