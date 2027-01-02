@@ -1,0 +1,66 @@
+# FORGE v0.2 reality test (b): macro machined bolt + hex nut + washer + ring wrench
+# on a scarred steel plate, Infinite-Desk class. Real thread geometry, anisotropic
+# brushed steel, edge wear, softbox reflections, shallow depth of field.
+smooth(35)
+
+# ---- steel plate: brushed, scarred, counterbored holes, oil staining
+_holes = [(x, y) for x in (-0.4, 0.4) for y in (-0.27, 0.27)]
+_plate = box(0.92, 0.66, 0.032, z0=-0.032) | bevel(all, 0.004, segs=2)
+_plate = _plate | cut(join([cyl(0.011, 0.06, segs=32, at=(x, y, 0)) for (x, y) in _holes]))
+_plate = _plate | cut(join([cone(0.011, 0.019, 0.01, segs=32) | move(x, y, -0.006) for (x, y) in _holes]))
+plate = _plate | mat("brushed_steel", color=(0.4, 0.41, 0.43), roughness=0.34, aniso=0.9,
+  rough_var=0.55, wear=0.35, dirt=0.28, shader="noise", color2=(0.35, 0.36, 0.38), scale=750, bump=0.03)
+# dark oil sheen patches (thin clearcoat discs sunk into the plate top)
+oil = join([cyl(0.06, 0.0012, segs=40) | scale(1.5, 0.8, 1) | move(-0.16, 0.16, 0.0004),
+            
+            cyl(0.04, 0.0012, segs=32) | move(0.05, 0.19, 0.0004)]) | mat("oil", color=(0.13, 0.12, 0.11),
+  roughness=0.14, clearcoat=1, metallic=0.1, rough_var=0.4)
+
+# ---- the bolt, built along +z then laid down: hex head, washer face, shank, real thread
+def steel(m, c, r) = mat(m, "steel", color=c, roughness=r, aniso=0.7, rough_var=0.65, wear=0.55, dirt=0.45)
+_head = polygon(6, 0.046, 0.034) | bevel(all, 0.0035, segs=2) | move(0, 0, 0.017)
+_wface = cyl(0.041, 0.004, segs=48) | move(0, 0, 0.036)
+_shank = cyl(0.026, 0.235, segs=64) | move(0, 0, 0.038 + 0.1175)
+_thread = thread(0.0235, 0.0285, pitch=0.0062, turns=24, segs=56) | align_z0(0.105)
+_tip = cone(0.026, 0.014, 0.014, segs=48) | move(0, 0, 0.28)
+bolt = join(_head, _wface, _shank, _thread, _tip) | rot(0, 90, 0) | rot(0, 0, -16) | move(-0.2, 0.06, 0.047) | steel((0.62, 0.64, 0.67), 0.3)
+# washer under the head
+washer = pipe(0.05, 0.028, 0.007, segs=64) | bevel(all, 0.0018, segs=2) | rot(0, 90, 0) | rot(0, 0, -16) | move(-0.193, 0.058, 0.047) | steel((0.55, 0.57, 0.6), 0.36)
+
+# ---- hex nut threaded on the shank, chamfered faces, wrench flats worn bright
+_nut = polygon(6, 0.047, 0.042) | bevel(all, 0.004, segs=2)
+_nut = _nut | cut(cyl(0.027, 0.07, segs=48))
+_nut = _nut | add(cone(0.04, 0.033, 0.006, segs=48) | move(0, 0, 0.021)) | add(cone(0.033, 0.04, 0.006, segs=48) | move(0, 0, -0.021))
+nut = _nut | rot(0, 90, 0) | rot(0, 0, -16) | move(-0.01, 0.006, 0.047) | steel((0.58, 0.6, 0.63), 0.27)
+
+# ---- ring spanner gripping the nut, handle rising up-right; small ring at far end
+_ring = torus(0.053, 0.0155, segs=64, rings=20) | scale(1, 1, 0.62)
+_handle = loft([(0.03, [(-0.021, -0.009), (0.021, -0.009), (0.021, 0.009), (-0.021, 0.009)]),
+                (0.16, [(-0.017, -0.0075), (0.017, -0.0075), (0.017, 0.0075), (-0.017, 0.0075)]),
+                (0.27, [(-0.02, -0.008), (0.02, -0.008), (0.02, 0.008), (-0.02, 0.008)])], segs=4) | rot(0, 90, 0)
+# loft runs along z; after rot the handle runs along +x in the ring plane
+_small = torus(0.032, 0.012, segs=48, rings=16) | scale(1, 1, 0.6) | move(0.3, 0, 0)
+_wrench = join(_ring, _handle | move(0.0, 0, 0), _small)
+wrench = _wrench | rot(0, 0, 218) | rot(0, 90, 0) | rot(0, 0, -16) | move(-0.01, 0.006, 0.047) | mat("chrome_steel",
+  color=(0.7, 0.72, 0.75), roughness=0.22, aniso=0.8, rough_var=0.5, wear=0.6, dirt=0.35)
+
+marking = text3d("24", size=0.02, depth=0.0015) | rot(0, 0, -90) | move(0.17, 0, 0.009) | rot(0, 0, 218) | rot(0, 90, 0) | rot(0, 0, -16) | move(-0.01, 0.006, 0.047) | mat("engrave", color=(0.25, 0.26, 0.28), metallic=0.9, roughness=0.5)
+# ---- loose hardware: second nut + washers foreground, upright bolt behind (DOF)
+loose_nut = _nut | rot(24, 12, 40) | move(0.27, 0.02, 0.03) | steel((0.5, 0.52, 0.55), 0.34)
+loose_washers = join(pipe(0.046, 0.026, 0.006, segs=56) | rot(4, -3, 0) | move(0.17, -0.13, 0.004),
+                     pipe(0.046, 0.026, 0.006, segs=56) | rot(-6, 5, 20) | move(0.205, -0.105, 0.01)) | steel((0.56, 0.58, 0.61), 0.32)
+# metal shavings: tiny curled arcs scattered near the nut
+shavings = join([arc_tube((0, 0, 0), 0.008 + 0.004 * rand(i), start=0, end=200 + 120 * rand(i, seed=2), r=0.0007) |
+                 rot(90 * rand(i, seed=3), 0, 360 * rand(i, seed=4)) | move(-0.12 + 0.3 * rand(i, seed=5), -0.1 + 0.22 * rand(i, seed=6), 0.003)
+                 for i in range(10)]) | steel((0.6, 0.62, 0.65), 0.3)
+
+# ---- dark cyclorama + softbox rig (the reflections ARE the product shot)
+_prof = [(-4, -0.06), (1.2, -0.06)] + [(1.2 + 1.6 * sin(radians(a)), 1.54 - 1.6 * cos(radians(a))) for a in range(5, 90, 5)] + [(2.8, 1.54), (2.8, 4), (2.86, 4), (2.86, 1.54)] + [(1.2 + 1.66 * sin(radians(a)), 1.54 - 1.66 * cos(radians(a))) for a in range(85, 0, -5)] + [(1.2, -0.12), (-4, -0.12)]
+backdrop = extrude2d(_prof, -6, 6) | rot(90, 0, 90) | move(0, 0, 0.03) | mat(color=(0.1, 0.105, 0.12), roughness=0.85, rough_var=0.4)
+light("area", at=(-0.55, -0.5, 0.85), look=(0, 0, 0.03), size=(0.85, 0.4), power=34, color=(1, 0.96, 0.9))
+light("area", at=(0.75, -0.25, 0.3), look=(0, 0, 0.03), size=(0.08, 0.7), power=14, color=(0.85, 0.92, 1))
+light("area", at=(0.1, 0.75, 0.65), look=(0, 0, 0.05), size=0.5, power=20, color=(0.95, 0.97, 1))
+light("point", at=(-0.35, 0.45, 0.18), power=1.6, color=(1, 0.8, 0.55), radius=0.02)
+world(color=(0.16, 0.17, 0.2), strength=0.7)
+camera((0.28, -0.52, 0.32), (-0.03, 0.02, 0.07), fov=38, aperture=0.013, focus=0.61)
+render(size=(1920, 1080), spp=20, bounces=6, ground=false, lens=0.55, bloom=0.25)

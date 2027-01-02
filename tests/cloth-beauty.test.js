@@ -1,0 +1,12 @@
+'use strict';const assert=require('assert');const B=require('../src/cloth-beauty.js');
+assert.strictEqual(B.weaveOver(0,0),true);assert.strictEqual(B.weaveOver(1,0),false);
+assert.strictEqual(B.weaveOver(2,2),true);
+const n=B.threadNormal(0,true,true);assert.ok(Math.abs(Math.hypot(...n)-1)<1e-9,'unit normal');
+assert.ok(B.threadNormal(0,true,true)[2]>B.threadNormal(0.9,true,true)[2],'cylinder falls off');
+const spec=B.fibreSpec([0,1,0],[0,0,1],[0,0,1],40);
+assert.ok(spec>0.9,'fibre highlight across tangent');
+const dry=B.skinShade(0.2,0.5,0.2,0),wet=B.skinShade(0.2,0.5,0.2,1);
+assert.ok(wet.spec>dry.spec,'wet skin shines more');
+assert.ok(B.skinShade(0,0.5,1,0).r>B.skinShade(0,0.5,0,0).r,'redness bleeds red');
+assert.strictEqual(B.coc(1,1,0.5),0);assert.ok(B.coc(1.2,1,0.5)>B.coc(1.05,1,0.5),'coc grows off focus');
+console.log('cloth-beauty PASS');

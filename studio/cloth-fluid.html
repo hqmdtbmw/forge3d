@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>FORGE cloth+fluid — grab, pull, tear, soak</title>
+<style>body{background:#171110;color:#f5ead9;font:16px system-ui;margin:20px}canvas{background:#2a1c18;border-radius:14px;cursor:grab;touch-action:none}button{background:#ffd640;border:0;padding:10px 16px;border-radius:9px;font-weight:700;margin:6px 6px 12px 0}</style>
+<h1>FORGE cloth + fluid</h1><p>Drag on the nylon to grab and pull until it tears. Soak / stain buttons feed the wetness fields. Threads, wicking, skin beading, compression are simulated live (XPBD).</p>
+<button id="soak">Soak</button><button id="stain">Viscous stain</button><button id="reset">Reset</button><span id="hud"></span><br>
+<canvas id="cv" width="1100" height="780"></canvas>
+<script src="../src/cloth-fluid.js"></script><script>
+let c;const cv=document.getElementById('cv'),x=cv.getContext('2d');let drag=null;
+function reset(){c=ForgeClothFluid.createCloth({fabric:'nylon',seed:11});ForgeClothFluid.soak(c,22,16,.9,6);ForgeClothFluid.stain(c,19,14,.95,4);}
+reset();soak.onclick=()=>ForgeClothFluid.soak(c,22,15,.8,6);
+stain.onclick=()=>ForgeClothFluid.stain(c,20,14,.9,4);resetBtn=document.getElementById('reset');resetBtn.onclick=reset;
+const proj=q=>[550+q.x*3600,390-q.y*2100];
+cv.onpointerdown=e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+ let best=1e9,bq=null;c.p.forEach(q=>{const[a,b]=proj(q),d=(a-mx)**2+(b-my)**2;if(d<best){best=d;bq=q;}});
+ drag={x:mx,y:my};ForgeClothFluid.grab(c,bq.i,bq.j,4);cv.setPointerCapture(e.pointerId);};
+cv.onpointermove=e=>{if(!drag)return;const r=cv.getBoundingClientRect();
+ ForgeClothFluid.pull(c,(e.clientX-r.left-drag.x)/3600,-(e.clientY-r.top-drag.y)/2100,Math.hypot(e.clientX-r.left-drag.x,e.clientY-r.top-drag.y)/5200);};
+cv.onpointerup=()=>{drag=null;ForgeClothFluid.pull(c,0,0,0);};
+function frame(){const t0=performance.now();ForgeClothFluid.step(c,1/60);
+ x.clearRect(0,0,1100,780);const g=x.createLinearGradient(180,0,920,0);
+ g.addColorStop(0,'#6e4234');g.addColorStop(.42,'#d99a76');g.addColorStop(1,'#5e382c');
+ x.fillStyle=g;x.beginPath();x.ellipse(550,390,370,390,0,0,7);x.fill();
+ const torn=new Set(c.cons.filter(k=>!k.alive).map(k=>k.a+'-'+k.b));
+ for(let j=0;j<c.ny-1;j++)for(let i=0;i<c.nx-1;i++){const ids=[c.idx(i,j),c.idx(i+1,j),c.idx(i+1,j+1),c.idx(i,j+1)];
+  if(ids.reduce((a,k)=>a+c.p[k].damage,0)/4>.72)continue;
+  const wet=ids.reduce((a,k)=>a+c.p[k].wet,0)/4,st=ids.reduce((a,k)=>a+c.p[k].stain,0)/4;
+  x.fillStyle=`rgba(${205-110*wet+60*st},${168-95*wet-30*st},${160-90*wet-70*st},${.34+.4*Math.min(1,wet)})`;
+  x.beginPath();ids.forEach((k,n)=>{const[a,b]=proj(c.p[k]);n?x.lineTo(a,b):x.moveTo(a,b);});x.closePath();x.fill();}
+ x.strokeStyle='rgba(245,232,214,.55)';x.lineWidth=1;
+ c.cons.forEach(k=>{if(!k.alive||k.type!=='stretch')return;const[a,b]=proj(c.p[k.a]),[d,e]=proj(c.p[k.b]);
+  x.beginPath();x.moveTo(a,b);x.lineTo(d,e);x.stroke();});
+ c.p.forEach(q=>{if(q.skinWet>.12&&q.damage>.25){const[a,b]=proj(q);
+  x.fillStyle='rgba(220,238,244,.75)';x.beginPath();x.arc(a,b,3+q.skinWet*4,0,7);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.arc(a-1.5,b-1.5,1.4,0,7);x.fill();}});
+ x.strokeStyle='rgba(250,240,222,.9)';x.lineWidth=1.6;
+ c.threads.forEach(th=>{const[a,b]=proj(th);x.beginPath();x.moveTo(a,b);
+  x.quadraticCurveTo(a+th.dx*th.len*1800,b-th.dy*th.len*1100+14,a+th.dx*th.len*3600,b-th.dy*th.len*2100+30);x.stroke();});
+ const a=ForgeClothFluid.audit(c);
+ hud.textContent=` torn ${a.torn} · threads ${a.threads} · wet ${a.wetCells} · beads ${a.beadCells} · compression ${a.maxCompressionMm}mm · step ${(performance.now()-t0).toFixed(1)}ms`;
+ requestAnimationFrame(frame);}frame();
+</script>

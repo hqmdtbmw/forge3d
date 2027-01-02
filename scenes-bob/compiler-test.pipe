@@ -1,0 +1,10 @@
+# FORGE hyperreal compile: compiler-test
+# small model selected semantics; engine enforced bevels/materials/light/camera
+world(top=(0.767,0.827,0.931), horizon=(0.955,0.955,0.964), bottom=(0.485,0.485,0.485), strength=0.6)
+light("area", at=(-2.5, -3.0, 3.5), look=(0,0,0.4), size=2.0, power=250)
+light("area", at=(3.0, 2.0, 2.0), look=(0,0,0.5), size=1.0, power=80, color=(0.906,0.945,1))
+plate = box(1.6, 1.1, 0.08) | bevel(all, 0.01, segs=3) | move(0, 0, 0.04) | mat("brushed_steel", roughness=0.28, aniso=0.85, rough_var=0.35, wear=0.35, dirt=0.25, edge=(0.9,0.92,0.95))
+ball = sphere(0.24, segs=64) | move(-0.35, 0, 0.32) | mat("chrome", roughness=0.16, rough_var=0.25, wear=0.3, dirt=0.2)
+block = box(0.45, 0.45, 0.45) | bevel(all, 0.02, segs=3) | rot(0, 0, 24) | move(0.38, 0.05, 0.305) | mat("steel", color="#2b2b2e", roughness=0.62, rough_var=0.7, wear=0.8, dirt=0.85, bump=4, shader="noise", color2="#4a3423", scale=22)
+camera((1.4, -1.8, 1), (0, 0, 0.25), fov=32, aperture=0.018, focus=2.4005)
+render(size=(960, 540), spp=24, bounces=8, denoise=true, tonemap="aces", lens=0.35, ground=false)
