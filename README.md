@@ -8,6 +8,9 @@ Target: full Blender/Houdini/Maya/Unreal parity-and-beyond at ~1% of their power
 
 See `docs/architecture.md` for the full plan.
 
+[Persistent dissection](docs/persistent-dissection.md) binds wireframe edits to
+canonical graph history and archived assets. It is not a visual or physical proof.
+
 The [compiler/kernel challenge registry](docs/compiler-challenge-registry.md) lists
 machine-readable CMP challenges, proposed gates and evidence needs. Run
 `python -m forge.challenge_registry`. Registry validation is not physical proof.
