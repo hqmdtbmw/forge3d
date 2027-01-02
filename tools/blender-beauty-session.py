@@ -3,6 +3,8 @@ import argparse
 import hashlib
 import json
 import math
+import os
+from datetime import datetime, timezone
 from pathlib import Path
 import sys
 import time
@@ -26,7 +28,7 @@ def stats(xs):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("--out",type=Path,required=True)
-    p.add_argument("--cohort",choices=("warm_edit","warm_camera"),required=True)
+    p.add_argument("--cohort",choices=("warm_edit","warm_camera","both"),required=True)
     p.add_argument("--runs",type=int,default=20);a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
     if not 2<=a.runs<=100:raise ValueError("2–100 runs required")
     out=a.out.resolve()
@@ -50,34 +52,47 @@ def main():
         if inp.is_linked:nt.links.new(inp.links[0].from_socket,mix.inputs[1])
         else:mix.inputs[1].default_value=inp.default_value
         nt.links.new(mix.outputs[0],inp);controls.append(mix)
-    def set_state(i):
+    def set_state(i,cohort):
         tint=((1,1,1,1) if i%2==0 else (.35,.55,1,1))
-        for n in controls:n.inputs[2].default_value=tint
+        for n in controls:n.inputs[2].default_value=tint if cohort=="warm_edit" else (1,1,1,1)
         camera.matrix_world=original_cam.copy()
-        if a.cohort=="warm_camera" and i%2:
+        if cohort=="warm_camera" and i%2:
             loc=camera.location.copy();loc.x=-loc.x;camera.location=loc
-            camera.rotation_euler=(Vector((0,0,.86))-loc).to_track_quat("-Z","Y").to_euler()
-        if a.cohort=="warm_camera":
-            for n in controls:n.inputs[2].default_value=(1,1,1,1)
+            camera.rotation_euler=(Vector((.06,0,.92))-loc).to_track_quat("-Z","Y").to_euler()
         bpy.context.view_layer.update()
     def render(name):
         scene.render.filepath=str(out/name)
         bpy.ops.render.render(write_still=True)
         return sha(out/name)
+    def load():
+        return {"loadavg":list(os.getloadavg()) if hasattr(os,"getloadavg") else None,
+                "cpu_process_s":time.process_time(),"utc":datetime.now(timezone.utc).isoformat()}
     # Explicit full-quality warmup, not included in measured samples.
-    set_state(0);t=time.perf_counter();warm_hash=render("warmup.png");warm_ms=(time.perf_counter()-t)*1000
+    set_state(0,"warm_edit");t=time.perf_counter()
+    warm_hash=render("warmup.png");warm_ms=(time.perf_counter()-t)*1000
     rows=[]
+    deadline=os.environ.get("FORGE_BENCH_DEADLINE_UTC")
+    cutoff=datetime.fromisoformat(deadline).timestamp() if deadline else None
+    cohorts=("warm_edit","warm_camera") if a.cohort=="both" else (a.cohort,)
     for i in range(a.runs):
-        t=time.perf_counter();set_state(i+1)
-        name=f"frame-{i:03d}.png";h=render(name);elapsed=(time.perf_counter()-t)*1000
-        rows.append({"run":i+1,"frame":name,"sha256":h,"host_complete_ms":elapsed})
+        for cohort in cohorts:
+            if cutoff is not None and time.time()>=cutoff:break
+            before=load();t=time.perf_counter();set_state(i+1,cohort)
+            name=f"{cohort}-{i:03d}.png";h=render(name);elapsed=(time.perf_counter()-t)*1000
+            after=load()
+            rows.append({"run":i+1,"cohort":cohort,"frame":name,"sha256":h,
+                         "host_complete_ms":elapsed,"before":before,"after":after})
+            print("FORGE_SESSION "+json.dumps({"run":i+1,"cohort":cohort,"host_ms":elapsed}),flush=True)
     report={"protocol":"forge.human-beauty-host-session/1","cohort":a.cohort,
       "engine":scene.render.engine,"resolution":[1920,1080],"samples":scene.cycles.samples,
       "denoise":scene.cycles.use_denoising,"persistent_data":True,"frame_cache":"none",
+      "cpu_count":os.cpu_count(),"threads":scene.render.threads,
       "warmup_ms":warm_ms,"warmup_sha256":warm_hash,"runs":rows,
-      "host_complete_ms":stats([r["host_complete_ms"] for r in rows]),
+      "requested_runs":a.runs,"complete":len(rows)==a.runs*len(cohorts),
+      "host_complete_ms":{c:stats([r["host_complete_ms"] for r in rows if r["cohort"]==c])
+        for c in cohorts if any(r["cohort"]==c for r in rows)},
       "physical_first_visible":"UNMEASURED","physical_settled":"UNMEASURED","physical_timed_instant":"FAIL",
-      "realism":"FAIL","note":"Host render completion is not optical presentation. Each PNG is freshly rendered."}
+      "realism":"FAIL","note":"Host render completion is not optical presentation. Each PNG is freshly rendered. System load averages are not exclusive."}
     (out/"session.json").write_text(json.dumps(report,indent=2)+"\n")
 
 

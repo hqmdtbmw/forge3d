@@ -37,6 +37,7 @@ def main():
     p.add_argument("--pins", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--action", choices=("build","edit","camera"), default="build")
+    p.add_argument("--prepare-only", action="store_true", help="save the editable scene for a downstream render")
     a = p.parse_args(sys.argv[sys.argv.index("--")+1:])
     pins = json.loads(a.pins.read_text())
     for name, expected in pins["files"].items():
@@ -100,8 +101,12 @@ def main():
         ob["semantic_id"] = "human/" + part
         ob["source_sha256"] = pins["files"][obj.name]
         ob["provenance"] = "observed surface partition; occluded anatomy not reconstructed"
+        if part=="scan_artifact":
+            ob.hide_render=True
+            ob["visibility_reason"]="suspected planar scan-floor fragments; reversible mask"
         ob.parent = arm
         mod = ob.modifiers.new("Shared scan-pose rig", "ARMATURE"); mod.object = arm
+        mod.use_deform_preserve_volume = True
         ids, weights = skin_weights(verts, [mesh.colours[i] for i in source_ids])
         vertex_groups = [ob.vertex_groups.new(name=name) for name, *_ in BONES]
         for v, (bone_ids, values) in enumerate(zip(ids, weights)):
@@ -111,7 +116,7 @@ def main():
         nt = mat.node_tree; bs = nt.nodes.get("Principled BSDF")
         tex = nt.nodes.new("ShaderNodeTexImage"); tex.name = "Observed colour"; tex.image = image
         nt.links.new(tex.outputs["Color"], bs.inputs["Base Color"])
-        bs.inputs["Roughness"].default_value = {"body":.55,"jacket":.78,"trousers":.78,"shoes":.60,"headwear":.82}[part]
+        bs.inputs["Roughness"].default_value = {"body":.55,"jacket":.78,"trousers":.78,"shoes":.60,"headwear":.82,"scan_artifact":.85}[part]
         data.materials.append(mat)
         part_objects[part] = ob
     if a.action == "edit":
@@ -179,7 +184,8 @@ def main():
         pins["credit"]+"\n"+pins["source"]+"\nCC BY 4.0: "+pins["license_url"]+
         "\nChanges: surface partition, approximate skin weights, studio lighting. "
         "No endorsement implied. Hidden anatomy is not reconstructed.\n")
-    bpy.ops.render.render(write_still=True)
+    if not a.prepare_only:
+        bpy.ops.render.render(write_still=True)
 
 
 if __name__=="__main__":

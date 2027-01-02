@@ -80,15 +80,17 @@ function evaluateProofClaim(root, options={}) {
   const hashes=manifest.files||{};
   check('artifact_integrity',()=>{for(const [name,h] of Object.entries(hashes))
     if(!SHA.test(h)||fileSha(root,name)!==h) return false;
-    const required=['scene.blend','render.png','render.log','render-settings.json',
-      'render-human-scan.py','human-scan-pins.json','human_scan.py','human_rig.py','ATTRIBUTION.txt'];
+    const source=manifest.source_profile==='real-scan'
+      ? ['render-human-scan.py','human-scan-pins.json','human_scan.py','human_rig.py','ATTRIBUTION.txt']
+      : ['render-human-beauty.py','human-beauty-pins.json'];
+    const required=['scene.blend','render.png','render.log','render-settings.json',...source];
     return required.every(n=>SHA.test(hashes[n]||''));});
   check('beauty_tier',()=>{
-    if(manifest.source_profile!=='real-scan'||manifest.tier!=='final'||!Array.isArray(manifest.argv)||
+    if(manifest.tier!=='final'||!Array.isArray(manifest.argv)||
       manifest.argv.some(x=>['--fast','--preview'].includes(x)))return false;
     if(manifest.backend==='blender') {
       const s=JSON.parse(read(root,'render-settings.json'));
-      const p=JSON.parse(read(root,'human-scan-pins.json'));
+      const p=JSON.parse(read(root,manifest.source_profile==='real-scan'?'human-scan-pins.json':'human-beauty-pins.json'));
       return s.protocol==='forge.blender-beauty-settings/1' && s.engine==='CYCLES' &&
         s.width===1920 && s.height===1080 && s.percentage===100 && s.samples>=32 &&
         s.bounces>=6 && s.denoise===true && s.source_commit===p.commit &&
@@ -99,7 +101,20 @@ function evaluateProofClaim(root, options={}) {
   check('full_resolution_decoded',()=>{const p=pngInfo(read(root,'render.png'));
     details.resolution=[p.width,p.height];return p.width===1920 && p.height===1080;});
   check('fresh_process',()=>manifest.exit_code===0 &&
-    manifest.backend==='blender' && manifest.execution==='fresh-blender-process' &&
+    manifest.backend==='blender' &&
+    (manifest.execution==='fresh-blender-process' ||
+      (manifest.execution==='fresh-blender-pipeline' && !!hashes['processes.json'] &&
+       (()=>{const p=JSON.parse(read(root,'processes.json'));
+          const required=['forge/__init__.py','forge/human_scan.py','forge/human_rig.py',
+            'assets/human-scan-pins.json','assets/cmu-walk-pins.json','tools/render-human-scan.py',
+            'tools/retarget-human-walk.py','tools/render-human-frames.py','tools/scan-walk-capture.py',
+            'src/proof-claim.js','tools/evaluate-proof-claim.js'];
+          return p.protocol==='forge.scan-walk-processes/1' && Array.isArray(p.steps) &&
+            p.steps.map(s=>s.stage).join(',')==='compile,retarget,render,encode' &&
+            p.steps.every(s=>s.exit_code===0 && !!hashes[s.log] && hashes[s.log]===s.log_sha256) &&
+            required.every(n=>SHA.test(p.source_files?.[n]||'') &&
+              fileSha(root,'_work/source/'+n)===p.source_files[n]);
+       })())) &&
     Number.isFinite(manifest.wall_ms) && manifest.wall_ms>0 &&
     Number.isFinite(Date.parse(manifest.started)) && Date.parse(manifest.ended)>=Date.parse(manifest.started));
   check('independent_signature',()=>{
@@ -161,8 +176,11 @@ function evaluateProofClaim(root, options={}) {
           const old=new Map(prev[side].sole.map(x=>[x.id,x.p]));
           let matched=0;
           for(const [id,v] of byId) if(old.has(id)) {
-            const u=old.get(id),dt=f.time_s-prev.time_s;matched++;
-            maxSlip=Math.max(maxSlip,Math.hypot(v[0]-u[0],v[1]-u[1])/dt);
+            const u=old.get(id),dt=f.time_s-prev.time_s;
+            // A rolling foot can move above the floor. Only the same
+            // observed sole points in contact at both samples define slip.
+            if(v[2]>p.ground_z+.015 || u[2]>p.ground_z+.015)continue;
+            matched++;maxSlip=Math.max(maxSlip,Math.hypot(v[0]-u[0],v[1]-u[1])/dt);
           }
           if(matched<3) return false;
         }

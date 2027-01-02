@@ -55,3 +55,28 @@ def test_semantic_masks_prevent_arm_weights_on_legs():
     arms={i for i,b in enumerate(BONES) if b[0].startswith(('upper_arm','forearm','hand'))}
     assert all(sum(q for i,q in zip(ids[n],w[n]) if int(i) in arms)<1e-8 for n in (0,1))
     assert all(sum(q for i,q in zip(ids[n],w[n]) if int(i) in arms)>.5 for n in (2,3))
+
+
+def test_sole_rigid_and_cross_leg_weights_do_not_leak():
+    import numpy as np
+    from forge.human_rig import BONES,skin_weights
+    ids,w=skin_weights([(-.08,.10,.03),(.20,-.20,.03),(.04,0.,.50),(.08,0.,.50)],
+                       [(.2,.2,.2)]*4)
+    for row,side in ((0,"L"),(1,"R")):
+        assert sum(q for b,q in zip(ids[row],w[row]) if BONES[int(b)][0]=="foot."+side)==pytest.approx(1.)
+    for row,opposite in ((2,"R"),(3,"L")):
+        assert sum(q for b,q in zip(ids[row],w[row]) if BONES[int(b)][0].endswith("."+opposite))<1e-8
+    assert np.allclose(w.sum(axis=1),1)
+
+
+def test_floor_mask_is_reversible_and_only_flags_outside_fragments():
+    from forge.human_scan import ScanMesh,floor_artifact_faces
+    # Synthetic geometry is a unit fixture, not a human realism proof.
+    v=((-1.,-1.,.03),(-1.,1.,.03),(-.1,0.,.03),
+       (.1,0.,.03),(1.,-1.,.03),(1.,1.,.03),
+       (-2.,-2.,0.),(-1.8,-2.,0.),(-2.,-1.8,0.),
+       (.3,-.2,0.),(.4,-.2,0.),(.3,-.1,0.))
+    m=ScanMesh(v,tuple((0.,0.,0.) for _ in v),((0.,0.),),
+               (((6,0),(7,0),(8,0)),((9,0),(10,0),(11,0))))
+    assert floor_artifact_faces(m)=={0}
+    assert len(m.faces)==2  # classification never mutates the source

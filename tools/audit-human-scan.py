@@ -48,8 +48,9 @@ def crossings(snap):
         if any(len(f) != 3 for f in faces): raise ValueError("triangle source required")
         trees[key] = BVHTree.FromPolygons(verts, faces, all_triangles=True)
     found = set()
-    for i, a in enumerate(PARTS):
-        for b in PARTS[i+1:]:
+    visible=[p for p in PARTS if p!="scan_artifact"]
+    for i, a in enumerate(visible):
+        for b in visible[i+1:]:
             av, af, ai, ax = snap[a]; bv, bf, bi, bx = snap[b]
             for u, v in trees[a].overlap(trees[b]):
                 if set(ai[k] for k in af[u]) & set(bi[k] for k in bf[v]): continue

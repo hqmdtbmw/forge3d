@@ -45,8 +45,9 @@ def cross_part(scene):
         trees[part]=BVHTree.FromPolygons(verts,faces,all_triangles=True)
         o.to_mesh_clear()
     hits=set()
-    for i,pa in enumerate(PARTS):
-        for pb in PARTS[i+1:]:
+    visible=[p for p in PARTS if p!="scan_artifact"]
+    for i,pa in enumerate(visible):
+        for pb in visible[i+1:]:
             fa,va,ia=snapshots[pa];fb,vb,ib=snapshots[pb]
             for u,v in trees[pa].overlap(trees[pb]):
                 if set(va[x] for x in fa[u]) & set(vb[x] for x in fb[v]):continue
@@ -82,7 +83,7 @@ def main():
         # Spread samples deterministically across the bottom surface.
         indices=sorted(set(round(i*(len(candidates)-1)/31) for i in range(32)))
         sole[side]=[(candidates[i][1],candidates[i][2]) for i in indices]
-    frames=[];max_pen=0.;slips=[];prior=None;dt=1/60
+    frames=[];max_pen=0.;slips=[];whole_slips=[];prior=None;dt=1/60
     scene.frame_set(scene.frame_start);rest_hits=cross_part(scene);collision_samples=[]
     for k in range((scene.frame_end-scene.frame_start)*2+1):
         frame=scene.frame_start+k/2
@@ -102,9 +103,11 @@ def main():
             for side in ("L","R"):
                 if row[side]["stance"] and prior[side]["stance"]:
                     old={s["id"]:s["p"] for s in prior[side]["sole"]}
-                    slips.extend(math.hypot(s["p"][0]-old[s["id"]][0],
-                                            s["p"][1]-old[s["id"]][1])/dt
-                                 for s in row[side]["sole"])
+                    for s in row[side]["sole"]:
+                        p=s["p"];q=old[s["id"]]
+                        speed=math.hypot(p[0]-q[0],p[1]-q[1])/dt
+                        whole_slips.append(speed)
+                        if p[2]<=.015 and q[2]<=.015:slips.append(speed)
         frames.append(row);prior=row
         if k%12==0 or k==(scene.frame_end-scene.frame_start)*2:
             hits=cross_part(scene)
@@ -115,7 +118,9 @@ def main():
       "ground_z":0.,"frames":frames,
       "measurement":{"sample_hz":60,"max_penetration_m":max(0.,max_pen),
        "stance_slip_m_s":{"p95":quantile(slips,.95),"p99":quantile(slips,.99),
-                         "max":max(slips) if slips else None},
+                         "max":max(slips) if slips else None,"active_contact_pairs":len(slips)},
+       "whole_sole_motion_m_s":{"p95":quantile(whole_slips,.95),"p99":quantile(whole_slips,.99),
+                               "max":max(whole_slips) if whole_slips else None},
        "stance_frames":{s:sum(f[s]["stance"] for f in frames) for s in ("L","R")},
        "contact_detection":"sole minimum z <= 0.015 m; proxy, not independent ground truth"},
       "cross_part_samples":collision_samples,"rest_cross_part_pairs":len(rest_hits),

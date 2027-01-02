@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 import math
 
-PARTS = ("body", "jacket", "trousers", "shoes", "headwear")
+PARTS = ("body", "jacket", "trousers", "shoes", "headwear", "scan_artifact")
 
 
 @dataclass(frozen=True)
@@ -101,9 +101,50 @@ def classify_face(mesh, face):
     return "trousers", .51
 
 
+def floor_artifact_faces(mesh):
+    """Flag flat floor fragments outside the raised shoe footprint.
+
+    This is a reversible, source-specific visibility mask, not deletion.
+    A conservative 8 mm margin protects the scan's actual sole silhouette.
+    """
+    def cross(o,a,b):
+        return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])
+    def hull(points):
+        points=sorted(set(points))
+        if len(points)<3:return []
+        lo=[];hi=[]
+        for p in points:
+            while len(lo)>=2 and cross(lo[-2],lo[-1],p)<=0:lo.pop()
+            lo.append(p)
+        for p in reversed(points):
+            while len(hi)>=2 and cross(hi[-2],hi[-1],p)<=0:hi.pop()
+            hi.append(p)
+        return lo[:-1]+hi[:-1]
+    footprints=[hull([(x,y) for x,y,z in mesh.vertices
+                       if (x<.06 if side==0 else x>=.06) and .015<z<.09])
+                for side in (0,1)]
+    if any(len(h)<3 for h in footprints):return set()
+    def inside(p,poly):
+        return all(cross(a,b,p)>=-.008*math.hypot(b[0]-a[0],b[1]-a[1])
+                   for a,b in zip(poly,poly[1:]+poly[:1]))
+    flagged=set()
+    for i,f in enumerate(mesh.faces):
+        v=[mesh.vertices[j] for j,_ in f]
+        if max(p[2] for p in v)>.008:continue
+        a,b,c=v[:3];u=[b[j]-a[j] for j in range(3)];w=[c[j]-a[j] for j in range(3)]
+        normal=(u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0])
+        length=math.hypot(*normal)
+        if not length or abs(normal[2])/length<.85:continue
+        center=tuple(sum(p[j] for p in v)/len(v) for j in range(2))
+        if not inside(center,footprints[int(center[0]>=.06)]):flagged.add(i)
+    return flagged
+
+
 def partition(mesh, iterations=2):
     """Smooth only uncertain boundary labels over edge-adjacent faces."""
-    seed = [classify_face(mesh, f) for f in mesh.faces]
+    artifacts=floor_artifact_faces(mesh)
+    seed = [("scan_artifact",1.) if i in artifacts else classify_face(mesh,f)
+            for i,f in enumerate(mesh.faces)]
     labels = [s[0] for s in seed]
     edge_faces = defaultdict(list)
     for fi, f in enumerate(mesh.faces):

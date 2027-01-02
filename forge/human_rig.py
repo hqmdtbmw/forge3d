@@ -67,7 +67,7 @@ def skin_weights(points, colours):
         elif name.startswith(("thigh","shin","foot")):
             same=(x<.06) if side=="L" else (x>=.06)
             # Near the pelvis both legs share a smooth centre-line blend.
-            side_w=np.where(same,1.,smooth((.09-np.abs(x-.06))/.09))
+            side_w=np.where(same,1.,smooth((z-.72)/.15)*smooth((.09-np.abs(x-.06))/.09))
             mask=leg.astype(float)*side_w
         else:
             same=(x<.06) if side=="L" else (x>=.06)
@@ -90,4 +90,14 @@ def skin_weights(points, colours):
     if not np.isfinite(selected[:,-1]).all():
         raise ValueError("unbound source vertex")
     w=np.exp(selected-selected.max(axis=1,keepdims=True));w/=w.sum(axis=1,keepdims=True)
+    # The sole is rigid with the foot. A distance kernel alone blended roughly
+    # half of the shin into the shoe bottom, defeating planted-contact IK.
+    for side,condition in (("L",x<.06),("R",x>=.06)):
+        mask=condition&(z<.19)
+        if not np.any(mask):continue
+        f=next(i for i,b in enumerate(BONES) if b[0]=="foot."+side)
+        sh=next(i for i,b in enumerate(BONES) if b[0]=="shin."+side)
+        blend=smooth((z[mask]-.12)/.07)
+        ids[mask,:]=f;ids[mask,1]=sh
+        w[mask,:]=0.;w[mask,0]=1.-blend;w[mask,1]=blend
     return ids,w
