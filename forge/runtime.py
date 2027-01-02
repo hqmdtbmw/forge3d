@@ -245,8 +245,9 @@ class FastRuntime:
         return ((1 - fa) * ((1 - fb) * grid[a0, b0] + fb * grid[a0, b1])
                 + fa * ((1 - fb) * grid[a1, b0] + fb * grid[a1, b1]))
 
-    def render(self, camera=None) -> np.ndarray:
-        """Linear radiance (H, W, 3), float32; matches render_baked to rounding."""
+    def render(self, camera=None, with_ids: bool = False):
+        """Linear radiance (H, W, 3), float32; matches render_baked to rounding.
+        with_ids=True also returns the object index hit at each pixel (-1 for sky)."""
         cam = camera or self.scene.camera
         eye, d, (fwd, right, up, half, aspect) = self._rays(cam)
         h, w = d.shape[:2]
@@ -326,7 +327,7 @@ class FastRuntime:
                 if inside.any():
                     L[inside] = self._bilinear(g["grid"], (a[inside] + 1) / 2 * n, (c2[inside] + 1) / 2 * n)
                 img[m] = self.albedo[sc.object_material[ns]] * L
-        return img
+        return (img, idx) if with_ids else img
 
     def render_srgb8(self, camera=None) -> np.ndarray:
         """Display-ready 8-bit sRGB via a lookup table instead of a power curve."""
