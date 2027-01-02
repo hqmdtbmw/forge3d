@@ -1,0 +1,6131 @@
+{
+  "protocol": "forge.semantic-contact-summary/1",
+  "input_sha256": {
+    "scene": "6e9951ed4e723faefbffa676a8a4dec86f8e94b95a244c9276d4d0525c52b86a",
+    "library": "abdb92fd77713774eb38e0b222300b900604e86046a8614cf08e50f7562825c5",
+    "raw-summary": "a837faa52cc0f89849aff5c20aa0880c162d43dd0c3360c94d72cdb9906ac224"
+  },
+  "implementation_sha256": {
+    "tools/measure-semantic-contact.py": "8933e95325433d665accfb6714e77ccb8b5c143f3c047da4ff78a56d838b1e41",
+    "forge/continuous_collision.py": "c1e348f061afe9075acb6fd4ef1a1413f548fb80240f62d18358511e6abc7c80",
+    "forge/native/continuous_contact.cpp": "2c1af08726a216b992ff7c3cc72b23516a76235ab4d962ada2b2e1809f94fbcc"
+  },
+  "sample_hz": 120,
+  "intervals": 144,
+  "epsilon_m": 1e-05,
+  "depth": 8,
+  "totals": {
+    "jacket": {
+      "owned_inferred": {
+        "candidates": 3895567,
+        "contacts": 27618,
+        "uncertain": 900
+      },
+      "observed_scan_skin": {
+        "candidates": 945870,
+        "contacts": 304628,
+        "uncertain": 52
+      }
+    },
+    "trousers": {
+      "owned_inferred": {
+        "candidates": 6549496,
+        "contacts": 230080,
+        "uncertain": 9077
+      },
+      "observed_scan_skin": {
+        "candidates": 180359,
+        "contacts": 23512,
+        "uncertain": 715
+      }
+    },
+    "shoes": {
+      "owned_inferred": {
+        "candidates": 5905301,
+        "contacts": 176497,
+        "uncertain": 6528
+      },
+      "observed_scan_skin": {
+        "candidates": 0,
+        "contacts": 0,
+        "uncertain": 0
+      }
+    }
+  },
+  "raw_inferred_totals": {
+    "jacket": {
+      "candidates": 6276164,
+      "contacts": 123299,
+      "uncertain": 5478
+    },
+    "trousers": {
+      "candidates": 6718672,
+      "contacts": 246880,
+      "uncertain": 9797
+    },
+    "shoes": {
+      "candidates": 5780863,
+      "contacts": 162035,
+      "uncertain": 5950
+    }
+  },
+  "semantic_linear_gate": "FAIL",
+  "raw_linear_gate": "FAIL",
+  "ownership_coverage": "UNVERIFIED",
+  "physical": "FAIL_NOT_CAPTURED",
+  "realism": "FAIL_UNVERIFIED",
+  "nonlinear_motion": "UNVERIFIED",
+  "wall_ms": 164079.97690399998,
+  "scope": "All interval counts retained; individual witnesses omitted. Ownership remains unverified.",
+  "rows": [
+    {
+      "start_frame": 1.0,
+      "end_frame": 1.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 24839,
+            "contacts": 120,
+            "uncertain": 3
+          },
+          "observed_scan_skin": {
+            "candidates": 6965,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 35696,
+            "contacts": 1293,
+            "uncertain": 23
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 45345,
+            "contacts": 1133,
+            "uncertain": 30
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 1.25,
+      "end_frame": 1.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 24172,
+            "contacts": 110,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 7107,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 34860,
+            "contacts": 1348,
+            "uncertain": 39
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 46653,
+            "contacts": 1150,
+            "uncertain": 19
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 1.5,
+      "end_frame": 1.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 23260,
+            "contacts": 102,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 6624,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 34022,
+            "contacts": 1350,
+            "uncertain": 48
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 45916,
+            "contacts": 1139,
+            "uncertain": 26
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 1.75,
+      "end_frame": 2.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25481,
+            "contacts": 103,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 7653,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 33567,
+            "contacts": 1468,
+            "uncertain": 42
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 43768,
+            "contacts": 1148,
+            "uncertain": 26
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 2.0,
+      "end_frame": 2.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 29811,
+            "contacts": 108,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 9324,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 34284,
+            "contacts": 1452,
+            "uncertain": 50
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 42326,
+            "contacts": 1149,
+            "uncertain": 29
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 2.25,
+      "end_frame": 2.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 29096,
+            "contacts": 114,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 8905,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 34541,
+            "contacts": 1494,
+            "uncertain": 36
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 41187,
+            "contacts": 1131,
+            "uncertain": 37
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 2.5,
+      "end_frame": 2.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 27168,
+            "contacts": 117,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 8352,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 34720,
+            "contacts": 1439,
+            "uncertain": 44
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 40831,
+            "contacts": 1134,
+            "uncertain": 35
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 2.75,
+      "end_frame": 3.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 24544,
+            "contacts": 116,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 7844,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 35889,
+            "contacts": 1429,
+            "uncertain": 48
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 43981,
+            "contacts": 1136,
+            "uncertain": 37
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 3.0,
+      "end_frame": 3.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25273,
+            "contacts": 125,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 8965,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 37135,
+            "contacts": 1509,
+            "uncertain": 43
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 44854,
+            "contacts": 1126,
+            "uncertain": 47
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 3.25,
+      "end_frame": 3.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25749,
+            "contacts": 137,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 9058,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 37226,
+            "contacts": 1609,
+            "uncertain": 46
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 44827,
+            "contacts": 1140,
+            "uncertain": 41
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 3.5,
+      "end_frame": 3.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 26887,
+            "contacts": 141,
+            "uncertain": 3
+          },
+          "observed_scan_skin": {
+            "candidates": 8137,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 37795,
+            "contacts": 1753,
+            "uncertain": 51
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 44549,
+            "contacts": 1137,
+            "uncertain": 40
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 3.75,
+      "end_frame": 4.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 24135,
+            "contacts": 135,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 7826,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 40225,
+            "contacts": 1948,
+            "uncertain": 61
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 45807,
+            "contacts": 1142,
+            "uncertain": 45
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 4.0,
+      "end_frame": 4.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25030,
+            "contacts": 136,
+            "uncertain": 3
+          },
+          "observed_scan_skin": {
+            "candidates": 9008,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 44715,
+            "contacts": 2155,
+            "uncertain": 62
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 47854,
+            "contacts": 1163,
+            "uncertain": 36
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 4.25,
+      "end_frame": 4.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 23397,
+            "contacts": 136,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 6638,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 46811,
+            "contacts": 2211,
+            "uncertain": 119
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 47440,
+            "contacts": 1166,
+            "uncertain": 48
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 4.5,
+      "end_frame": 4.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21960,
+            "contacts": 139,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 7397,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 49580,
+            "contacts": 2373,
+            "uncertain": 93
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 50491,
+            "contacts": 1180,
+            "uncertain": 42
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 4.75,
+      "end_frame": 5.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 24493,
+            "contacts": 118,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 9108,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 55705,
+            "contacts": 2611,
+            "uncertain": 111
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 49783,
+            "contacts": 1196,
+            "uncertain": 41
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 5.0,
+      "end_frame": 5.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 23423,
+            "contacts": 111,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 8252,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 57648,
+            "contacts": 2726,
+            "uncertain": 113
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 46014,
+            "contacts": 1172,
+            "uncertain": 50
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 5.25,
+      "end_frame": 5.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21362,
+            "contacts": 105,
+            "uncertain": 3
+          },
+          "observed_scan_skin": {
+            "candidates": 7095,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 53401,
+            "contacts": 2649,
+            "uncertain": 129
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 45676,
+            "contacts": 1192,
+            "uncertain": 52
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 5.5,
+      "end_frame": 5.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21920,
+            "contacts": 106,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 7122,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 52018,
+            "contacts": 2490,
+            "uncertain": 115
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 44892,
+            "contacts": 1208,
+            "uncertain": 61
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 5.75,
+      "end_frame": 6.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21470,
+            "contacts": 105,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 7413,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 51579,
+            "contacts": 2382,
+            "uncertain": 73
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 42260,
+            "contacts": 1235,
+            "uncertain": 66
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 6.0,
+      "end_frame": 6.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21692,
+            "contacts": 109,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 7912,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 51488,
+            "contacts": 2249,
+            "uncertain": 95
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 38944,
+            "contacts": 1250,
+            "uncertain": 54
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 6.25,
+      "end_frame": 6.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21025,
+            "contacts": 111,
+            "uncertain": 8
+          },
+          "observed_scan_skin": {
+            "candidates": 6741,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 52599,
+            "contacts": 2246,
+            "uncertain": 94
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 37287,
+            "contacts": 1261,
+            "uncertain": 58
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 6.5,
+      "end_frame": 6.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21984,
+            "contacts": 125,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 6497,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 52578,
+            "contacts": 2214,
+            "uncertain": 78
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 36024,
+            "contacts": 1255,
+            "uncertain": 55
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 6.75,
+      "end_frame": 7.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 19880,
+            "contacts": 120,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 6201,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 66982,
+            "contacts": 2403,
+            "uncertain": 137
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 68624,
+            "contacts": 1318,
+            "uncertain": 84
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 7.0,
+      "end_frame": 7.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 19540,
+            "contacts": 121,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 6807,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 51377,
+            "contacts": 2084,
+            "uncertain": 87
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 42007,
+            "contacts": 1278,
+            "uncertain": 62
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 7.25,
+      "end_frame": 7.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 20888,
+            "contacts": 117,
+            "uncertain": 6
+          },
+          "observed_scan_skin": {
+            "candidates": 6934,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 50950,
+            "contacts": 2118,
+            "uncertain": 102
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 39650,
+            "contacts": 1322,
+            "uncertain": 51
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 7.5,
+      "end_frame": 7.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 22888,
+            "contacts": 130,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 6496,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 47709,
+            "contacts": 2088,
+            "uncertain": 134
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 35688,
+            "contacts": 1314,
+            "uncertain": 61
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 7.75,
+      "end_frame": 8.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21560,
+            "contacts": 141,
+            "uncertain": 9
+          },
+          "observed_scan_skin": {
+            "candidates": 6218,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 42596,
+            "contacts": 2161,
+            "uncertain": 84
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 27652,
+            "contacts": 1293,
+            "uncertain": 33
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 8.0,
+      "end_frame": 8.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 19254,
+            "contacts": 143,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 5830,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 39051,
+            "contacts": 2251,
+            "uncertain": 66
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 20771,
+            "contacts": 1272,
+            "uncertain": 19
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 8.25,
+      "end_frame": 8.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 18839,
+            "contacts": 138,
+            "uncertain": 3
+          },
+          "observed_scan_skin": {
+            "candidates": 5528,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 38696,
+            "contacts": 2124,
+            "uncertain": 61
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 19851,
+            "contacts": 1218,
+            "uncertain": 11
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 8.5,
+      "end_frame": 8.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21316,
+            "contacts": 144,
+            "uncertain": 3
+          },
+          "observed_scan_skin": {
+            "candidates": 6219,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 41243,
+            "contacts": 2050,
+            "uncertain": 58
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 22079,
+            "contacts": 1228,
+            "uncertain": 13
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 8.75,
+      "end_frame": 9.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 23395,
+            "contacts": 149,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 7058,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 43675,
+            "contacts": 1888,
+            "uncertain": 42
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 23262,
+            "contacts": 1246,
+            "uncertain": 12
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 9.0,
+      "end_frame": 9.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 23045,
+            "contacts": 137,
+            "uncertain": 3
+          },
+          "observed_scan_skin": {
+            "candidates": 6585,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 47090,
+            "contacts": 1690,
+            "uncertain": 65
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 24899,
+            "contacts": 1252,
+            "uncertain": 22
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 9.25,
+      "end_frame": 9.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 24696,
+            "contacts": 137,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 6917,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 58062,
+            "contacts": 1658,
+            "uncertain": 48
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 27738,
+            "contacts": 1243,
+            "uncertain": 19
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 9.5,
+      "end_frame": 9.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 22361,
+            "contacts": 134,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 5451,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 55529,
+            "contacts": 1578,
+            "uncertain": 35
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 24603,
+            "contacts": 1271,
+            "uncertain": 14
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 9.75,
+      "end_frame": 10.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25564,
+            "contacts": 127,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 6924,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 49832,
+            "contacts": 1416,
+            "uncertain": 30
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 23468,
+            "contacts": 1268,
+            "uncertain": 29
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 10.0,
+      "end_frame": 10.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25989,
+            "contacts": 118,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 6575,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 38860,
+            "contacts": 1336,
+            "uncertain": 43
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 20622,
+            "contacts": 1275,
+            "uncertain": 26
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 10.25,
+      "end_frame": 10.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25887,
+            "contacts": 121,
+            "uncertain": 3
+          },
+          "observed_scan_skin": {
+            "candidates": 5701,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 31247,
+            "contacts": 1260,
+            "uncertain": 41
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 17531,
+            "contacts": 1268,
+            "uncertain": 16
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 10.5,
+      "end_frame": 10.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25435,
+            "contacts": 112,
+            "uncertain": 3
+          },
+          "observed_scan_skin": {
+            "candidates": 5519,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 30361,
+            "contacts": 1337,
+            "uncertain": 39
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 14450,
+            "contacts": 1285,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 10.75,
+      "end_frame": 11.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21201,
+            "contacts": 111,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 4765,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 112512,
+            "contacts": 1782,
+            "uncertain": 59
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 18747,
+            "contacts": 1351,
+            "uncertain": 29
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 11.0,
+      "end_frame": 11.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21940,
+            "contacts": 99,
+            "uncertain": 12
+          },
+          "observed_scan_skin": {
+            "candidates": 4808,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 78362,
+            "contacts": 1629,
+            "uncertain": 30
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 11034,
+            "contacts": 1296,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 11.25,
+      "end_frame": 11.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 26394,
+            "contacts": 112,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 5589,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 38222,
+            "contacts": 1426,
+            "uncertain": 28
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 10939,
+            "contacts": 1288,
+            "uncertain": 6
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 11.5,
+      "end_frame": 11.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 27397,
+            "contacts": 111,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 5665,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 34472,
+            "contacts": 1369,
+            "uncertain": 37
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 10917,
+            "contacts": 1297,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 11.75,
+      "end_frame": 12.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 27318,
+            "contacts": 108,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 5757,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 34721,
+            "contacts": 1422,
+            "uncertain": 28
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 10850,
+            "contacts": 1293,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 12.0,
+      "end_frame": 12.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 22122,
+            "contacts": 104,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 4657,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 35145,
+            "contacts": 1425,
+            "uncertain": 42
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 10838,
+            "contacts": 1296,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 12.25,
+      "end_frame": 12.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25633,
+            "contacts": 112,
+            "uncertain": 3
+          },
+          "observed_scan_skin": {
+            "candidates": 4843,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 35526,
+            "contacts": 1462,
+            "uncertain": 31
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 10825,
+            "contacts": 1263,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 12.5,
+      "end_frame": 12.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 22267,
+            "contacts": 114,
+            "uncertain": 10
+          },
+          "observed_scan_skin": {
+            "candidates": 4423,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 38820,
+            "contacts": 1585,
+            "uncertain": 26
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 10897,
+            "contacts": 1264,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 12.75,
+      "end_frame": 13.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25030,
+            "contacts": 124,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 4648,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 81927,
+            "contacts": 2589,
+            "uncertain": 116
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 11164,
+            "contacts": 1335,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 13.0,
+      "end_frame": 13.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 33425,
+            "contacts": 120,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 6114,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 90554,
+            "contacts": 2696,
+            "uncertain": 111
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 30119,
+            "contacts": 1329,
+            "uncertain": 40
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 13.25,
+      "end_frame": 13.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 32583,
+            "contacts": 117,
+            "uncertain": 7
+          },
+          "observed_scan_skin": {
+            "candidates": 6133,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 31105,
+            "contacts": 1379,
+            "uncertain": 32
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 15225,
+            "contacts": 1241,
+            "uncertain": 9
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 13.5,
+      "end_frame": 13.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 26711,
+            "contacts": 120,
+            "uncertain": 3
+          },
+          "observed_scan_skin": {
+            "candidates": 5210,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 31732,
+            "contacts": 1285,
+            "uncertain": 20
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 19029,
+            "contacts": 1257,
+            "uncertain": 22
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 13.75,
+      "end_frame": 14.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 34407,
+            "contacts": 138,
+            "uncertain": 9
+          },
+          "observed_scan_skin": {
+            "candidates": 5908,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 33904,
+            "contacts": 1494,
+            "uncertain": 34
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 23839,
+            "contacts": 1294,
+            "uncertain": 17
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 14.0,
+      "end_frame": 14.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 32571,
+            "contacts": 136,
+            "uncertain": 11
+          },
+          "observed_scan_skin": {
+            "candidates": 5922,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 35555,
+            "contacts": 1590,
+            "uncertain": 54
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 28588,
+            "contacts": 1358,
+            "uncertain": 39
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 14.25,
+      "end_frame": 14.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 27004,
+            "contacts": 131,
+            "uncertain": 7
+          },
+          "observed_scan_skin": {
+            "candidates": 5671,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 35200,
+            "contacts": 1683,
+            "uncertain": 52
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 31204,
+            "contacts": 1354,
+            "uncertain": 39
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 14.5,
+      "end_frame": 14.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 30111,
+            "contacts": 138,
+            "uncertain": 12
+          },
+          "observed_scan_skin": {
+            "candidates": 6284,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 37087,
+            "contacts": 1753,
+            "uncertain": 73
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 33169,
+            "contacts": 1378,
+            "uncertain": 22
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 14.75,
+      "end_frame": 15.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 34893,
+            "contacts": 145,
+            "uncertain": 20
+          },
+          "observed_scan_skin": {
+            "candidates": 6718,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 38826,
+            "contacts": 1777,
+            "uncertain": 43
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 35627,
+            "contacts": 1363,
+            "uncertain": 54
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 15.0,
+      "end_frame": 15.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 33344,
+            "contacts": 145,
+            "uncertain": 10
+          },
+          "observed_scan_skin": {
+            "candidates": 6858,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 38917,
+            "contacts": 1868,
+            "uncertain": 66
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 42048,
+            "contacts": 1282,
+            "uncertain": 57
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 15.25,
+      "end_frame": 15.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 35233,
+            "contacts": 126,
+            "uncertain": 6
+          },
+          "observed_scan_skin": {
+            "candidates": 6962,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 39444,
+            "contacts": 1827,
+            "uncertain": 68
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 57941,
+            "contacts": 1246,
+            "uncertain": 59
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 15.5,
+      "end_frame": 15.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 43527,
+            "contacts": 143,
+            "uncertain": 6
+          },
+          "observed_scan_skin": {
+            "candidates": 7880,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 40789,
+            "contacts": 1841,
+            "uncertain": 64
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 71307,
+            "contacts": 1282,
+            "uncertain": 61
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 15.75,
+      "end_frame": 16.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 40533,
+            "contacts": 150,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 7555,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 39878,
+            "contacts": 1766,
+            "uncertain": 59
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 64702,
+            "contacts": 1250,
+            "uncertain": 87
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 16.0,
+      "end_frame": 16.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 31047,
+            "contacts": 173,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 6221,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 34789,
+            "contacts": 1650,
+            "uncertain": 71
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 40923,
+            "contacts": 1253,
+            "uncertain": 90
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 16.25,
+      "end_frame": 16.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 36843,
+            "contacts": 175,
+            "uncertain": 6
+          },
+          "observed_scan_skin": {
+            "candidates": 6831,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 44403,
+            "contacts": 1772,
+            "uncertain": 71
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 68564,
+            "contacts": 1261,
+            "uncertain": 91
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 16.5,
+      "end_frame": 16.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 39208,
+            "contacts": 179,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 7154,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 39421,
+            "contacts": 1537,
+            "uncertain": 61
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 47675,
+            "contacts": 1229,
+            "uncertain": 94
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 16.75,
+      "end_frame": 17.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 31596,
+            "contacts": 208,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 6296,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 43746,
+            "contacts": 1607,
+            "uncertain": 59
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 79246,
+            "contacts": 1206,
+            "uncertain": 97
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 17.0,
+      "end_frame": 17.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 29307,
+            "contacts": 213,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 5876,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 59786,
+            "contacts": 2102,
+            "uncertain": 91
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 70853,
+            "contacts": 1303,
+            "uncertain": 159
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 17.25,
+      "end_frame": 17.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 34961,
+            "contacts": 204,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 6247,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 41633,
+            "contacts": 1489,
+            "uncertain": 46
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 42563,
+            "contacts": 1179,
+            "uncertain": 56
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 17.5,
+      "end_frame": 17.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 33437,
+            "contacts": 204,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 5654,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 43034,
+            "contacts": 1455,
+            "uncertain": 41
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 43647,
+            "contacts": 1177,
+            "uncertain": 56
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 17.75,
+      "end_frame": 18.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 28961,
+            "contacts": 195,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 5200,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 45484,
+            "contacts": 1520,
+            "uncertain": 49
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 52511,
+            "contacts": 1175,
+            "uncertain": 70
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 18.0,
+      "end_frame": 18.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 32910,
+            "contacts": 228,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 5122,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 43041,
+            "contacts": 1515,
+            "uncertain": 71
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 47556,
+            "contacts": 1172,
+            "uncertain": 78
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 18.25,
+      "end_frame": 18.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 30217,
+            "contacts": 250,
+            "uncertain": 6
+          },
+          "observed_scan_skin": {
+            "candidates": 4872,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 44202,
+            "contacts": 1613,
+            "uncertain": 55
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 55954,
+            "contacts": 1189,
+            "uncertain": 60
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 18.5,
+      "end_frame": 18.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 31864,
+            "contacts": 226,
+            "uncertain": 20
+          },
+          "observed_scan_skin": {
+            "candidates": 5360,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 52128,
+            "contacts": 1644,
+            "uncertain": 47
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 59258,
+            "contacts": 1187,
+            "uncertain": 68
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 18.75,
+      "end_frame": 19.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 31793,
+            "contacts": 226,
+            "uncertain": 14
+          },
+          "observed_scan_skin": {
+            "candidates": 5128,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 45154,
+            "contacts": 1507,
+            "uncertain": 46
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 39306,
+            "contacts": 1170,
+            "uncertain": 63
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 19.0,
+      "end_frame": 19.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 27740,
+            "contacts": 211,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 4836,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 46254,
+            "contacts": 1668,
+            "uncertain": 52
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 44189,
+            "contacts": 1179,
+            "uncertain": 90
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 19.25,
+      "end_frame": 19.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25291,
+            "contacts": 214,
+            "uncertain": 20
+          },
+          "observed_scan_skin": {
+            "candidates": 4884,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 53084,
+            "contacts": 1858,
+            "uncertain": 74
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 65996,
+            "contacts": 1217,
+            "uncertain": 89
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 19.5,
+      "end_frame": 19.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 27876,
+            "contacts": 377,
+            "uncertain": 16
+          },
+          "observed_scan_skin": {
+            "candidates": 4697,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 49942,
+            "contacts": 1796,
+            "uncertain": 74
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 43186,
+            "contacts": 1218,
+            "uncertain": 84
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 19.75,
+      "end_frame": 20.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 28609,
+            "contacts": 409,
+            "uncertain": 23
+          },
+          "observed_scan_skin": {
+            "candidates": 4672,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 50375,
+            "contacts": 1652,
+            "uncertain": 66
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 40840,
+            "contacts": 1218,
+            "uncertain": 87
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 20.0,
+      "end_frame": 20.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 24968,
+            "contacts": 360,
+            "uncertain": 7
+          },
+          "observed_scan_skin": {
+            "candidates": 4525,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 53053,
+            "contacts": 1860,
+            "uncertain": 100
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 47892,
+            "contacts": 1223,
+            "uncertain": 96
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 20.25,
+      "end_frame": 20.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 24171,
+            "contacts": 268,
+            "uncertain": 7
+          },
+          "observed_scan_skin": {
+            "candidates": 4860,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 54530,
+            "contacts": 2021,
+            "uncertain": 83
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 54154,
+            "contacts": 1209,
+            "uncertain": 98
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 20.5,
+      "end_frame": 20.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 22326,
+            "contacts": 329,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 4376,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 51220,
+            "contacts": 1847,
+            "uncertain": 114
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 50075,
+            "contacts": 1200,
+            "uncertain": 98
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 20.75,
+      "end_frame": 21.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 22517,
+            "contacts": 244,
+            "uncertain": 8
+          },
+          "observed_scan_skin": {
+            "candidates": 4338,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 50019,
+            "contacts": 1709,
+            "uncertain": 68
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 50737,
+            "contacts": 1202,
+            "uncertain": 107
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 21.0,
+      "end_frame": 21.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 23581,
+            "contacts": 260,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 4724,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 49065,
+            "contacts": 1366,
+            "uncertain": 90
+          },
+          "observed_scan_skin": {
+            "candidates": 12,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 51584,
+            "contacts": 1197,
+            "uncertain": 96
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 21.25,
+      "end_frame": 21.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 23957,
+            "contacts": 263,
+            "uncertain": 13
+          },
+          "observed_scan_skin": {
+            "candidates": 4602,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 45078,
+            "contacts": 1315,
+            "uncertain": 57
+          },
+          "observed_scan_skin": {
+            "candidates": 527,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 39936,
+            "contacts": 1207,
+            "uncertain": 86
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 21.5,
+      "end_frame": 21.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 26339,
+            "contacts": 220,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 4973,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 39667,
+            "contacts": 1151,
+            "uncertain": 71
+          },
+          "observed_scan_skin": {
+            "candidates": 1982,
+            "contacts": 219,
+            "uncertain": 4
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 69218,
+            "contacts": 1186,
+            "uncertain": 78
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 21.75,
+      "end_frame": 22.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 22014,
+            "contacts": 214,
+            "uncertain": 7
+          },
+          "observed_scan_skin": {
+            "candidates": 4982,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 38665,
+            "contacts": 1250,
+            "uncertain": 61
+          },
+          "observed_scan_skin": {
+            "candidates": 3229,
+            "contacts": 552,
+            "uncertain": 10
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 82826,
+            "contacts": 1178,
+            "uncertain": 87
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 22.0,
+      "end_frame": 22.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21283,
+            "contacts": 222,
+            "uncertain": 6
+          },
+          "observed_scan_skin": {
+            "candidates": 5112,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 40291,
+            "contacts": 1269,
+            "uncertain": 57
+          },
+          "observed_scan_skin": {
+            "candidates": 4412,
+            "contacts": 671,
+            "uncertain": 16
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 101097,
+            "contacts": 1188,
+            "uncertain": 87
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 22.25,
+      "end_frame": 22.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21622,
+            "contacts": 236,
+            "uncertain": 11
+          },
+          "observed_scan_skin": {
+            "candidates": 5200,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 42951,
+            "contacts": 1366,
+            "uncertain": 72
+          },
+          "observed_scan_skin": {
+            "candidates": 4965,
+            "contacts": 809,
+            "uncertain": 16
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 103895,
+            "contacts": 1194,
+            "uncertain": 88
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 22.5,
+      "end_frame": 22.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 22739,
+            "contacts": 271,
+            "uncertain": 8
+          },
+          "observed_scan_skin": {
+            "candidates": 5267,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 42006,
+            "contacts": 1327,
+            "uncertain": 84
+          },
+          "observed_scan_skin": {
+            "candidates": 5382,
+            "contacts": 893,
+            "uncertain": 18
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 99183,
+            "contacts": 1205,
+            "uncertain": 80
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 22.75,
+      "end_frame": 23.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 19993,
+            "contacts": 268,
+            "uncertain": 3
+          },
+          "observed_scan_skin": {
+            "candidates": 4908,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 42016,
+            "contacts": 1352,
+            "uncertain": 66
+          },
+          "observed_scan_skin": {
+            "candidates": 5307,
+            "contacts": 950,
+            "uncertain": 15
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 91745,
+            "contacts": 1212,
+            "uncertain": 89
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 23.0,
+      "end_frame": 23.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 19278,
+            "contacts": 287,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 5211,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 37914,
+            "contacts": 1362,
+            "uncertain": 61
+          },
+          "observed_scan_skin": {
+            "candidates": 5578,
+            "contacts": 938,
+            "uncertain": 23
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 91501,
+            "contacts": 1220,
+            "uncertain": 80
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 23.25,
+      "end_frame": 23.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21414,
+            "contacts": 291,
+            "uncertain": 6
+          },
+          "observed_scan_skin": {
+            "candidates": 6146,
+            "contacts": 2105,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 42935,
+            "contacts": 1319,
+            "uncertain": 74
+          },
+          "observed_scan_skin": {
+            "candidates": 5469,
+            "contacts": 994,
+            "uncertain": 52
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 105099,
+            "contacts": 1259,
+            "uncertain": 78
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 23.5,
+      "end_frame": 23.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25771,
+            "contacts": 309,
+            "uncertain": 22
+          },
+          "observed_scan_skin": {
+            "candidates": 6751,
+            "contacts": 2106,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 42762,
+            "contacts": 1627,
+            "uncertain": 93
+          },
+          "observed_scan_skin": {
+            "candidates": 10299,
+            "contacts": 1313,
+            "uncertain": 70
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 57855,
+            "contacts": 1261,
+            "uncertain": 107
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 23.75,
+      "end_frame": 24.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 21024,
+            "contacts": 339,
+            "uncertain": 9
+          },
+          "observed_scan_skin": {
+            "candidates": 5062,
+            "contacts": 2121,
+            "uncertain": 1
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 35829,
+            "contacts": 1328,
+            "uncertain": 72
+          },
+          "observed_scan_skin": {
+            "candidates": 4333,
+            "contacts": 845,
+            "uncertain": 21
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 53715,
+            "contacts": 1221,
+            "uncertain": 67
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 24.0,
+      "end_frame": 24.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 23018,
+            "contacts": 316,
+            "uncertain": 13
+          },
+          "observed_scan_skin": {
+            "candidates": 4921,
+            "contacts": 2162,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 34858,
+            "contacts": 1325,
+            "uncertain": 68
+          },
+          "observed_scan_skin": {
+            "candidates": 2417,
+            "contacts": 397,
+            "uncertain": 2
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 41161,
+            "contacts": 1218,
+            "uncertain": 60
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 24.25,
+      "end_frame": 24.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 22760,
+            "contacts": 310,
+            "uncertain": 15
+          },
+          "observed_scan_skin": {
+            "candidates": 4800,
+            "contacts": 2149,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 34278,
+            "contacts": 1393,
+            "uncertain": 84
+          },
+          "observed_scan_skin": {
+            "candidates": 2297,
+            "contacts": 351,
+            "uncertain": 13
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 33420,
+            "contacts": 1226,
+            "uncertain": 41
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 24.5,
+      "end_frame": 24.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 27794,
+            "contacts": 306,
+            "uncertain": 10
+          },
+          "observed_scan_skin": {
+            "candidates": 5805,
+            "contacts": 2155,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 34932,
+            "contacts": 1454,
+            "uncertain": 51
+          },
+          "observed_scan_skin": {
+            "candidates": 1695,
+            "contacts": 286,
+            "uncertain": 4
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 37355,
+            "contacts": 1220,
+            "uncertain": 40
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 24.75,
+      "end_frame": 25.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 32195,
+            "contacts": 311,
+            "uncertain": 16
+          },
+          "observed_scan_skin": {
+            "candidates": 7065,
+            "contacts": 2160,
+            "uncertain": 1
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 35079,
+            "contacts": 1400,
+            "uncertain": 48
+          },
+          "observed_scan_skin": {
+            "candidates": 1585,
+            "contacts": 189,
+            "uncertain": 5
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 36241,
+            "contacts": 1241,
+            "uncertain": 31
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 25.0,
+      "end_frame": 25.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 29550,
+            "contacts": 310,
+            "uncertain": 8
+          },
+          "observed_scan_skin": {
+            "candidates": 6679,
+            "contacts": 2173,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 38066,
+            "contacts": 1548,
+            "uncertain": 54
+          },
+          "observed_scan_skin": {
+            "candidates": 2191,
+            "contacts": 195,
+            "uncertain": 7
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 49585,
+            "contacts": 1254,
+            "uncertain": 36
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 25.25,
+      "end_frame": 25.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 28079,
+            "contacts": 315,
+            "uncertain": 7
+          },
+          "observed_scan_skin": {
+            "candidates": 6572,
+            "contacts": 2171,
+            "uncertain": 2
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 35993,
+            "contacts": 1451,
+            "uncertain": 44
+          },
+          "observed_scan_skin": {
+            "candidates": 2539,
+            "contacts": 292,
+            "uncertain": 8
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 41081,
+            "contacts": 1229,
+            "uncertain": 40
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 25.5,
+      "end_frame": 25.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 27946,
+            "contacts": 330,
+            "uncertain": 13
+          },
+          "observed_scan_skin": {
+            "candidates": 6677,
+            "contacts": 2160,
+            "uncertain": 1
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 37994,
+            "contacts": 1435,
+            "uncertain": 48
+          },
+          "observed_scan_skin": {
+            "candidates": 2487,
+            "contacts": 306,
+            "uncertain": 7
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 40480,
+            "contacts": 1240,
+            "uncertain": 55
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 25.75,
+      "end_frame": 26.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25764,
+            "contacts": 324,
+            "uncertain": 7
+          },
+          "observed_scan_skin": {
+            "candidates": 5797,
+            "contacts": 2154,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 36522,
+            "contacts": 1253,
+            "uncertain": 38
+          },
+          "observed_scan_skin": {
+            "candidates": 2262,
+            "contacts": 293,
+            "uncertain": 8
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 35199,
+            "contacts": 1223,
+            "uncertain": 36
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 26.0,
+      "end_frame": 26.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25629,
+            "contacts": 301,
+            "uncertain": 11
+          },
+          "observed_scan_skin": {
+            "candidates": 5355,
+            "contacts": 2153,
+            "uncertain": 2
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 34961,
+            "contacts": 1103,
+            "uncertain": 22
+          },
+          "observed_scan_skin": {
+            "candidates": 2244,
+            "contacts": 273,
+            "uncertain": 3
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 32286,
+            "contacts": 1212,
+            "uncertain": 37
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 26.25,
+      "end_frame": 26.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 26751,
+            "contacts": 303,
+            "uncertain": 12
+          },
+          "observed_scan_skin": {
+            "candidates": 5293,
+            "contacts": 2160,
+            "uncertain": 2
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 34398,
+            "contacts": 1093,
+            "uncertain": 32
+          },
+          "observed_scan_skin": {
+            "candidates": 2318,
+            "contacts": 244,
+            "uncertain": 10
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 29159,
+            "contacts": 1207,
+            "uncertain": 25
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 26.5,
+      "end_frame": 26.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 27347,
+            "contacts": 304,
+            "uncertain": 10
+          },
+          "observed_scan_skin": {
+            "candidates": 5307,
+            "contacts": 2179,
+            "uncertain": 2
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 32159,
+            "contacts": 1093,
+            "uncertain": 40
+          },
+          "observed_scan_skin": {
+            "candidates": 2352,
+            "contacts": 182,
+            "uncertain": 7
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 16947,
+            "contacts": 1226,
+            "uncertain": 7
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 26.75,
+      "end_frame": 27.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 27125,
+            "contacts": 316,
+            "uncertain": 13
+          },
+          "observed_scan_skin": {
+            "candidates": 5709,
+            "contacts": 2175,
+            "uncertain": 3
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 31125,
+            "contacts": 1090,
+            "uncertain": 18
+          },
+          "observed_scan_skin": {
+            "candidates": 2571,
+            "contacts": 208,
+            "uncertain": 4
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 16444,
+            "contacts": 1223,
+            "uncertain": 7
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 27.0,
+      "end_frame": 27.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25400,
+            "contacts": 319,
+            "uncertain": 9
+          },
+          "observed_scan_skin": {
+            "candidates": 5381,
+            "contacts": 2204,
+            "uncertain": 3
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 31539,
+            "contacts": 1014,
+            "uncertain": 35
+          },
+          "observed_scan_skin": {
+            "candidates": 3207,
+            "contacts": 219,
+            "uncertain": 6
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 18212,
+            "contacts": 1222,
+            "uncertain": 20
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 27.25,
+      "end_frame": 27.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 24074,
+            "contacts": 347,
+            "uncertain": 10
+          },
+          "observed_scan_skin": {
+            "candidates": 4870,
+            "contacts": 2240,
+            "uncertain": 2
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 30031,
+            "contacts": 1012,
+            "uncertain": 14
+          },
+          "observed_scan_skin": {
+            "candidates": 3348,
+            "contacts": 443,
+            "uncertain": 4
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 12449,
+            "contacts": 1227,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 27.5,
+      "end_frame": 27.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 23640,
+            "contacts": 366,
+            "uncertain": 18
+          },
+          "observed_scan_skin": {
+            "candidates": 4876,
+            "contacts": 2176,
+            "uncertain": 2
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 46319,
+            "contacts": 1158,
+            "uncertain": 32
+          },
+          "observed_scan_skin": {
+            "candidates": 4269,
+            "contacts": 265,
+            "uncertain": 9
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 27671,
+            "contacts": 1265,
+            "uncertain": 64
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 27.75,
+      "end_frame": 28.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25184,
+            "contacts": 347,
+            "uncertain": 24
+          },
+          "observed_scan_skin": {
+            "candidates": 5372,
+            "contacts": 2182,
+            "uncertain": 1
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 30978,
+            "contacts": 947,
+            "uncertain": 33
+          },
+          "observed_scan_skin": {
+            "candidates": 3420,
+            "contacts": 307,
+            "uncertain": 6
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 11703,
+            "contacts": 1252,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 28.0,
+      "end_frame": 28.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 24695,
+            "contacts": 341,
+            "uncertain": 21
+          },
+          "observed_scan_skin": {
+            "candidates": 5043,
+            "contacts": 2183,
+            "uncertain": 4
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 30027,
+            "contacts": 1051,
+            "uncertain": 41
+          },
+          "observed_scan_skin": {
+            "candidates": 3590,
+            "contacts": 490,
+            "uncertain": 17
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 11722,
+            "contacts": 1262,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 28.25,
+      "end_frame": 28.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 23550,
+            "contacts": 315,
+            "uncertain": 10
+          },
+          "observed_scan_skin": {
+            "candidates": 4618,
+            "contacts": 2163,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 30450,
+            "contacts": 1196,
+            "uncertain": 31
+          },
+          "observed_scan_skin": {
+            "candidates": 3826,
+            "contacts": 617,
+            "uncertain": 22
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 11696,
+            "contacts": 1271,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 28.5,
+      "end_frame": 28.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25776,
+            "contacts": 296,
+            "uncertain": 14
+          },
+          "observed_scan_skin": {
+            "candidates": 4695,
+            "contacts": 2163,
+            "uncertain": 3
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 34660,
+            "contacts": 1207,
+            "uncertain": 35
+          },
+          "observed_scan_skin": {
+            "candidates": 3697,
+            "contacts": 530,
+            "uncertain": 19
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 11729,
+            "contacts": 1273,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 28.75,
+      "end_frame": 29.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 26937,
+            "contacts": 296,
+            "uncertain": 6
+          },
+          "observed_scan_skin": {
+            "candidates": 5160,
+            "contacts": 2158,
+            "uncertain": 5
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 45589,
+            "contacts": 1183,
+            "uncertain": 33
+          },
+          "observed_scan_skin": {
+            "candidates": 3608,
+            "contacts": 392,
+            "uncertain": 7
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 11737,
+            "contacts": 1273,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 29.0,
+      "end_frame": 29.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 24263,
+            "contacts": 275,
+            "uncertain": 11
+          },
+          "observed_scan_skin": {
+            "candidates": 5023,
+            "contacts": 2162,
+            "uncertain": 6
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 93183,
+            "contacts": 1170,
+            "uncertain": 41
+          },
+          "observed_scan_skin": {
+            "candidates": 4026,
+            "contacts": 398,
+            "uncertain": 15
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 11873,
+            "contacts": 1318,
+            "uncertain": 0
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 29.25,
+      "end_frame": 29.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 27597,
+            "contacts": 264,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 5620,
+            "contacts": 2175,
+            "uncertain": 1
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 167521,
+            "contacts": 1379,
+            "uncertain": 90
+          },
+          "observed_scan_skin": {
+            "candidates": 4360,
+            "contacts": 521,
+            "uncertain": 12
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 19697,
+            "contacts": 1368,
+            "uncertain": 39
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 29.5,
+      "end_frame": 29.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 33254,
+            "contacts": 243,
+            "uncertain": 7
+          },
+          "observed_scan_skin": {
+            "candidates": 7147,
+            "contacts": 2171,
+            "uncertain": 2
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 31544,
+            "contacts": 969,
+            "uncertain": 37
+          },
+          "observed_scan_skin": {
+            "candidates": 4761,
+            "contacts": 532,
+            "uncertain": 13
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 14479,
+            "contacts": 1260,
+            "uncertain": 6
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 29.75,
+      "end_frame": 30.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 33365,
+            "contacts": 223,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 7245,
+            "contacts": 2181,
+            "uncertain": 2
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 27930,
+            "contacts": 917,
+            "uncertain": 21
+          },
+          "observed_scan_skin": {
+            "candidates": 4880,
+            "contacts": 497,
+            "uncertain": 6
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 16968,
+            "contacts": 1275,
+            "uncertain": 14
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 30.0,
+      "end_frame": 30.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 28782,
+            "contacts": 223,
+            "uncertain": 9
+          },
+          "observed_scan_skin": {
+            "candidates": 6179,
+            "contacts": 2183,
+            "uncertain": 4
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 31758,
+            "contacts": 934,
+            "uncertain": 23
+          },
+          "observed_scan_skin": {
+            "candidates": 4727,
+            "contacts": 517,
+            "uncertain": 18
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 20029,
+            "contacts": 1248,
+            "uncertain": 17
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 30.25,
+      "end_frame": 30.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 31049,
+            "contacts": 225,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 7494,
+            "contacts": 2192,
+            "uncertain": 2
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 39593,
+            "contacts": 1191,
+            "uncertain": 50
+          },
+          "observed_scan_skin": {
+            "candidates": 5749,
+            "contacts": 564,
+            "uncertain": 25
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 25481,
+            "contacts": 1256,
+            "uncertain": 17
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 30.5,
+      "end_frame": 30.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 30937,
+            "contacts": 243,
+            "uncertain": 13
+          },
+          "observed_scan_skin": {
+            "candidates": 7270,
+            "contacts": 2155,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 42150,
+            "contacts": 1257,
+            "uncertain": 63
+          },
+          "observed_scan_skin": {
+            "candidates": 5923,
+            "contacts": 593,
+            "uncertain": 22
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 32153,
+            "contacts": 1283,
+            "uncertain": 23
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 30.75,
+      "end_frame": 31.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 30799,
+            "contacts": 263,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 7120,
+            "contacts": 2125,
+            "uncertain": 1
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 49148,
+            "contacts": 1353,
+            "uncertain": 69
+          },
+          "observed_scan_skin": {
+            "candidates": 5291,
+            "contacts": 795,
+            "uncertain": 39
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 44526,
+            "contacts": 1268,
+            "uncertain": 35
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 31.0,
+      "end_frame": 31.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 30853,
+            "contacts": 244,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 6749,
+            "contacts": 2108,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 60893,
+            "contacts": 1497,
+            "uncertain": 86
+          },
+          "observed_scan_skin": {
+            "candidates": 5512,
+            "contacts": 854,
+            "uncertain": 39
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 65797,
+            "contacts": 1226,
+            "uncertain": 38
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 31.25,
+      "end_frame": 31.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 33394,
+            "contacts": 246,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 7526,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 55879,
+            "contacts": 1772,
+            "uncertain": 101
+          },
+          "observed_scan_skin": {
+            "candidates": 6350,
+            "contacts": 925,
+            "uncertain": 26
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 61672,
+            "contacts": 1231,
+            "uncertain": 44
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 31.5,
+      "end_frame": 31.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 31318,
+            "contacts": 285,
+            "uncertain": 9
+          },
+          "observed_scan_skin": {
+            "candidates": 7522,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 51517,
+            "contacts": 1641,
+            "uncertain": 118
+          },
+          "observed_scan_skin": {
+            "candidates": 6318,
+            "contacts": 778,
+            "uncertain": 35
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 54812,
+            "contacts": 1240,
+            "uncertain": 40
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 31.75,
+      "end_frame": 32.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 29377,
+            "contacts": 277,
+            "uncertain": 9
+          },
+          "observed_scan_skin": {
+            "candidates": 7227,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 55252,
+            "contacts": 1646,
+            "uncertain": 95
+          },
+          "observed_scan_skin": {
+            "candidates": 6178,
+            "contacts": 829,
+            "uncertain": 21
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 58779,
+            "contacts": 1223,
+            "uncertain": 47
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 32.0,
+      "end_frame": 32.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 29927,
+            "contacts": 298,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 7488,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 54745,
+            "contacts": 1510,
+            "uncertain": 68
+          },
+          "observed_scan_skin": {
+            "candidates": 4844,
+            "contacts": 804,
+            "uncertain": 16
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 55943,
+            "contacts": 1221,
+            "uncertain": 54
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 32.25,
+      "end_frame": 32.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 29902,
+            "contacts": 180,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 7071,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 49874,
+            "contacts": 1414,
+            "uncertain": 89
+          },
+          "observed_scan_skin": {
+            "candidates": 2728,
+            "contacts": 242,
+            "uncertain": 15
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 43341,
+            "contacts": 1209,
+            "uncertain": 52
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 32.5,
+      "end_frame": 32.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 26629,
+            "contacts": 136,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 6337,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 51656,
+            "contacts": 1340,
+            "uncertain": 99
+          },
+          "observed_scan_skin": {
+            "candidates": 845,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 48353,
+            "contacts": 1192,
+            "uncertain": 58
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 32.75,
+      "end_frame": 33.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 34633,
+            "contacts": 138,
+            "uncertain": 3
+          },
+          "observed_scan_skin": {
+            "candidates": 10368,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 53310,
+            "contacts": 1259,
+            "uncertain": 91
+          },
+          "observed_scan_skin": {
+            "candidates": 404,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 57174,
+            "contacts": 1188,
+            "uncertain": 51
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 33.0,
+      "end_frame": 33.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 35829,
+            "contacts": 132,
+            "uncertain": 11
+          },
+          "observed_scan_skin": {
+            "candidates": 10774,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 63762,
+            "contacts": 1224,
+            "uncertain": 71
+          },
+          "observed_scan_skin": {
+            "candidates": 45,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 63146,
+            "contacts": 1165,
+            "uncertain": 59
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 33.25,
+      "end_frame": 33.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 33199,
+            "contacts": 137,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 9748,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 80169,
+            "contacts": 1174,
+            "uncertain": 145
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 79377,
+            "contacts": 1174,
+            "uncertain": 86
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 33.5,
+      "end_frame": 33.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 30401,
+            "contacts": 140,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 9558,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 44063,
+            "contacts": 1266,
+            "uncertain": 68
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 38573,
+            "contacts": 1140,
+            "uncertain": 36
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 33.75,
+      "end_frame": 34.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 33167,
+            "contacts": 129,
+            "uncertain": 8
+          },
+          "observed_scan_skin": {
+            "candidates": 10659,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 45036,
+            "contacts": 1418,
+            "uncertain": 69
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 46883,
+            "contacts": 1135,
+            "uncertain": 41
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 34.0,
+      "end_frame": 34.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 35760,
+            "contacts": 119,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 10934,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 42615,
+            "contacts": 1516,
+            "uncertain": 71
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 43587,
+            "contacts": 1127,
+            "uncertain": 47
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 34.25,
+      "end_frame": 34.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 33312,
+            "contacts": 110,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 10020,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 42476,
+            "contacts": 1494,
+            "uncertain": 95
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 43785,
+            "contacts": 1137,
+            "uncertain": 48
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 34.5,
+      "end_frame": 34.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 27990,
+            "contacts": 101,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 8080,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 42424,
+            "contacts": 1392,
+            "uncertain": 48
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 38579,
+            "contacts": 1130,
+            "uncertain": 47
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 34.75,
+      "end_frame": 35.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 28210,
+            "contacts": 97,
+            "uncertain": 3
+          },
+          "observed_scan_skin": {
+            "candidates": 8086,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 44120,
+            "contacts": 1391,
+            "uncertain": 53
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 36687,
+            "contacts": 1140,
+            "uncertain": 36
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 35.0,
+      "end_frame": 35.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 31026,
+            "contacts": 103,
+            "uncertain": 2
+          },
+          "observed_scan_skin": {
+            "candidates": 9473,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 42966,
+            "contacts": 1401,
+            "uncertain": 64
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 40120,
+            "contacts": 1142,
+            "uncertain": 31
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 35.25,
+      "end_frame": 35.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 30029,
+            "contacts": 115,
+            "uncertain": 4
+          },
+          "observed_scan_skin": {
+            "candidates": 9521,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 43698,
+            "contacts": 1388,
+            "uncertain": 58
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 36984,
+            "contacts": 1131,
+            "uncertain": 39
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 35.5,
+      "end_frame": 35.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 31425,
+            "contacts": 133,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 9398,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 43997,
+            "contacts": 1558,
+            "uncertain": 79
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 41344,
+            "contacts": 1148,
+            "uncertain": 31
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 35.75,
+      "end_frame": 36.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25664,
+            "contacts": 134,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 8196,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 42824,
+            "contacts": 1817,
+            "uncertain": 70
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 45199,
+            "contacts": 1166,
+            "uncertain": 30
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 36.0,
+      "end_frame": 36.25,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 26069,
+            "contacts": 135,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 8713,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 44005,
+            "contacts": 1934,
+            "uncertain": 70
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 46220,
+            "contacts": 1158,
+            "uncertain": 54
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 36.25,
+      "end_frame": 36.5,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25686,
+            "contacts": 135,
+            "uncertain": 5
+          },
+          "observed_scan_skin": {
+            "candidates": 8987,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 48254,
+            "contacts": 1994,
+            "uncertain": 66
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 39879,
+            "contacts": 1172,
+            "uncertain": 46
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 36.5,
+      "end_frame": 36.75,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 26207,
+            "contacts": 132,
+            "uncertain": 6
+          },
+          "observed_scan_skin": {
+            "candidates": 8685,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 52224,
+            "contacts": 2042,
+            "uncertain": 60
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 44046,
+            "contacts": 1186,
+            "uncertain": 38
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    },
+    {
+      "start_frame": 36.75,
+      "end_frame": 37.0,
+      "parts": {
+        "jacket": {
+          "owned_inferred": {
+            "candidates": 25291,
+            "contacts": 135,
+            "uncertain": 1
+          },
+          "observed_scan_skin": {
+            "candidates": 8294,
+            "contacts": 2102,
+            "uncertain": 0
+          }
+        },
+        "trousers": {
+          "owned_inferred": {
+            "candidates": 52435,
+            "contacts": 2074,
+            "uncertain": 93
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        },
+        "shoes": {
+          "owned_inferred": {
+            "candidates": 42146,
+            "contacts": 1170,
+            "uncertain": 67
+          },
+          "observed_scan_skin": {
+            "candidates": 0,
+            "contacts": 0,
+            "uncertain": 0
+          }
+        }
+      }
+    }
+  ],
+  "raw_report_sha256": "1babe744daa67e5ebcab148d9477b045aa677aab331bdbad8487732e074e6eee"
+}
