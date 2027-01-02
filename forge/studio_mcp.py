@@ -49,7 +49,9 @@ VIEW=obj({"image":S,"mask":S},("image",))
 CONFIG=obj({"width":{"type":"integer","minimum":16,"maximum":1024},
             "height":{"type":"integer","minimum":16,"maximum":1024},
             "samples":{"type":"integer","minimum":1,"maximum":64},
-            "view":{"type":"array","items":NUM,"minItems":3,"maxItems":3}})
+            "view":{"type":"array","items":NUM,"minItems":3,"maxItems":3},
+            "process":{"type":"string","enum":["fresh","persistent"]}})
+POSE_CONFIG=obj({k:v for k,v in CONFIG["properties"].items() if k!="process"})
 TARGET={"project":PROJECT,"revision":HASH}
 VEC2={"type":"array","items":NUM,"minItems":2,"maxItems":2}
 VEC3={"type":"array","items":NUM,"minItems":3,"maxItems":3}
@@ -125,7 +127,7 @@ TOOLS=[
     {"name":"forge_studio_render","description":"Render a pinned static scene with a fixed Blender worker; optionally compare a PNG reference.",
      "inputSchema":obj(dict(TARGET,config=CONFIG,reference_png_base64=S),("project","revision"))},
     {"name":"forge_studio_verify_pose","description":"Compare a posed GLB import with the canonical Blender render and a wrong-time control.",
-     "inputSchema":obj(dict(TARGET,character=S,motion=S,seconds={"type":"number","minimum":0},config=CONFIG),
+     "inputSchema":obj(dict(TARGET,character=S,motion=S,seconds={"type":"number","minimum":0},config=POSE_CONFIG),
                        ("project","revision","character","motion","seconds"))},
     {"name":"forge_studio_export","description":"Export a verified editable static PBR or skinned character GLB.",
      "inputSchema":obj(dict(TARGET,profile={"type":"string","enum":["static_pbr","character","character_pbr"]},
@@ -168,6 +170,12 @@ class Studio:
         self.root=Path(workspace).resolve();self.projects=self.root/"projects"
         self.projects.mkdir(parents=True,exist_ok=True);self.blender=blender
         if self.projects.resolve()!=self.projects:raise ValueError("unsafe project root")
+
+        self.renderer=None
+    def close(self):
+        if self.renderer:
+            self.renderer.close();self.renderer=None
+
 
     def project(self,key):
         if not isinstance(key,str) or not ID.fullmatch(key):raise ValueError("invalid project ID")
@@ -388,7 +396,9 @@ class Studio:
     def render(self,a):
         fields(a,("project","revision","config","reference_png_base64"),("project","revision"))
         p,j,g=self.checked(a);cfg=a.get("config",{})
-        fields(cfg,("width","height","samples","view"),())
+        fields(cfg,("width","height","samples","view","process"),())
+        process=cfg.get("process","fresh")
+        if process not in ("fresh","persistent"):raise ValueError("invalid render process mode")
         authored=g.scene_settings().get("camera",{})
         w=cfg.get("width",authored.get("width",256));h=cfg.get("height",authored.get("height",256));samples=cfg.get("samples",16)
         if (type(w)!=int or type(h)!=int or not 16<=w<=1024 or not 16<=h<=1024 or
@@ -399,15 +409,26 @@ class Studio:
         with tempfile.TemporaryDirectory(prefix=".render-",dir=p) as td:
             root=Path(td);out=root/"result"
             if any(g.nodes[k].kind=="pbr_material" for k in g.reachable()):
-                if g.world_ids():
-                    if "view" in cfg:raise ValueError("canonical world requires a camera_cut, not a view override")
+                if g.world_ids() and "view" in cfg:
+                    raise ValueError("canonical world requires a camera_cut, not a view override")
+                kw={"view":cfg["view"]} if "view" in cfg else {}
+                if process=="persistent":
+                    from .persistent_pbr import PersistentRenderer
+                    if self.renderer and self.renderer.jobs>=self.renderer.max_jobs:self.close()
+                    if self.renderer is None:
+                        self.renderer=PersistentRenderer(blender=self.blender).__enter__()
+                    try:
+                        receipt=self.renderer.render(g,j.blobs,out,width=w,height=h,samples=samples,**kw)
+                    except BaseException:
+                        self.close();raise
+                elif g.world_ids():
                     from .camera_pbr import render_world
                     receipt=render_world(g,j.blobs,out,blender=self.blender,width=w,height=h,samples=samples)
                 else:
-                    kw={"view":cfg["view"]} if "view" in cfg else {}
                     receipt=blender_pbr.render(g,j.blobs,out,blender=self.blender,width=w,height=h,samples=samples,**kw)
                 png=out/"canonical.png"
             else:
+                if process!="fresh":raise ValueError("persistent process requires PBR materials")
                 if "view" in cfg:raise ValueError("legacy solid renderer does not accept view override")
                 receipt=blender_adapter.execute(g,out,blender=self.blender,width=w,height=h,
                                                 samples=samples,artifacts=("png",))
@@ -549,7 +570,9 @@ def serve(stdin,stdout,studio):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--workspace",type=Path,required=True)
     p.add_argument("--blender",default="blender");a=p.parse_args()
-    serve(sys.stdin,sys.stdout,Studio(a.workspace,a.blender))
+    studio=Studio(a.workspace,a.blender)
+    try:serve(sys.stdin,sys.stdout,studio)
+    finally:studio.close()
 
 
 if __name__=="__main__":main()
