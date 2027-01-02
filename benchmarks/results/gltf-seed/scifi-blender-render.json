@@ -1,0 +1,271 @@
+{
+  "binding_hash": "d6c6ec512c108565f1cb0c71d8fbe03a569c28a66e3c4ff77cc28fcb72146c30",
+  "frontier_comparator": "UNMEASURED",
+  "graph_hash": "9b16150771b4153804706da7343f6c1b9a959e5a5e8ebbe363460f49627747e0",
+  "negative_control": {
+    "candidate": {
+      "bytes": 58149,
+      "sha256": "80e40d3c62190d02135ed46907b96dc8ed43665d67bd7ff7077d57c5c461931e"
+    },
+    "gates": {
+      "delta_e": true,
+      "rmse": false,
+      "ssim": false
+    },
+    "metrics": {
+      "alpha_iou": null,
+      "linear_rmse": 0.09272593359604717,
+      "mean_delta_e2000": 1.9186545673926498,
+      "ssim": 0.921297745232367
+    },
+    "passed": false,
+    "protocol": "forge.reference-score/1",
+    "reference": {
+      "bytes": 78467,
+      "sha256": "490075fc76cce22bc6764ce688776ed77b679091181dbf3a26cb50c84b876e42"
+    },
+    "resolution": [
+      256,
+      256
+    ],
+    "scope": "single aligned sRGB view; not identity, unseen geometry, motion or physical realism",
+    "thresholds": {
+      "max_delta_e": 2.0,
+      "max_rmse": 0.02,
+      "min_iou": null,
+      "min_ssim": 0.97
+    }
+  },
+  "negative_rejected": true,
+  "negative_uv_control": {
+    "candidate": {
+      "bytes": 79883,
+      "sha256": "d48de5ca510f4676ed7e5d656998c5b2affec62e72539d3620268aca0d1a4f75"
+    },
+    "gates": {
+      "delta_e": false,
+      "rmse": false,
+      "ssim": false
+    },
+    "metrics": {
+      "alpha_iou": null,
+      "linear_rmse": 0.15505200173186598,
+      "mean_delta_e2000": 3.5319733760209435,
+      "ssim": 0.8079304718008161
+    },
+    "passed": false,
+    "protocol": "forge.reference-score/1",
+    "reference": {
+      "bytes": 78467,
+      "sha256": "490075fc76cce22bc6764ce688776ed77b679091181dbf3a26cb50c84b876e42"
+    },
+    "resolution": [
+      256,
+      256
+    ],
+    "scope": "single aligned sRGB view; not identity, unseen geometry, motion or physical realism",
+    "thresholds": {
+      "max_delta_e": 2.0,
+      "max_rmse": 0.02,
+      "min_iou": null,
+      "min_ssim": 0.97
+    }
+  },
+  "passed": true,
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.blender-pbr-study/1",
+  "realism": "FAIL",
+  "scope": "Aligned CPU Cycles renders against Blender glTF import; three camera views, one asset, 256x256/16 spp. Not physical display timing or general realism.",
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/SciFiHelmet",
+  "source_commit": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "source_sha256": {
+    "SciFiHelmet.bin": "6a7af42896359f8e0d9ba65260cbb7b1a1d36aa787439d3775a48aba1f9a25ba",
+    "SciFiHelmet.gltf": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a",
+    "SciFiHelmet_AmbientOcclusion.png": "95823e77b0a6e45308b53be4fdf1b7a7b6ac085c190dc1c5ef47097d0e35eb2f",
+    "SciFiHelmet_BaseColor.png": "bda08dd029775ea0964d5721b779a639da091222eaa750233ba34e01e3eeace2",
+    "SciFiHelmet_MetallicRoughness.png": "f38f025af3201697679e2a04ba4cf01b4506e68ce4e0e0f09c268a7dfb80b2c3",
+    "SciFiHelmet_Normal.png": "437c034b60900b503bb41be3328011ab3b7602c8454f8eebcab98929ea25fe99"
+  },
+  "views": [
+    {
+      "foreground": {
+        "background_rgb": [
+          127.0,
+          127.0,
+          127.0
+        ],
+        "fraction": 0.3958740234375,
+        "rgb_std": 63.81136402849628
+      },
+      "nonblank": true,
+      "plan_hash": "cac8d7d8a97e1855c0d5246751eea65f18d58a2dd7a66ca20bf58e7b3f4c12db",
+      "reference_evidence": {
+        "inventory_hash": "8b775d6c5f41eb055bb7d08ca42fe6ba29925e60cd3fdcca1315a9b78de2e965",
+        "source": {
+          "bytes": 4461,
+          "container": "gltf",
+          "sha256": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a"
+        }
+      },
+      "score": {
+        "candidate": {
+          "bytes": 78463,
+          "sha256": "e74c8ddc2eebb786ea741bc1ee540af9bbb52a4f96bc1a177c3b84ca66668546"
+        },
+        "gates": {
+          "delta_e": true,
+          "rmse": true,
+          "ssim": true
+        },
+        "metrics": {
+          "alpha_iou": null,
+          "linear_rmse": 0.0,
+          "mean_delta_e2000": 0.0,
+          "ssim": 1.0
+        },
+        "passed": true,
+        "protocol": "forge.reference-score/1",
+        "reference": {
+          "bytes": 78467,
+          "sha256": "490075fc76cce22bc6764ce688776ed77b679091181dbf3a26cb50c84b876e42"
+        },
+        "resolution": [
+          256,
+          256
+        ],
+        "scope": "single aligned sRGB view; not identity, unseen geometry, motion or physical realism",
+        "thresholds": {
+          "max_delta_e": 2.0,
+          "max_rmse": 0.02,
+          "min_iou": null,
+          "min_ssim": 0.97
+        }
+      },
+      "view": [
+        1.4,
+        -2.0,
+        1.1
+      ]
+    },
+    {
+      "foreground": {
+        "background_rgb": [
+          127.0,
+          127.0,
+          127.0
+        ],
+        "fraction": 0.3901214599609375,
+        "rgb_std": 59.83444556564674
+      },
+      "nonblank": true,
+      "plan_hash": "6248fd5cdb7730bcf4fcb302b07d0091fa8cf8020f3e88a7025a9a28dcd39945",
+      "reference_evidence": {
+        "inventory_hash": "8b775d6c5f41eb055bb7d08ca42fe6ba29925e60cd3fdcca1315a9b78de2e965",
+        "source": {
+          "bytes": 4461,
+          "container": "gltf",
+          "sha256": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a"
+        }
+      },
+      "score": {
+        "candidate": {
+          "bytes": 81253,
+          "sha256": "805af5ae9f2c8918ef6f510c21be6920c965f2d6505f4fdfbba5ef6080e54804"
+        },
+        "gates": {
+          "delta_e": true,
+          "rmse": true,
+          "ssim": true
+        },
+        "metrics": {
+          "alpha_iou": null,
+          "linear_rmse": 0.0,
+          "mean_delta_e2000": 0.0,
+          "ssim": 1.0
+        },
+        "passed": true,
+        "protocol": "forge.reference-score/1",
+        "reference": {
+          "bytes": 81257,
+          "sha256": "ce9f8565b1c5fc653af36d606ead5fd1da53fa413899ec793741a55c25f0ac13"
+        },
+        "resolution": [
+          256,
+          256
+        ],
+        "scope": "single aligned sRGB view; not identity, unseen geometry, motion or physical realism",
+        "thresholds": {
+          "max_delta_e": 2.0,
+          "max_rmse": 0.02,
+          "min_iou": null,
+          "min_ssim": 0.97
+        }
+      },
+      "view": [
+        -1.5,
+        -1.0,
+        0.8
+      ]
+    },
+    {
+      "foreground": {
+        "background_rgb": [
+          127.0,
+          127.0,
+          127.0
+        ],
+        "fraction": 0.372039794921875,
+        "rgb_std": 59.87591024236451
+      },
+      "nonblank": true,
+      "plan_hash": "e4902299a623d87130cb6f3de4ce9efbc155271754bb217c635c5b2f6e6e1aa9",
+      "reference_evidence": {
+        "inventory_hash": "8b775d6c5f41eb055bb7d08ca42fe6ba29925e60cd3fdcca1315a9b78de2e965",
+        "source": {
+          "bytes": 4461,
+          "container": "gltf",
+          "sha256": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a"
+        }
+      },
+      "score": {
+        "candidate": {
+          "bytes": 77374,
+          "sha256": "e60d342387ca1ccf69cc3e5d6fbe4ff6761e219c958d2434736f68854b637605"
+        },
+        "gates": {
+          "delta_e": true,
+          "rmse": true,
+          "ssim": true
+        },
+        "metrics": {
+          "alpha_iou": null,
+          "linear_rmse": 0.0,
+          "mean_delta_e2000": 0.0,
+          "ssim": 1.0
+        },
+        "passed": true,
+        "protocol": "forge.reference-score/1",
+        "reference": {
+          "bytes": 77378,
+          "sha256": "8ef845109a800640a9ea2c804cbfd91b70282845b8928797867473e12784b114"
+        },
+        "resolution": [
+          256,
+          256
+        ],
+        "scope": "single aligned sRGB view; not identity, unseen geometry, motion or physical realism",
+        "thresholds": {
+          "max_delta_e": 2.0,
+          "max_rmse": 0.02,
+          "min_iou": null,
+          "min_ssim": 0.97
+        }
+      },
+      "view": [
+        0.5,
+        -1.0,
+        2.0
+      ]
+    }
+  ]
+}
