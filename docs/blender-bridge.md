@@ -73,8 +73,8 @@ gate fails for an opaque reference rather than inventing a mask.
 
 The named video functions are tracked as an ongoing compiler workstream:
 Blender typed control and OpenCV-like deterministic comparison are implemented
-here; image-to-3D seed ingestion is next, followed by separable garment and rig
-nodes. Trellis-class reconstruction, GarmentCode-style pattern construction,
+here. See [image-seed.md](image-seed.md) for the subsequent visual-hull seed
+and CRR v2 mesh work. Separable garment and rig nodes are next. Trellis-class reconstruction, GarmentCode-style pattern construction,
 UniRig-class rigging and animated identity verification are **not** implemented
 by this bridge. The remaining seven video repositories were not identified in
 the supplied caption; do not invent their identities.

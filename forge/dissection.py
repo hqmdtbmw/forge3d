@@ -39,7 +39,8 @@ ENGINE_MODULES = (
     "semantic_domains.py", "multiscale.py", "kernel_transactions.py",
     "world_runtime.py", "physics/__init__.py", "physics/contact.py", "dissection.py",
     "dissection_assets.py", "dissection_grid.py", "height_tiles.py",
-    "merkle_arrays.py", "dissection_arrays.py", "closure_delta.py",
+    "merkle_arrays.py", "dissection_arrays.py", "closure_delta.py", "mesh_solid.py",
+    "dissection_mesh.py",
 )
 OPTIONAL_ENGINE_MODULES = ("world_kernel_bridge.py", "world_instances.py", "world_overlay.py",
                            "world_graph.py", "world_assets.py", "world.py", "world_detail.py")
@@ -388,6 +389,8 @@ def plan_operations(graph, operations):
         if kind == "set_parameter":
             if set(op) != {"op", "node", "path", "value"} or op["node"] not in working:
                 raise ValueError("invalid parameter operation")
+            if working[op["node"]]["kind"]=="mesh":
+                raise ValueError("mesh changes require a semantic mesh operation")
             _path_set(working[op["node"]]["params"], op["path"], op["value"])
         elif kind == "replace_input":
             if set(op) != {"op", "node", "index", "target"} or op["node"] not in working:
@@ -434,6 +437,12 @@ def plan_operations(graph, operations):
                     or new["dtype"]!=old["dtype"] or new["shape"]!=old["shape"]):
                 raise ValueError("height tile migration type mismatch")
             node["params"]["payload"]["height"] = copy.deepcopy(new)
+        elif kind=="edit_mesh_vertices":
+            from .dissection_mesh import move
+            if set(op)!={"op","node","changes"} or op["node"] not in working:
+                raise ValueError("invalid mesh edit operation")
+            node=working[op["node"]]
+            node["params"]["vertices"]=move(node,op["changes"])
         elif kind in ("page_array_storage","edit_instance_scales"):
             fields=({"op","node","field","page_shape","result"} if kind=="page_array_storage"
                     else {"op","node","field","window","changes","result"})
@@ -789,6 +798,37 @@ class DissectionJournal:
             raise ValueError("grid result differs from independently rebuilt samples")
         self.blobs.verify(expected["object"], expected["bytes"])
 
+    def _mesh_wire(self, revision, node, vertex_ids):
+        from .dissection_mesh import wire
+        return wire(self.checkout(revision),revision,node,vertex_ids)
+
+    def pin_mesh(self, revision, node, vertex_ids):
+        return self.objects.put(self._mesh_wire(revision,node,vertex_ids))
+
+    def read_mesh(self, h):
+        view=self.objects.get(h)
+        if (not isinstance(view,dict) or view.get("t")!="mesh-wire/1" or
+            view!=self._mesh_wire(view["revision"],view["node"],[v["id"] for v in view["vertices"]])):
+            raise ValueError("invalid mesh wire")
+        return view
+
+    def apply_mesh(self, expected_revision, view_hash, changes):
+        if self.head()!=expected_revision:raise ValueError("stale journal head")
+        view=self.read_mesh(view_hash)
+        if view["revision"]!=expected_revision:raise ValueError("stale mesh wire")
+        return self.apply(expected_revision,[{"op":"edit_mesh_vertices","node":view["node"],
+                          "changes":changes}],view_hash=view_hash)
+
+    def _check_mesh_operation(self, revision, graph, operations, view_hash):
+        from .dissection_mesh import move
+        view=self.read_mesh(view_hash)
+        if view["revision"]!=revision or len(operations)!=1:
+            raise ValueError("mesh operation revision mismatch")
+        op=operations[0]
+        if op.get("op")!="edit_mesh_vertices" or op.get("node")!=view["node"]:
+            raise ValueError("mesh operation does not match wire")
+        move(graph.nodes[view["node"]].spec(),op.get("changes"),{v["id"] for v in view["vertices"]})
+
     def page_array(self, expected_revision, node, field, page_shape):
         from .dissection_arrays import migrate
         if self.head()!=expected_revision:
@@ -900,12 +940,14 @@ class DissectionJournal:
                 self._check_grid_operation(expected_revision, before, operations, view_hash)
             elif raw_view.get("t") == "instance-wire/1":
                 self._check_instance_operation(expected_revision,before,operations,view_hash)
+            elif raw_view.get("t") == "mesh-wire/1":
+                self._check_mesh_operation(expected_revision,before,operations,view_hash)
             else:
                 view = self.read_wire(view_hash)
                 if view["revision"] != expected_revision:
                     raise ValueError("wire view does not match operation revision")
                 self._check_wire_operations(view, operations)
-        elif any(op.get("op") in ("edit_grid_samples","edit_instance_scales") for op in operations):
+        elif any(op.get("op") in ("edit_grid_samples","edit_instance_scales","edit_mesh_vertices") for op in operations):
             raise ValueError("array edits require a pinned wire view")
         previous = self._receipt(expected_revision)
         patches = plan_operations(before, operations)
@@ -1057,12 +1099,14 @@ class DissectionJournal:
                     self._check_grid_operation(event["parent"], graph, event["operations"], event["view"])
                 elif raw_view.get("t") == "instance-wire/1":
                     self._check_instance_operation(event["parent"],graph,event["operations"],event["view"])
+                elif raw_view.get("t") == "mesh-wire/1":
+                    self._check_mesh_operation(event["parent"],graph,event["operations"],event["view"])
                 else:
                     view = self.read_wire(event["view"])
                     if view["revision"] != event["parent"]:
                         raise ValueError("history wire binding mismatch")
                     self._check_wire_operations(view, event["operations"])
-            elif any(op.get("op") in ("edit_grid_samples","edit_instance_scales") for op in event["operations"]):
+            elif any(op.get("op") in ("edit_grid_samples","edit_instance_scales","edit_mesh_vertices") for op in event["operations"]):
                 raise ValueError("history array edit lacks a wire view")
             if plan_operations(graph, event["operations"]) != receipt["patches"]:
                 raise ValueError("history operations differ from kernel patches")
@@ -1131,6 +1175,14 @@ def main(argv=None):
     grid.add_argument("node")
     grid.add_argument("--revision")
     grid.add_argument("--window", type=int, nargs=4, required=True)
+    mw=sub.add_parser("mesh-wire")
+    mw.add_argument("node")
+    mw.add_argument("--revision")
+    mw.add_argument("--vertices",type=Path,required=True)
+    me=sub.add_parser("apply-mesh")
+    me.add_argument("--expected",required=True)
+    me.add_argument("--view",required=True)
+    me.add_argument("--changes",type=Path,required=True)
     page = sub.add_parser("page-array")
     page.add_argument("node")
     page.add_argument("field")
@@ -1189,7 +1241,14 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         journal = DissectionJournal(args.store, branch=args.branch)
-        if args.command == "verify-step":
+        if args.command == "mesh-wire":
+            ids=json.loads(args.vertices.read_text(encoding="utf-8"))
+            h=journal.pin_mesh(args.revision or journal.head(),args.node,ids)
+            result={"view_hash":h,"view":journal.read_mesh(h)}
+        elif args.command == "apply-mesh":
+            result={"revision":journal.apply_mesh(args.expected,args.view,
+                    json.loads(args.changes.read_text(encoding="utf-8")))}
+        elif args.command == "verify-step":
             from .closure_delta import verify_step
             result=verify_step(journal,args.trusted_parent,args.revision)
         elif args.command == "page-array":

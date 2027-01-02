@@ -23,7 +23,7 @@ from . import semantic_domains as domains
 _ID = re.compile(r"[A-Za-z][A-Za-z0-9_.:/-]{0,127}\Z")
 _PRIMITIVES = {"sphere", "box", "cylinder"}
 _CSG = {"union", "intersection", "difference"}
-_GEOMETRY = _PRIMITIVES | _CSG | {"plane"}
+_GEOMETRY = _PRIMITIVES | _CSG | {"plane","mesh"}
 _MAX_NODES = 20_000
 _MAX_EDGES = 100_000
 _MAX_CRR_NODES = 4096
@@ -116,6 +116,10 @@ def _validate_spec(node):
                                   allow_nan=False))
         if "op" in p:
             raise ValueError(f"{name}: op is not a parameter")
+    elif kind == "mesh":
+        if inputs:raise ValueError(f"{name}: mesh cannot have inputs")
+        from .mesh_solid import validate
+        validate(p)
     elif kind == "plane":
         _fields(p, ("point", "normal"), name)
         if inputs:
@@ -219,6 +223,9 @@ def _build_artifact(spec, nodes):
     if kind in _PRIMITIVES:
         return compile_recipe(json.dumps({"version": 1, "solid": {"op": kind, **p}},
                                          allow_nan=False))
+    if kind == "mesh":
+        from .mesh_solid import compile_mesh
+        return compile_mesh(p)
     if kind == "plane":
         norm = math.hypot(*p["normal"])
         return PlaneSurface(tuple(p["point"]), tuple(v / norm for v in p["normal"]))
@@ -314,6 +321,10 @@ class CompiledGraph:
                     half = [p["radius"], p["height"] / 2, p["radius"]]
                 b = (tuple(c[i] - half[i] for i in range(3)),
                      tuple(c[i] + half[i] for i in range(3)))
+            elif n.kind == "mesh":
+                vertices=p["vertices"]
+                b=(tuple(min(v[i] for v in vertices) for i in range(3)),
+                   tuple(max(v[i] for v in vertices) for i in range(3)))
             elif n.kind == "plane":
                 # None means no finite bound; the renderer handles plane
                 # instances separately from empty finite CSG.
@@ -365,17 +376,23 @@ class CompiledGraph:
         if sizes[node_id] > max_expanded_nodes or depths[node_id] > 64:
             raise ValueError("CRR expansion exceeds size or depth limit")
 
+        uses_mesh=False
         def lower(key):
+            nonlocal uses_mesh
             n = self.nodes[key]
             s = n.spec()
             if n.kind in _PRIMITIVES:
                 return {"op": n.kind, **s["params"]}
+            if n.kind == "mesh":
+                uses_mesh=True
+                return {"op":"mesh",**s["params"]}
             if n.kind == "plane":
                 raise ValueError("unbounded planes cannot be encoded as CRR solids")
             a, b = n.inputs
             return {"op": n.kind, "left": lower(a), "right": lower(b)}
 
-        result = {"version": 1, "solid": lower(node_id)}
+        solid=lower(node_id)
+        result = {"version": 2 if uses_mesh else 1, "solid": solid}
         # The backend remains the authority on the CRR grammar.
         compile_recipe(json.dumps(result, allow_nan=False))
         return result
