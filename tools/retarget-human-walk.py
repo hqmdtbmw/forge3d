@@ -38,6 +38,7 @@ def sha(path):
 def main():
     p=argparse.ArgumentParser()
     for name in ("scene","motion","pins","out","report"):p.add_argument("--"+name,type=Path,required=True)
+    p.add_argument("--clearance-poles",action="store_true",help="select temporally coherent knee poles using inter-leg capsule clearance")
     a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
     if a.out.exists() or a.report.exists():raise ValueError("fresh output paths required")
     pin=json.loads(a.pins.read_text())
@@ -272,9 +273,10 @@ def main():
             corrections=nxt;break
         corrections=nxt
     states=[];reach_corrections=list(np.linalg.norm(corrections,axis=1))
+    leg_rows=[];state_parts=[]
     for i,(desired,root_delta,_) in enumerate(raw):
         root_delta=root_delta+Vector(corrections[i]);ankles={s:targets[s][i] for s in ("L","R")}
-        reach_errors=[]
+        reach_errors=[];legs={}
         for side in ("L","R"):
             th,sh,ft=(k+"."+side for k in ("thigh","shin","foot"))
             hip=hip_position(root_delta,desired,side);ankle=ankles[side]
@@ -284,15 +286,37 @@ def main():
             reach_errors.append(abs(raw-dist))
             pelvis_delta=desired["pelvis"]@rest_rot["pelvis"].inverted()
             pole=projected(pelvis_delta@rest_poles[side],direction)
-            normal=direction.cross(pole).normalized()
-            old_axis=(rest[ft][0]-rest[th][0]).normalized()
-            rest_normal=old_axis.cross(rest_poles[side]).normalized()
             along=(l1*l1+dist*dist-l2*l2)/(2*dist)
             knee=hip+direction*along+pole*math.sqrt(max(0.,l1*l1-along*along))
             solved=hip+direction*dist
+            foot_delta=desired[ft]@rest_rot[ft].inverted()
+            toe=solved+foot_delta@(rest[ft][1]-rest[ft][0])
+            legs[side]=(hip,knee,solved,toe)
+        leg_rows.append([[list(v) for v in legs[side]] for side in ("L","R")])
+        state_parts.append((desired,root_delta,ankles,max(reach_errors)))
+    pole_report=None
+    if a.clearance_poles:
+        from forge.gait_clearance import solve
+        solution=solve(np.asarray(leg_rows))
+        leg_rows=solution["poses"]
+        pole_report={"states_per_frame":solution["states_per_frame"],
+          "max_rotation_deg":float(np.rad2deg(np.abs(solution["angles_rad"])).max()),
+          "smoothing_width":solution["smoothing_width"],
+          "minimum_proxy_before_m":float(solution["clearance_before_m"].min()),
+          "minimum_proxy_after_m":float(solution["clearance_after_m"].min()),
+          "scope":"fixed endpoints, 120 Hz capsule proxy; not skin/cloth collision"}
+    for i,(desired,root_delta,ankles,reach_error) in enumerate(state_parts):
+        for si,side in enumerate(("L","R")):
+            th,sh,ft=(k+"."+side for k in ("thigh","shin","foot"))
+            hip,knee,solved,_=(Vector(v) for v in leg_rows[i][si])
+            direction=(solved-hip).normalized()
+            pole=projected(knee-hip,direction)
+            normal=direction.cross(pole).normalized()
+            old_axis=(rest[ft][0]-rest[th][0]).normalized()
+            rest_normal=old_axis.cross(rest_poles[side]).normalized()
             desired[th]=orient_chain_bone(th,sh,knee-hip,normal,rest_normal)
             desired[sh]=orient_chain_bone(sh,ft,solved-knee,normal,rest_normal)
-        states.append((desired,root_delta,ankles,max(reach_errors)))
+        states.append((desired,root_delta,ankles,reach_error))
     old={}
     for key_index,(desired,root_delta,ankles,reach_error) in enumerate(states):
         frame=1+key_index*output_fps/key_rate
@@ -337,6 +361,7 @@ def main():
       "source_contact_threshold_m":.055,"source_contact_speed_m_s":.65,
       "stance_frames":{s:sum(stance[s]) for s in ("L","R")},
       "source_contact_floor":floor,"root_solver":"coupled screened least squares with reach constraints",
+      "pole_clearance":pole_report,
       "physical":"FAIL_NOT_CAPTURED","motion_quality":"FAIL_UNVERIFIED",
       "credit":pin["credit"],"terms":pin["terms"]}
     a.report.write_text(json.dumps(report,indent=2)+"\n");print(json.dumps(report))

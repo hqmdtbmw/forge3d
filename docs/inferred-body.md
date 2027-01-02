@@ -73,3 +73,38 @@ On the saved wardrobe candidate, 145 samples found 37.77 mm maximum proxy
 overlap at 1.1833 s, exceeding the 5 mm proxy allowance. The gait proxy FAILS.
 The complete hash-bound rows are in the wardrobe-gait-proxy report. This is
 not physical capture or an anatomical certification.
+
+## Optional temporal pole and source-weight repair
+
+`--clearance-poles` selects knee poles by a joint dynamic program over both
+legs. The hips, ankle targets, toe positions, and bone lengths are fixed.
+All nine inter-leg capsule pairs are scored per sample. A symmetric smoothing
+candidate is accepted only if the same clearance margin holds at every sample;
+otherwise the unsmoothed path is retained. An infeasible result is not a pass.
+
+`--binding-diffusion 120` on `render-human-scan.py` smooths skin weights
+along the source topology, welding only identical source IDs. Coincident
+but disconnected surfaces stay independent. Shoe soles and headwear are
+anchored, and shared vertices get the same four-influence weights. This is
+an opt-in candidate, not a cloth simulation or an anatomical reconstruction.
+Both options are also accepted by `scan-walk-capture.py`.
+
+The comparison in `benchmarks/results/human-scan/gait-repair-20270102.json`
+binds each audit to its saved scene. With the pinned scan and CMU clip,
+the 145-sample capsule proxy improved from 37.77 mm overlap to zero.
+Five-pose maximum p99 edge ratios changed from 3.650/3.501 to
+2.899/2.849 for jacket/trousers. These remain severe distortions; the
+105.7 mm root correction and unmasked body intersections remain. The
+render and physical timed-instant gates are **FAIL**, not passed by the
+capsule proxy. No frontier comparison or hour-long export was measured.
+
+To reproduce the pipeline with external pinned assets, use the existing
+`tools/scan-walk-capture.py` command above with
+`--clearance-poles --binding-diffusion 120`. The full capture command renders
+and encodes; it requires an OIDN-enabled Blender build and FFmpeg. For each
+saved scene run `tools/audit-human-anatomy.py`,
+`tools/audit-inferred-body.py`, and `tools/audit-scan-strain.py` with
+`--scene` and `--out`; keep the retarget motion report alongside them.
+Then use `tools/summarize-gait-repair.py` with the common filename prefixes.
+The body collision audit must run with the wardrobe masks disabled, as in
+the provided script. A sampled proxy cannot certify continuous clearance.

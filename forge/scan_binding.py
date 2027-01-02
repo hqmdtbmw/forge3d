@@ -251,3 +251,85 @@ def cohere_bindings(parts,iterations=80,radius=.035,solver="histogram"):
         result[name]=(ids,top)
     return result,{"shared_source_vertices":len(shared),"iterations":iterations,
                    "screen_radius_m":radius,"solver":solver,"parts":notes}
+
+
+def regularize_bindings(parts, bindings, *, iterations=40, diffusion=.5,
+                        anchor_sole_z=.12):
+    """Smooth weight gradients on the welded *source topology*, not proximity.
+
+    Only identical source IDs are welded; touching hands and clothes are never
+    connected by spatial proximity. Shared vertices get one four-influence
+    result. The shoe sole and headwear are fixed. This is a candidate skin
+    correction, not evidence of pose fidelity or collision clearance.
+    """
+    if (type(iterations) is not int or not 0 <= iterations <= 300 or
+        not 0 < diffusion <= 1 or not np.isfinite(anchor_sole_z) or
+        set(parts)!=set(bindings)):
+        raise ValueError("invalid regularization inputs")
+    ids={};members={};coords=[];initial=[];fixed=[];local={}
+    for name,(points,edges,source) in parts.items():
+        p=np.asarray(points,float);e=np.asarray(edges,int);sid=np.asarray(source,int)
+        bi,bw=bindings[name];bi=np.asarray(bi,int);bw=np.asarray(bw,float)
+        if (p.shape!=(len(sid),3) or len(set(map(int,sid)))!=len(sid) or
+            e.ndim!=2 or e.shape[1]!=2 or np.any(e<0) or np.any(e>=len(p)) or
+            bi.shape!=bw.shape or bi.ndim!=2 or len(bi)!=len(p) or
+            np.any(bi<0) or np.any(bi>=len(BONES)) or not np.isfinite(p).all() or
+            not np.isfinite(bw).all() or np.any(bw<0) or
+            not np.allclose(bw.sum(axis=1),1.)):
+            raise ValueError("invalid source topology or weights")
+        dense=np.zeros((len(p),len(BONES)))
+        np.add.at(dense,(np.arange(len(p))[:,None],bi),bw)
+        if name=="scan_artifact":
+            continue  # no physical connections to the scanned floor fragments
+        ix=[]
+        for j,source_id in enumerate(sid):
+            key=int(source_id)
+            if key not in ids:
+                ids[key]=len(coords);coords.append(p[j]);initial.append(dense[j])
+                fixed.append(False);members[key]=1
+            else:
+                k=ids[key];members[key]+=1
+                if np.linalg.norm(coords[k]-p[j])>1e-6:
+                    raise ValueError("shared source ID has inconsistent position")
+                initial[k]=initial[k]+dense[j]
+            k=ids[key];ix.append(k)
+            if name=="headwear" or (name=="shoes" and p[j,2]<=anchor_sole_z):
+                fixed[k]=True
+        local[name]=np.asarray(ix,int)
+    if not coords:raise ValueError("empty physical topology")
+    counts=np.array([members[k] for k in ids])
+    w=np.asarray(initial)/counts[:,None];original=w.copy();fixed=np.asarray(fixed,bool)
+    edge_set=set()
+    for name,(_,edges,_) in parts.items():
+        if name not in local:continue
+        ix=local[name]
+        for a,b in np.asarray(edges,int):
+            u,v=sorted((int(ix[a]),int(ix[b])))
+            if u!=v:edge_set.add((u,v))
+    if not edge_set:raise ValueError("empty physical edges")
+    e=np.asarray(sorted(edge_set),int);a,b=e.T
+    xyz=np.asarray(coords);length=np.linalg.norm(xyz[a]-xyz[b],axis=1)
+    valid=length>1e-9;a=a[valid];b=b[valid];length=length[valid]
+    strength=1/np.maximum(length,.0003)
+    den=np.bincount(np.r_[a,b],weights=np.r_[strength,strength],minlength=len(w))
+    for _ in range(iterations):
+        neighbour=np.zeros_like(w)
+        for column in range(w.shape[1]):
+            neighbour[:,column]=(np.bincount(a,weights=strength*w[b,column],minlength=len(w))+
+                                np.bincount(b,weights=strength*w[a,column],minlength=len(w)))
+        avg=np.divide(neighbour,den[:,None],out=w.copy(),where=den[:,None]>0)
+        w=(1-diffusion)*w+diffusion*avg
+        w[fixed]=original[fixed]
+    top=np.argsort(-w,axis=1,kind="stable")[:,:4]
+    weights=np.take_along_axis(w,top,axis=1);weights/=weights.sum(axis=1,keepdims=True)
+    out={}
+    for name in parts:
+        if name not in local:
+            out[name]=tuple(np.asarray(x).copy() for x in bindings[name])
+        else:
+            ix=local[name];out[name]=(top[ix],weights[ix])
+    return out,{"method":"source-topology screened anchors / inverse-length diffusion",
+                "iterations":iterations,"diffusion":diffusion,"source_vertices":len(w),
+                "edges":len(a),"fixed_vertices":int(fixed.sum()),
+                "max_dense_weight_change":float(np.max(np.abs(w-original))),
+                "status":"CANDIDATE_REQUIRES_POSE_AND_COLLISION_AUDITS"}

@@ -7,6 +7,14 @@ on:
       - 'forge/blender_wardrobe.py'
       - 'forge/render_admission.py'
       - 'forge/gait_anatomy.py'
+      - 'forge/gait_clearance.py'
+      - 'forge/scan_binding.py'
+      - 'tools/retarget-human-walk.py'
+      - 'tools/render-human-scan.py'
+      - 'tests/test_gait_clearance.py'
+      - 'tests/test_scan_regularization.py'
+      - 'tests/test_gait_repair_summary.py'
+      - 'tools/summarize-gait-repair.py'
       - 'tools/audit-human-anatomy.py'
       - 'tests/test_gait_anatomy.py'
       - 'tests/test_render_admission.py'
@@ -24,6 +32,14 @@ on:
       - 'forge/blender_wardrobe.py'
       - 'forge/render_admission.py'
       - 'forge/gait_anatomy.py'
+      - 'forge/gait_clearance.py'
+      - 'forge/scan_binding.py'
+      - 'tools/retarget-human-walk.py'
+      - 'tools/render-human-scan.py'
+      - 'tests/test_gait_clearance.py'
+      - 'tests/test_scan_regularization.py'
+      - 'tests/test_gait_repair_summary.py'
+      - 'tools/summarize-gait-repair.py'
       - 'tools/audit-human-anatomy.py'
       - 'tests/test_gait_anatomy.py'
       - 'tests/test_render_admission.py'
@@ -49,6 +65,6 @@ jobs:
         with:
           node-version: '20'
       - run: python -m pip install numpy pytest
-      - run: python -m pytest -q tests/test_parametric_body.py tests/test_wardrobe_coverage.py tests/test_render_admission.py tests/test_gait_anatomy.py tests/test_scan_binding.py tests/test_human_scan.py
+      - run: python -m pytest -q tests/test_parametric_body.py tests/test_wardrobe_coverage.py tests/test_render_admission.py tests/test_gait_anatomy.py tests/test_gait_clearance.py tests/test_scan_regularization.py tests/test_gait_repair_summary.py tests/test_scan_binding.py tests/test_human_scan.py
       - run: node --test tests/inferred-body-proof.test.js tests/proof-claim.test.js tests/human-scan.test.js
       - run: python -m compileall -q forge/parametric_body.py forge/wardrobe_coverage.py forge/blender_wardrobe.py tools

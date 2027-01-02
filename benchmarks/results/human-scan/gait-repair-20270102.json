@@ -1,0 +1,147 @@
+{
+  "protocol": "forge.gait-repair-comparison/1",
+  "baseline": {
+    "scene_sha256": "23f073fcfbaeee9d71ebad81cd565b2bca80c250fac7d30a812e1ccc05e575fc",
+    "motion_sha256": "f8d82ea6ed1aab0cb7d9ee680f476b65471e2322e1da84add8a8527a2cb0b9a2",
+    "audit_sha256": {
+      "motion": "382281cb76670bf8576c691f624534906b4e3a812cfd5e3f43e264bdae7e9580",
+      "gait": "1297767b7b2c07f14fea0e22c41b438c2be68dfb733d43dfee580318bf4cf2c4",
+      "body": "62aee8a9e681b893fc3373510ed374c8e40b919efca0d72338cc0a2e9a36af24",
+      "strain": "fc5f50c710de3b1d8dd155afac95e5d5c1e5d969323630bab77e3bccbd15fe48"
+    },
+    "sample_hz": 120,
+    "sample_count": 145,
+    "max_capsule_overlap_mm": 37.769329901858136,
+    "max_joint_speed_deg_s": 1205.0453575291474,
+    "max_pelvis_projection_mm": 105.65484380403925,
+    "max_ankle_reach_error_mm": 0.048981733936637184,
+    "max_sampled_p99_edge_strain": {
+      "body": 1.0699516568956149,
+      "jacket": 3.6495241652274695,
+      "trousers": 3.500979894380036,
+      "shoes": 1.310390930898998,
+      "headwear": 1.0236388975195676,
+      "scan_artifact": 1.000009672261075
+    },
+    "max_sampled_seam_gap_m": 0.0,
+    "unmasked_intersection_pairs": [
+      {
+        "frame": 1,
+        "jacket": 105,
+        "trousers": 615,
+        "shoes": 900,
+        "headwear": 0
+      },
+      {
+        "frame": 10,
+        "jacket": 107,
+        "trousers": 957,
+        "shoes": 967,
+        "headwear": 0
+      },
+      {
+        "frame": 19,
+        "jacket": 141,
+        "trousers": 1010,
+        "shoes": 952,
+        "headwear": 0
+      },
+      {
+        "frame": 28,
+        "jacket": 280,
+        "trousers": 703,
+        "shoes": 938,
+        "headwear": 0
+      },
+      {
+        "frame": 37,
+        "jacket": 108,
+        "trousers": 1648,
+        "shoes": 921,
+        "headwear": 0
+      }
+    ],
+    "gait_proxy_pass": false,
+    "sampled_body_collision_pass": false,
+    "physical": "FAIL_NOT_CAPTURED",
+    "continuous_collision": "FAIL_NOT_TESTED",
+    "realism": "FAIL_UNVERIFIED",
+    "frontier_comparison": "UNMEASURED"
+  },
+  "candidate": {
+    "scene_sha256": "6e9951ed4e723faefbffa676a8a4dec86f8e94b95a244c9276d4d0525c52b86a",
+    "motion_sha256": "f8d82ea6ed1aab0cb7d9ee680f476b65471e2322e1da84add8a8527a2cb0b9a2",
+    "audit_sha256": {
+      "motion": "f3838f4fadfbe280dc7880da8585302e5a70127e738a2f1681006d2dc4b3d223",
+      "gait": "a5a97203b5b531066e6fc1f4b9b8bc822cf80b246e7623415a77d6485550203f",
+      "body": "4b612efe3b16cec4879e0a215e060de5c95b35ee9acc26dca2b719376e007ab2",
+      "strain": "3cc4f6dde2f57e59c36637f06a3c843bf768c862466494db0f19bfdef863807d"
+    },
+    "sample_hz": 120,
+    "sample_count": 145,
+    "max_capsule_overlap_mm": 0.0,
+    "max_joint_speed_deg_s": 1205.0453575291474,
+    "max_pelvis_projection_mm": 105.65484380403925,
+    "max_ankle_reach_error_mm": 0.048981733936637184,
+    "max_sampled_p99_edge_strain": {
+      "body": 1.0587276696688221,
+      "jacket": 2.8987866150741923,
+      "trousers": 2.8485652093237754,
+      "shoes": 1.1435091420636443,
+      "headwear": 1.0236388975195676,
+      "scan_artifact": 1.000009672261075
+    },
+    "max_sampled_seam_gap_m": 0.0,
+    "unmasked_intersection_pairs": [
+      {
+        "frame": 1,
+        "jacket": 98,
+        "trousers": 629,
+        "shoes": 883,
+        "headwear": 0
+      },
+      {
+        "frame": 10,
+        "jacket": 111,
+        "trousers": 943,
+        "shoes": 962,
+        "headwear": 0
+      },
+      {
+        "frame": 19,
+        "jacket": 150,
+        "trousers": 1035,
+        "shoes": 911,
+        "headwear": 0
+      },
+      {
+        "frame": 28,
+        "jacket": 288,
+        "trousers": 645,
+        "shoes": 954,
+        "headwear": 0
+      },
+      {
+        "frame": 37,
+        "jacket": 121,
+        "trousers": 1251,
+        "shoes": 927,
+        "headwear": 0
+      }
+    ],
+    "gait_proxy_pass": true,
+    "sampled_body_collision_pass": false,
+    "physical": "FAIL_NOT_CAPTURED",
+    "continuous_collision": "FAIL_NOT_TESTED",
+    "realism": "FAIL_UNVERIFIED",
+    "frontier_comparison": "UNMEASURED"
+  },
+  "scope": "same pinned motion and source scan; sampled proxies only, not physical proof",
+  "gates": {
+    "physical_timed_instant": "FAIL",
+    "realism": "FAIL",
+    "continuous_collision": "FAIL",
+    "same_brief_frontier": "UNMEASURED",
+    "hour_export": "UNMEASURED"
+  }
+}
