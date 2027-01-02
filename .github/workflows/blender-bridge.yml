@@ -1,0 +1,22 @@
+name: blender-bridge
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  blender:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install real Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+      - run: python -m pip install -e ".[dev,blender]"
+      - name: Test actual Blender and independent GLB verification
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+        run: python -m pytest -q tests/test_blender_adapter.py tests/test_reference_verifier.py
