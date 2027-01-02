@@ -19,7 +19,7 @@ import struct
 import numpy as np
 
 from .motion import Motion
-from .skin import BoundPart, _vertex_normals, bone_transforms, deform, rest_joints
+from .skin import BoundPart, _vertex_normals, bone_transforms, deform, facing_at, rest_joints
 
 GLB_MAGIC, JSON_CHUNK, BIN_CHUNK = 0x46546C67, 0x4E4F534A, 0x004E4942
 
@@ -103,7 +103,7 @@ def to_animated_glb(bound: list[BoundPart], motions: list[Motion], colours: dict
     for m in motions:
         t = (m.t - m.t[0]).astype(np.float32)
         tin = add(t, 5126, "SCALAR", minmax=True)
-        trs = [bone_transforms({k: v[f] for k, v in m.joints.items()}, rest, b) for f in range(len(t))]
+        trs = [bone_transforms({k: v[f] for k, v in m.joints.items()}, rest, b, facing_at(m, f)) for f in range(len(t))]
         samplers, channels = [], []
         for bi, bn in enumerate(bones):
             Rs = [trs[f][bn][0] for f in range(len(t))]
