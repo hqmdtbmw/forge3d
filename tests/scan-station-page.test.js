@@ -14,6 +14,6 @@ test('full-size scene and evidence panel remain separate',()=>{
  assert.ok(literal);const page=vm.runInNewContext(literal[1]);
  assert.match(page,/#frame\{width:1920px;height:1080px/);
  assert.match(page,/grid-template-columns:1920px 500px/);
- for(const id of ['frame','clock','elapsed','log','arm','go','cancel'])assert.ok(page.includes('id="'+id+'"'));
- assert.match(page,/devicePixelRatio===1/);
+ for(const id of ['frame','clock','elapsed','log','arm','go','cancel','wall-start','wall-end'])assert.ok(page.includes('id="'+id+'"'));
+ assert.match(page,/devicePixelRatio===1/);assert.match(page,/a.scrollHeight<=a.clientHeight/);
 });

@@ -36,9 +36,21 @@ def stats(values):
     return {"min":a[0],"median":a[n//2] if n%2 else (a[n//2-1]+a[n//2])/2,
             "p95":a[math.ceil(.95*n)-1],"p99":a[math.ceil(.99*n)-1],"max":a[-1]}
 
+def pinned_sources():
+    root=Path(__file__).resolve().parents[1]/"assets"
+    scan=json.loads((root/"human-scan-pins.json").read_text())
+    motion=json.loads((root/"cmu-walk-pins.json").read_text())
+    body=root/"makehuman-core-pins.json"
+    return {"source_obj_sha256":scan["files"]["HSR0042-Body-011_LOD1.obj"],
+            "source_motion_sha256":motion["sha256"],"body_manifest_sha256":sha(body)}
+
+def validate_sources(receipt, expected):
+    for key,value in expected.items():
+        if receipt.get(key)!=value:raise ValueError("station source differs from pinned "+key)
+
 def collect(station,evidence):
     station=Path(station).resolve(strict=True);evidence=Path(evidence).resolve(strict=True)
-    groups={c:[] for c in COHORTS};seen=set();media=set();profile=None
+    groups={c:[] for c in COHORTS};seen=set();media=set();profile=None;pins=pinned_sources()
     for d in sorted(evidence.iterdir()):
         if d.is_symlink() or not d.is_dir():continue
         rid=run_id(d.name)
@@ -47,9 +59,12 @@ def collect(station,evidence):
         receipt=json.loads(safe(station,rid+"/receipt.json").read_text())
         if (receipt.get("protocol")!="forge.live-render-receipt/1" or receipt.get("id")!=rid or
             receipt.get("resolution")!=[1920,1080] or receipt.get("samples",0)<32 or
-            receipt.get("bounces",0)<6 or receipt.get("denoise") is not True):
+            receipt.get("bounces",0)<6 or receipt.get("denoise") is not True or
+            receipt.get("body_profile")!="cc0-inferred" or
+            not isinstance(receipt.get("body_manifest_sha256"),str) or len(receipt["body_manifest_sha256"])!=64):
             raise ValueError("invalid station receipt")
-        current=tuple(receipt.get(k) for k in ("reference_scene_sha256","source_obj_sha256","source_motion_sha256"))
+        validate_sources(receipt,pins)
+        current=tuple(receipt.get(k) for k in ("reference_scene_sha256","source_obj_sha256","source_motion_sha256","body_manifest_sha256"))
         if any(not isinstance(h,str) or len(h)!=64 for h in current):
             raise ValueError("missing input identity")
         if profile is None:profile=current

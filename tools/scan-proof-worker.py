@@ -31,6 +31,10 @@ def check_scene():
         s.render.resolution_percentage)!=(1920,1080,100) or s.cycles.samples<32 or
         s.cycles.max_bounces<6 or not s.cycles.use_denoising):
         raise ValueError("full 1920x1080, 32-sample, 6-bounce Cycles profile required")
+    body=bpy.data.objects.get("Human_inferred_body")
+    pins=json.loads((ROOT/"assets/makehuman-core-pins.json").read_text())
+    if body is None or body.get("source_commit")!=pins["commit"] or not any(m.type=="ARMATURE" for m in body.modifiers):
+        raise ValueError("separate pinned inferred body and rig required")
     return s
 def prepare_reference(path,expected):
     if sha(path)!=expected:raise ValueError("reference scene digest mismatch")
@@ -41,8 +45,12 @@ def full_build(a,folder):
     event("phase",phase="compile",input_sha256=sha(a.assets/"HSR0042-Body-011_LOD1.obj"))
     run_script("render-human-scan.py",["--assets",a.assets,"--pins",ROOT/"assets/human-scan-pins.json",
         "--out",base,"--prepare-only"])
+    event("phase",phase="underbody")
+    run_script("import-human-body.py",["--scene",base/"scene.blend","--assets",a.body_assets,
+        "--pins",ROOT/"assets/makehuman-core-pins.json","--out",folder/"scene-core.blend",
+        "--report",folder/"body-core-report.json"])
     event("phase",phase="retarget")
-    run_script("retarget-human-walk.py",["--scene",base/"scene.blend","--motion",a.motion,
+    run_script("retarget-human-walk.py",["--scene",folder/"scene-core.blend","--motion",a.motion,
         "--pins",ROOT/"assets/cmu-walk-pins.json","--out",folder/"scene.blend",
         "--report",folder/"motion-report.json"])
     return check_scene()
@@ -75,9 +83,10 @@ def main():
     p.add_argument("--mode",choices=("serve","once"),required=True)
     p.add_argument("--scene",type=Path,required=True);p.add_argument("--scene-sha",required=True)
     p.add_argument("--assets",type=Path,required=True);p.add_argument("--motion",type=Path,required=True)
-    p.add_argument("--out-root",type=Path,required=True);p.add_argument("--id");p.add_argument("--op",choices=("build","edit","camera"))
+    p.add_argument("--body-assets",type=Path,required=True);p.add_argument("--out-root",type=Path,required=True);p.add_argument("--id");p.add_argument("--op",choices=("build","edit","camera"))
     a=p.parse_args(sys.argv[sys.argv.index("--")+1:]);a.out_root.mkdir(parents=True,exist_ok=True)
     a.scene=a.scene.resolve(strict=True);a.assets=a.assets.resolve(strict=True);a.motion=a.motion.resolve(strict=True)
+    a.body_assets=a.body_assets.resolve(strict=True)
     a.out_root=a.out_root.resolve();ref=None
     def prepare():
         nonlocal ref
@@ -103,7 +112,8 @@ def main():
         receipt={"protocol":"forge.live-render-receipt/1","id":id,"operation":op,"cache":cache,
           "started":started,"ended":utc(),"host_elapsed_ms":(end-t)/1e6,
           "reference_scene_sha256":a.scene_sha,"source_obj_sha256":sha(a.assets/"HSR0042-Body-011_LOD1.obj"),
-          "source_motion_sha256":sha(a.motion),"output_sha256":sha(image),"resolution":[1920,1080],
+          "source_motion_sha256":sha(a.motion),"body_profile":"cc0-inferred",
+          "body_manifest_sha256":sha(ROOT/"assets/makehuman-core-pins.json"),"output_sha256":sha(image),"resolution":[1920,1080],
           "samples":s.cycles.samples,"bounces":s.cycles.max_bounces,"denoise":s.cycles.use_denoising,
           "persistent_data":bool(s.render.use_persistent_data),"physical_verified":False,
           "timing_scope":"host render complete, not visible or optical"}
