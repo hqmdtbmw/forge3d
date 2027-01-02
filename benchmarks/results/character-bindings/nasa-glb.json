@@ -1,0 +1,49 @@
+{
+  "frontier_comparator": "UNMEASURED",
+  "geometry": {
+    "inferred_depth": true,
+    "triangles": 14728,
+    "vertices": 7366
+  },
+  "identity": "UNVERIFIED",
+  "parity": {
+    "bytes": 1005840,
+    "glb_sha256": "e1912eb415ac9dd97525f68dce384741828ccfc7114c75ea1b67446e1a00c17f",
+    "joints": 2,
+    "max_error_m": {
+      "body": 1.568552011732322e-08
+    },
+    "parts": 1,
+    "passed": true,
+    "physical_timed_instant": "FAIL",
+    "position_precision": {
+      "body": {
+        "max_edge_relative_error": 5.00679016024463e-06,
+        "max_error_m": 1.4772455385845554e-08,
+        "max_normal_angle_deg": 0.0001707589980652537
+      }
+    },
+    "protocol": "forge.character-glb-parity/1",
+    "realism": "FAIL",
+    "sample_times": [
+      0,
+      0.125,
+      0.25,
+      0.5,
+      0.75,
+      0.875,
+      1
+    ],
+    "scope": "decoded glTF sampled geometry/skin parity, not physical or visual proof",
+    "source_hash": "bad12a7cd69099a6b4dcda62149ec4caa413e083e2289194f3bb06138132c9a5",
+    "tolerance_m": 5e-06
+  },
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.character-glb-study/1",
+  "realism": "FAIL",
+  "scope": "One inferred photo surface, supplied two-joint rig. No garment fit, anatomy or visual realism claim. Real Blender import is a separate test.",
+  "source": "NASA public-domain photo, manually outlined 32x32 crop",
+  "source_sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5",
+  "source_url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/astronaut.png",
+  "wall_seconds": 6.850955264999811
+}

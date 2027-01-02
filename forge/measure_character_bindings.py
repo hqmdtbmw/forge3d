@@ -19,39 +19,46 @@ from .world_runtime import evaluate_world
 from .dissection import DissectionJournal
 
 
+def build(source,root):
+    graph,seed=ingest(prepare_views(source,root),depth_cells=8,cell_m=.01,mask_mode="luma")
+    doc=graph_document(graph)
+    inst=graph.outputs[0]
+    geom=graph.nodes[inst].inputs[0]
+    def node(id,kind,params,inputs=()):
+        return {"id":id,"kind":kind,"params":params,"inputs":list(inputs)}
+    landmarks=[
+        {"id":"root","parent":None,"position":[0,0,0],"aim":"upper"},
+        {"id":"upper","parent":"root","position":[0,.12,0],"aim":None}]
+    import math
+    motion={"duration":1,"tracks":[{"joint":"upper","keys":[
+        {"time":0,"translation":[0,.12,0],"rotation":[0,0,0,1]},
+        {"time":1,"translation":[0,.12,0],
+         "rotation":[0,0,math.sin(math.pi/24),math.cos(math.pi/24)]}]}]}
+    doc["nodes"].extend([rig_node("rig",landmarks),
+        node("motion","motion",motion,["rig"]),
+        node("body","body",{},[inst,"rig"]),
+        node("character","character",{},["body","motion"]),
+        node("stage","group",{},[inst]),
+        node("camera","camera",{"position":[0,.15,1],"look_at":[0,.15,0],
+             "up":[0,1,0],"fov_deg":40,"width":256,"height":256}),
+        node("sky","environment",{"radiance":[1,1,1]}),
+        node("world","world",{"time_seconds":.5},["stage","camera","sky","character"])])
+    doc["outputs"]=["world"]
+    base=compile_graph(doc)
+    skin=auto_bind(base,inst,"rig","skin",influences=2)
+    doc["nodes"].append(skin)
+    next(n for n in doc["nodes"] if n["id"]=="body")["inputs"].append("skin")
+    bound=compile_graph(doc)
+    return bound,seed,geom,inst
+
+
 def measure(source):
     start=time.perf_counter()
     with tempfile.TemporaryDirectory(prefix="forge-character-study-") as td:
         root=Path(td)
-        graph,seed=ingest(prepare_views(source,root),depth_cells=8,cell_m=.01,mask_mode="luma")
-        doc=graph_document(graph)
-        inst=graph.outputs[0]
-        geom=graph.nodes[inst].inputs[0]
-        def node(id,kind,params,inputs=()):
-            return {"id":id,"kind":kind,"params":params,"inputs":list(inputs)}
-        landmarks=[
-            {"id":"root","parent":None,"position":[0,0,0],"aim":"upper"},
-            {"id":"upper","parent":"root","position":[0,.12,0],"aim":None}]
-        import math
-        motion={"duration":1,"tracks":[{"joint":"upper","keys":[
-            {"time":0,"translation":[0,.12,0],"rotation":[0,0,0,1]},
-            {"time":1,"translation":[0,.12,0],
-             "rotation":[0,0,math.sin(math.pi/24),math.cos(math.pi/24)]}]}]}
-        doc["nodes"].extend([rig_node("rig",landmarks),
-            node("motion","motion",motion,["rig"]),
-            node("body","body",{},[inst,"rig"]),
-            node("character","character",{},["body","motion"]),
-            node("stage","group",{},[inst]),
-            node("camera","camera",{"position":[0,.15,1],"look_at":[0,.15,0],
-                 "up":[0,1,0],"fov_deg":40,"width":256,"height":256}),
-            node("sky","environment",{"radiance":[1,1,1]}),
-            node("world","world",{"time_seconds":.5},["stage","camera","sky","character"])])
-        doc["outputs"]=["world"]
-        base=compile_graph(doc)
-        skin=auto_bind(base,inst,"rig","skin",influences=2)
-        doc["nodes"].append(skin)
-        next(n for n in doc["nodes"] if n["id"]=="body")["inputs"].append("skin")
-        bound=compile_graph(doc)
+        bound,seed,geom,inst=build(source,root)
+        skin=bound.nodes["skin"].spec()
+        landmarks=bound.nodes["rig"].spec()["params"]["fit"]["landmarks"]
         gate=motion_gate(bound,"skin","motion",[0,.25,.5,.75,1],
                          min_stretch=.5,max_stretch=1.5,max_step_m=.05)
         frame=evaluate_world(bound)
