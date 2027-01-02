@@ -9,7 +9,7 @@ format is faithful, and walk/jump animation has no anatomy, camera or dynamics
 mistakes.
 
 ```
-python -m forge.oneshot build/assets/props.obj --json oneshot.json
+python -m forge.oneshot build/assets/props.obj --json oneshot.json   # exit 0 only if every gate passes; --diagnostic: measured gates only
 ```
 
 The runner measures what exists and reports the rest as **UNVERIFIED, which
