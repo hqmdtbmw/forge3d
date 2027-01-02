@@ -1,0 +1,44 @@
+{
+  "protocol": "forge.graph-ray-bench/0",
+  "source_sha256": "09e9360366dff25d1913ca925060ddc1cf57d4569be9b9e4601b2d2caf248188",
+  "profile": {
+    "os": "Linux",
+    "machine": "x86_64",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "width": 160,
+    "height": 120,
+    "repeats": 5
+  },
+  "scope": "CPU primary-ray intersection only; not full frame time",
+  "rays_per_run": 19200,
+  "instances": 2,
+  "mismatched_hit_ids": 0,
+  "max_t_error": 0.0,
+  "passed": true,
+  "timings": {
+    "reference": {
+      "samples_ms": [
+        722.6489209999727,
+        430.41396000000987,
+        430.5422620000172,
+        454.5971819999295,
+        460.1454329999797
+      ],
+      "p50_ms": 454.5971819999295,
+      "p95_ms": 670.1482233999741
+    },
+    "broad_phase": {
+      "samples_ms": [
+        50.49813199991604,
+        45.65519499999482,
+        63.32407000002149,
+        45.311819000062314,
+        42.19402000001082
+      ],
+      "p50_ms": 45.65519499999482,
+      "p95_ms": 60.7588824000004
+    }
+  },
+  "p50_speedup": 9.95718410577331
+}

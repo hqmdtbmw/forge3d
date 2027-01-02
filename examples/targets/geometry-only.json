@@ -1,0 +1,15 @@
+{
+  "id": "illustrative-geometry-only",
+  "capabilities": {
+    "obj.positions": "exact",
+    "obj.faces": "exact",
+    "obj.triangles": "exact",
+    "obj.groups": "exact",
+    "obj.texcoords": "unsupported",
+    "obj.normals": "unsupported",
+    "obj.face_texcoords": "unsupported",
+    "obj.face_normals": "unsupported",
+    "obj.material_assignments": "unsupported",
+    "obj.material_libraries": "unsupported"
+  }
+}
