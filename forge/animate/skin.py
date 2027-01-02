@@ -71,8 +71,14 @@ def bone_transforms(joints_now: dict, rest: dict, b: Biped, facing=None) -> dict
     ref_now = FORWARD if facing is None else np.asarray(facing, dtype=float)
     out = {}
     for parent, child, _ in b.bones():
-        r0 = _frame(rest[child] - rest[parent], _bone_ref(parent))
-        r1 = _frame(joints_now[child] - joints_now[parent], ref_now)
+        d0, d1 = rest[child] - rest[parent], joints_now[child] - joints_now[parent]
+        if child.endswith("_toe"):       # a foot's twist follows its own heading on the floor, which
+            h0, h1 = d0 * [1, 0, 1], d1 * [1, 0, 1]   # a planted foot keeps while the body turns
+            r0 = _frame(d0, h0 if h0 @ h0 > 1e-12 else _bone_ref(parent))
+            r1 = _frame(d1, h1 if h1 @ h1 > 1e-12 else ref_now)
+        else:
+            r0 = _frame(d0, _bone_ref(parent))
+            r1 = _frame(d1, ref_now)
         out[(parent, child)] = (r1 @ r0.T, rest[parent], joints_now[parent])
     return out
 
@@ -215,6 +221,9 @@ def _nearest(a, b_, chunk=2048):
     return idx, dist
 
 
+_DEPTH = {"pelvis": 0, "chest": 1, "l_hip": 1, "r_hip": 1, "l_knee": 2, "r_knee": 2, "l_ankle": 3, "r_ankle": 3}
+
+
 def surface_report(bound: list[BoundPart], m: Motion, every: int = 1) -> dict:
     """Run the motion on the bound mesh and count surface defects."""
     b = m.biped
@@ -244,6 +253,13 @@ def surface_report(bound: list[BoundPart], m: Motion, every: int = 1) -> dict:
                 continue
             _, d = _nearest(bound[i].vertices[::3], bound[j].vertices[::3])
             if d.min() >= 0.01:
+                continue
+            # the joint two rigid parts turn about is the pivot of the one further down the
+            # body (hip for torso and thigh, knee for thigh and shin): a point the two carry
+            # identically however the lower part turns, sideways too
+            di, dj = _DEPTH.get(bound[i].bone[0], 0), _DEPTH.get(bound[j].bone[0], 0)
+            if di != dj:
+                touching.append((i, j, rest[(bound[i] if di > dj else bound[j]).bone[0]]))
                 continue
             ends = [rest[n] for n in bound[i].bone + bound[j].bone]
             dist = [max(_seg_dist(e, *[rest[n] for n in bound[i].bone]),
