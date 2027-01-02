@@ -19,7 +19,7 @@ import tempfile
 import uuid
 
 from . import blender_adapter,blender_pbr,character_glb,character_glb_verify,image_seed
-from . import character_pbr,character_pbr_verify
+from . import character_pbr,character_pbr_verify,character_render_verify
 from . import pbr_glb,pbr_glb_verify,reference_verifier,rig_fit,skin_kernel,garment_pattern
 from .dissection import DissectionJournal
 from .merkle_arrays import put_bytes
@@ -108,6 +108,9 @@ TOOLS=[
         ("project","revision","garment_id","pattern_id","instance","rig","pattern"))},
     {"name":"forge_studio_render","description":"Render a pinned static scene with a fixed Blender worker; optionally compare a PNG reference.",
      "inputSchema":obj(dict(TARGET,config=CONFIG,reference_png_base64=S),("project","revision"))},
+    {"name":"forge_studio_verify_pose","description":"Compare a posed GLB import with the canonical Blender render and a wrong-time control.",
+     "inputSchema":obj(dict(TARGET,character=S,motion=S,seconds={"type":"number","minimum":0},config=CONFIG),
+                       ("project","revision","character","motion","seconds"))},
     {"name":"forge_studio_export","description":"Export a verified editable static PBR or skinned character GLB.",
      "inputSchema":obj(dict(TARGET,profile={"type":"string","enum":["static_pbr","character","character_pbr"]},
         character=S,motion=S),("project","revision","profile"))},
@@ -360,6 +363,23 @@ class Studio:
         return {"artifact":artifact,"reference":ref_art,"receipt":receipt,"comparison":score,
                 "physical_timed_instant":"FAIL","realism":"FAIL"}
 
+    def verify_pose(self,a):
+        fields(a,("project","revision","character","motion","seconds","config"),
+               ("project","revision","character","motion","seconds"))
+        p,j,g=self.checked(a);cfg=a.get("config",{})
+        fields(cfg,("width","height","samples","view"),())
+        with tempfile.TemporaryDirectory(prefix=".pose-",dir=p) as td:
+            out=Path(td)/"result"
+            report=character_render_verify.compare_pose(g,j.blobs,a["character"],a["motion"],a["seconds"],
+                                                        out,blender=self.blender,**cfg)
+            artifacts={name:self.artifact(p,j,a["revision"],(out/name).read_bytes(),mime,kind)
+                       for name,mime,kind in (
+                           ("canonical.png","image/png","canonical-pose"),
+                           ("reference.png","image/png","imported-pose"),
+                           ("wrong-time.png","image/png","negative-pose"),
+                           ("character.glb","model/gltf-binary","glb"))}
+        return {"report":report,"artifacts":artifacts}
+
     def export(self,a):
         fields(a,("project","revision","profile","character","motion"),("project","revision","profile"))
         p,j,g=self.checked(a)
@@ -407,6 +427,7 @@ class Studio:
         if name=="forge_studio_garment":return self.garment(a)
         if name=="forge_studio_render":return self.render(a)
         if name=="forge_studio_export":return self.export(a)
+        if name=="forge_studio_verify_pose":return self.verify_pose(a)
         if name=="forge_studio_read":return self.read(a)
         if name in ("forge_studio_inspect","forge_studio_node"):
             allowed=("project","revision","offset","limit") if name.endswith("inspect") else ("project","revision","node")

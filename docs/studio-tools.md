@@ -23,6 +23,7 @@ process as an unauthenticated network service.
 | `forge_studio_rig_fit` | Fit supplied landmarks and optionally seed skin weights. This is not anatomical inference. |
 | `forge_studio_garment` | Validate separate fabric panels/seams and create a garment binding. |
 | `forge_studio_render` | Run the fixed Blender backend; optionally compare a supplied, aligned PNG with fixed gates. |
+| `forge_studio_verify_pose` | Compare canonical and imported skinned PBR renders at one time, with a wrong-time control. |
 | `forge_studio_export` / `forge_studio_read` | Verify an editable GLB and retrieve immutable artifacts in bounded chunks. Export profiles include `static_pbr`, `character`, and `character_pbr`. |
 
 Rig and garment nodes must be reachable from a valid world. Without
