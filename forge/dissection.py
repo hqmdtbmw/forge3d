@@ -40,7 +40,7 @@ ENGINE_MODULES = (
     "world_runtime.py", "physics/__init__.py", "physics/contact.py", "dissection.py",
     "dissection_assets.py", "dissection_grid.py", "height_tiles.py",
     "merkle_arrays.py", "dissection_arrays.py", "closure_delta.py", "mesh_solid.py",
-    "dissection_mesh.py",
+    "dissection_mesh.py", "skin_kernel.py", "garment_pattern.py", "rig_fit.py",
 )
 OPTIONAL_ENGINE_MODULES = ("world_kernel_bridge.py", "world_instances.py", "world_overlay.py",
                            "world_graph.py", "world_assets.py", "world.py", "world_detail.py")
@@ -389,7 +389,7 @@ def plan_operations(graph, operations):
         if kind == "set_parameter":
             if set(op) != {"op", "node", "path", "value"} or op["node"] not in working:
                 raise ValueError("invalid parameter operation")
-            if working[op["node"]]["kind"]=="mesh":
+            if working[op["node"]]["kind"] in ("mesh","surface"):
                 raise ValueError("mesh changes require a semantic mesh operation")
             _path_set(working[op["node"]]["params"], op["path"], op["value"])
         elif kind == "replace_input":

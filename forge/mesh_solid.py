@@ -19,7 +19,7 @@ def _finite(x):
     except OverflowError:return False
 
 
-def validate(params):
+def validate(params, *, closed=True):
     required={"vertices","triangles","vertex_ids","face_ids"}
     if not isinstance(params,dict) or set(params) not in (required,required|{"provenance"}):
         raise ValueError("invalid mesh fields")
@@ -31,8 +31,8 @@ def validate(params):
             raise ValueError("invalid mesh provenance")
     vertices,faces=params["vertices"],params["triangles"]
     vids,fids=params["vertex_ids"],params["face_ids"]
-    if (not isinstance(vertices,list) or not 4<=len(vertices)<=MAX_VERTICES or
-        not isinstance(faces,list) or not 4<=len(faces)<=MAX_TRIANGLES or
+    if (not isinstance(vertices,list) or not (4 if closed else 3)<=len(vertices)<=MAX_VERTICES or
+        not isinstance(faces,list) or not (4 if closed else 1)<=len(faces)<=MAX_TRIANGLES or
         not isinstance(vids,list) or len(vids)!=len(vertices) or
         not isinstance(fids,list) or len(fids)!=len(faces)):
         raise ValueError("mesh exceeds budget or lacks identities")
@@ -56,8 +56,10 @@ def validate(params):
     if len(used)!=len(vertices):raise ValueError("unreferenced mesh vertices")
     adjacency=[[] for _ in faces]
     for pair in edges.values():
+        if len(pair)==1 and not closed:continue
         if len(pair)!=2 or pair[0][1:]!=pair[1][1:][::-1]:
-            raise ValueError("mesh must be closed and consistently oriented")
+            raise ValueError("mesh must be closed and consistently oriented" if closed else
+                             "surface must be manifold and consistently oriented")
         a,b=pair[0][0],pair[1][0]
         adjacency[a].append(b);adjacency[b].append(a)
     # Two closed surfaces touching only at a vertex are not a manifold.
@@ -81,6 +83,7 @@ def validate(params):
             j=stack.pop();component.append(j)
             for k in adjacency[j]:
                 if k not in visited:visited.add(k);stack.append(k)
+        if not closed:continue
         t=tri[component]
         # Translate to a local origin to reduce cancellation for large offsets.
         t=t-t[0,0]
@@ -90,9 +93,9 @@ def validate(params):
     return v,f
 
 
-def compile_mesh(params):
+def compile_mesh(params, *, closed=True):
     from .crr import Boundary, Solid
-    v,f=validate(params)
+    v,f=validate(params,closed=closed)
     tri=v[f];a=tri[:,0];e1=tri[:,1]-a;e2=tri[:,2]-a
     normals=np.cross(e1,e2)
     normals/=np.linalg.norm(normals,axis=1)[:,None]

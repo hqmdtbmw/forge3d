@@ -24,7 +24,7 @@ from .scenegraph import canonical, compile_graph, digest
 from .graph_render import fit_camera
 from .blender_contracts import KIND_TO_ACTION, EDIT_FIELDS, EDIT_OP, describe
 
-SOLIDS={"sphere","box","cylinder","mesh","union","intersection","difference"}
+SOLIDS={"sphere","box","cylinder","mesh","surface","union","intersection","difference"}
 KINDS=SOLIDS|{"material","instance","group"}
 WORKER=Path(__file__).with_name("_blender_worker.py")
 MAX_NODES=4096
@@ -32,12 +32,12 @@ MAX_NODES=4096
 
 def capabilities():
     return {"protocol":"forge.blender-capabilities/1",
-        "actions":["solid.define","material.define","instance.place","group.define"],
-        "solids":sorted(SOLIDS),"artifacts":["blend","glb","png"],
+        "actions":["solid.define","surface.define","material.define","instance.place","group.define"],
+        "solids":sorted(SOLIDS-{"surface"}),"surfaces":["surface"],"artifacts":["blend","glb","png"],
         "contracts":describe(),
         "coordinate_system":"FORGE legacy Y-up -> Blender Z-up",
         "verification":["source-hash","typed-actions","analytic-ray-probes","artifact-hashes"],
-        "limitations":["no world bindings, planes, animation, rigs, garments or open meshes",
+        "limitations":["no world bindings, planes, animation, rigs or garments",
                        "mesh tessellation is finite; ray gates measure sampled geometry only",
                        "PNG comparison is not identity or physical-realism certification"]}
 
@@ -82,15 +82,19 @@ def _probes(graph, ids):
             raise ValueError("Blender probes require bounded solids")
         lo,hi=np.asarray(box[0],float),np.asarray(box[1],float)
         extent=hi-lo
-        if not np.isfinite(extent).all() or np.any(extent<=0):
+        if not np.isfinite(extent).all() or np.any(extent<0) or not np.any(extent>0):
             raise ValueError("degenerate instance bounds")
         inst=node.artifact
         translation=np.asarray(inst.translation,float)
         tolerance=max(1e-6,float(np.linalg.norm(extent))*.002)
+        # Avoid exact triangle edges/tangencies for sampled mesh probes.
+        # These are not substitutes for separate boundary-case tests.
+        mesh_kind=graph.nodes[inst.geometry_id].kind in ("mesh","surface")
+        us,vs=((.173,.437,.769),(.227,.583,.811)) if mesh_kind else ((.2,.5,.8),(.2,.5,.8))
         for axis in range(3):
             others=[i for i in range(3) if i!=axis]
-            for u in (.2,.5,.8):
-                for v in (.2,.5,.8):
+            for u in us:
+                for v in vs:
                     origin=lo.copy()
                     origin[axis]-=max(extent)*.5
                     origin[others[0]]+=u*extent[others[0]]
@@ -202,7 +206,7 @@ def apply_actions(graph, envelope, *, parent_receipt=None):
             raise ValueError("unknown semantic node")
         node=graph.nodes[key];kind=node.kind
         params=action["params"]
-        if kind=="mesh" and action["op"]=="mesh.move":
+        if kind in ("mesh","surface") and action["op"]=="mesh.move":
             from .dissection_mesh import move
             if not isinstance(params,dict) or set(params)!={"vertices"}:
                 raise ValueError("invalid mesh move action")
@@ -435,7 +439,7 @@ def execute(graph,output,*,blender="blender",width=128,height=96,samples=8,
                  "loss_manifest":{"geometry":"finite tessellation; sampled probes only",
                    "material":"legacy albedo; fixed roughness 0.5, metallic 0",
                    "glb_csg":"evaluated mesh; editable construction remains in plan and blend",
-                   "unsupported":["rigs","garments","animation","open/non-manifold meshes","world simulation"]},
+                   "unsupported":["rigs","garments","animation","non-manifold meshes","world simulation"]},
                  "worker_wall_seconds":elapsed,
                  "wall_seconds":time.perf_counter()-total_started,
                  "physical_proof":False,"realism_pass":False}

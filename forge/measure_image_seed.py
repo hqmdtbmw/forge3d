@@ -24,28 +24,33 @@ OUTLINE=((165,64),(177,43),(206,24),(229,16),(251,18),(271,28),(286,42),
          (228,176),(203,174),(185,163),(173,146),(163,128),(153,109),(152,84))
 
 
-def measure(source,blender=None):
+def prepare_views(source,root):
     from PIL import Image, ImageDraw, ImageCms
     import io
     source=Path(source)
     if hashlib.sha256(source.read_bytes()).hexdigest()!=SOURCE_SHA256:
         raise ValueError("NASA source image hash mismatch")
+    root=Path(root)
+    with Image.open(source) as image:
+        if image.size!=(512,512):raise ValueError("unexpected source dimensions")
+        if image.info.get("icc_profile"):
+            profile=ImageCms.ImageCmsProfile(io.BytesIO(image.info["icc_profile"]))
+            image=ImageCms.profileToProfile(image,profile,ImageCms.createProfile("sRGB"),outputMode="RGB")
+        crop=image.crop(CROP).resize((32,32),Image.Resampling.LANCZOS)
+        crop.info.clear()
+        crop.save(root/"front.png")
+    mask=Image.new("L",(512,512),0)
+    ImageDraw.Draw(mask).polygon(OUTLINE,fill=255)
+    mask.crop(CROP).resize((32,32),Image.Resampling.NEAREST).save(root/"mask.png")
+    return {"front":{"image":root/"front.png","mask":root/"mask.png"}}
+
+
+def measure(source,blender=None):
     with tempfile.TemporaryDirectory(prefix="forge-photo-seed-") as td:
         root=Path(td)
-        with Image.open(source) as image:
-            if image.size!=(512,512):raise ValueError("unexpected source dimensions")
-            if image.info.get("icc_profile"):
-                profile=ImageCms.ImageCmsProfile(io.BytesIO(image.info["icc_profile"]))
-                image=ImageCms.profileToProfile(image,profile,ImageCms.createProfile("sRGB"),outputMode="RGB")
-            crop=image.crop(CROP).resize((32,32),Image.Resampling.LANCZOS)
-            crop.info.clear()
-            crop.save(root/"front.png")
-        mask=Image.new("L",(512,512),0)
-        ImageDraw.Draw(mask).polygon(OUTLINE,fill=255)
-        mask.crop(CROP).resize((32,32),Image.Resampling.NEAREST).save(root/"mask.png")
+        views=prepare_views(source,root)
         bundle=root/"bundle"
-        evidence=write_bundle({"front":{"image":root/"front.png","mask":root/"mask.png"}},
-            bundle,depth_cells=8,cell_m=.01,mask_mode="luma")
+        evidence=write_bundle(views,bundle,depth_cells=8,cell_m=.01,mask_mode="luma")
         replay=verify_bundle(bundle)
         graph=compile_graph((bundle/"scene.json").read_text())
         node=next(n for n in graph.nodes.values() if n.kind=="mesh")

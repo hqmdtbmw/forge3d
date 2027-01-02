@@ -23,7 +23,7 @@ from . import semantic_domains as domains
 _ID = re.compile(r"[A-Za-z][A-Za-z0-9_.:/-]{0,127}\Z")
 _PRIMITIVES = {"sphere", "box", "cylinder"}
 _CSG = {"union", "intersection", "difference"}
-_GEOMETRY = _PRIMITIVES | _CSG | {"plane","mesh"}
+_GEOMETRY = _PRIMITIVES | _CSG | {"plane","mesh","surface"}
 _MAX_NODES = 20_000
 _MAX_EDGES = 100_000
 _MAX_CRR_NODES = 4096
@@ -116,10 +116,10 @@ def _validate_spec(node):
                                   allow_nan=False))
         if "op" in p:
             raise ValueError(f"{name}: op is not a parameter")
-    elif kind == "mesh":
+    elif kind in ("mesh","surface"):
         if inputs:raise ValueError(f"{name}: mesh cannot have inputs")
         from .mesh_solid import validate
-        validate(p)
+        validate(p,closed=kind=="mesh")
     elif kind == "plane":
         _fields(p, ("point", "normal"), name)
         if inputs:
@@ -157,7 +157,7 @@ def _validate_edges(node, specs):
     kinds = [specs[ref]["kind"] for ref in refs]
     if kind in domains.KINDS:
         domains.validate_edges(node, specs)
-    if kind in _CSG and any(k not in _GEOMETRY or k == "plane" for k in kinds):
+    if kind in _CSG and any(k not in _GEOMETRY or k in ("plane","surface") for k in kinds):
         raise ValueError(f"{node['id']}: CSG inputs must be finite solid geometry")
     if kind == "instance" and (kinds[0] not in _GEOMETRY or kinds[1] != "material"):
         raise ValueError(f"{node['id']}: expected geometry, material")
@@ -223,9 +223,9 @@ def _build_artifact(spec, nodes):
     if kind in _PRIMITIVES:
         return compile_recipe(json.dumps({"version": 1, "solid": {"op": kind, **p}},
                                          allow_nan=False))
-    if kind == "mesh":
+    if kind in ("mesh","surface"):
         from .mesh_solid import compile_mesh
-        return compile_mesh(p)
+        return compile_mesh(p,closed=kind=="mesh")
     if kind == "plane":
         norm = math.hypot(*p["normal"])
         return PlaneSurface(tuple(p["point"]), tuple(v / norm for v in p["normal"]))
@@ -321,7 +321,7 @@ class CompiledGraph:
                     half = [p["radius"], p["height"] / 2, p["radius"]]
                 b = (tuple(c[i] - half[i] for i in range(3)),
                      tuple(c[i] + half[i] for i in range(3)))
-            elif n.kind == "mesh":
+            elif n.kind in ("mesh","surface"):
                 vertices=p["vertices"]
                 b=(tuple(min(v[i] for v in vertices) for i in range(3)),
                    tuple(max(v[i] for v in vertices) for i in range(3)))
@@ -383,6 +383,8 @@ class CompiledGraph:
             s = n.spec()
             if n.kind in _PRIMITIVES:
                 return {"op": n.kind, **s["params"]}
+            if n.kind == "surface":
+                raise ValueError("open surfaces cannot be encoded as CRR solids")
             if n.kind == "mesh":
                 uses_mesh=True
                 return {"op":"mesh",**s["params"]}

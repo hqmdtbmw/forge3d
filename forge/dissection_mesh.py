@@ -5,7 +5,7 @@ import math
 
 def wire(graph,revision,node,vertex_ids):
     spec=graph.nodes[node].spec()
-    if spec["kind"]!="mesh":
+    if spec["kind"] not in ("mesh","surface"):
         raise ValueError("expected mesh node")
     p=spec["params"]
     if (not isinstance(vertex_ids,list) or not 1<=len(vertex_ids)<=4096 or
@@ -19,7 +19,7 @@ def wire(graph,revision,node,vertex_ids):
 
 
 def move(spec,changes,allowed=None):
-    if spec["kind"]!="mesh" or not isinstance(changes,list) or not 1<=len(changes)<=4096:
+    if spec["kind"] not in ("mesh","surface") or not isinstance(changes,list) or not 1<=len(changes)<=4096:
         raise ValueError("invalid mesh edit")
     p=spec["params"];lookup={v:i for i,v in enumerate(p["vertex_ids"])}
     vertices=copy.deepcopy(p["vertices"]);seen=set();changed=False

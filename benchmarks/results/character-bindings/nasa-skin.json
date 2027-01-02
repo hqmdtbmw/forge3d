@@ -1,0 +1,54 @@
+{
+  "frontier_comparator": "UNMEASURED",
+  "garment_fit": "UNVERIFIED",
+  "history_revisions": 2,
+  "history_verified": true,
+  "identity": "UNVERIFIED",
+  "physical_timed_instant": "FAIL",
+  "projected_parts": [
+    "body"
+  ],
+  "protocol": "forge.character-binding-study/1",
+  "realism": "FAIL",
+  "rig_joints": 2,
+  "sampled_motion": {
+    "gates": {
+      "edge_stretch": true,
+      "step": true,
+      "triangle_area": true
+    },
+    "max_area_ratio": 1.1357608556328993,
+    "max_edge_ratio": 1.1313260977846467,
+    "max_step_m": 0.006208009480110107,
+    "min_area_ratio": 0.8729652059084588,
+    "min_edge_ratio": 0.8729622074048116,
+    "motion": "motion",
+    "passed": true,
+    "protocol": "forge.skin-motion-gate/2",
+    "scope": "sampled strain, area and displacement only; no cloth/contact/anatomy certification",
+    "skin": "skin",
+    "times": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+    ]
+  },
+  "scope": "Structural skin mechanics with supplied landmarks; no anatomical inference, cloth simulation, identity certification, or live-frame proof.",
+  "seed_depth": "inferred extrusion; not measured anatomy",
+  "seed_triangles": 14728,
+  "seed_vertices": 7366,
+  "skin_vertices": 7366,
+  "source": "NASA public-domain photo, coarse manually outlined 32x32 crop",
+  "source_sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5",
+  "source_url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/astronaut.png",
+  "unchanged_after_motion_edit": {
+    "body": true,
+    "rig": true,
+    "seed.79a0cc18bba61570.instance": true,
+    "seed.79a0cc18bba61570.mesh": true,
+    "skin": true
+  },
+  "wall_seconds": 16.005612337000002
+}
