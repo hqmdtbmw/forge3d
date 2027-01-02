@@ -118,6 +118,21 @@ def deform(bound: list[BoundPart], joints_now: dict, b: Biped) -> list[np.ndarra
     return out
 
 
+def _carry(p: BoundPart, J, tr):
+    """Where part p takes the rest-pose point J: by its bone, or, for a blended part,
+    with the weights of its vertex nearest J (the same influences that move its mesh)."""
+    if p.blend is None:
+        R, p0, p1 = tr[p.bone]
+        return R @ (J - p0) + p1
+    bones, W = p.blend
+    w = W[int(np.argmin(np.linalg.norm(p.vertices - J, axis=1)))]
+    out = np.zeros(3)
+    for k, bn in enumerate(bones):
+        R, p0, p1 = tr[bn]
+        out += w[k] * (R @ (J - p0) + p1)
+    return out
+
+
 def _volume(V, F):
     a, c, d = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
     return float(np.sum(np.einsum("ij,ij->i", a, np.cross(c, d))) / 6.0)
@@ -129,6 +144,56 @@ def _vertex_normals(V, F):
     for k in range(3):
         np.add.at(n, F[:, k], fn)
     return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+
+
+def _closest_on_triangles(P, A, B, C):
+    """Closest points on triangles (A, B, C) to points P, row by row (Ericson, RTCD 5.1.5)."""
+    ab, ac, ap = B - A, C - A, P - A
+    d1, d2 = np.sum(ab * ap, 1), np.sum(ac * ap, 1)
+    bp = P - B
+    d3, d4 = np.sum(ab * bp, 1), np.sum(ac * bp, 1)
+    cp = P - C
+    d5, d6 = np.sum(ab * cp, 1), np.sum(ac * cp, 1)
+    va, vb, vc = d3 * d6 - d5 * d4, d5 * d2 - d1 * d6, d1 * d4 - d3 * d2
+    denom = np.where(np.abs(va + vb + vc) > 1e-30, va + vb + vc, 1e-30)
+    v, w = vb / denom, vc / denom
+    out = A + ab * v[:, None] + ac * w[:, None]                          # inside the face
+    def pick(mask, val):
+        out[mask] = val[mask]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        e_bc = (va <= 0) & (d4 - d3 >= 0) & (d5 - d6 >= 0)
+        pick(e_bc, B + (C - B) * (((d4 - d3) / ((d4 - d3) + (d5 - d6))))[:, None])
+        e_ac = (vb <= 0) & (d2 >= 0) & (d6 <= 0)
+        pick(e_ac, A + ac * (d2 / (d2 - d6))[:, None])
+        e_ab = (vc <= 0) & (d1 >= 0) & (d3 <= 0)
+        pick(e_ab, A + ab * (d1 / (d1 - d3))[:, None])
+    pick((d6 >= 0) & (d5 <= d6), C)
+    pick((d3 >= 0) & (d4 <= d3), B)
+    pick((d1 <= 0) & (d2 <= 0), A)
+    return out
+
+
+def _signed_to_faces(P, V, F, faces):
+    """Signed distance from P to the given faces (row by row): + outside, - inside."""
+    A, B, C = V[F[faces, 0]], V[F[faces, 1]], V[F[faces, 2]]
+    q = _closest_on_triangles(P, A, B, C)
+    n = np.cross(B - A, C - A)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-30)
+    d = np.linalg.norm(P - q, axis=1)
+    return np.where(np.sum((P - q) * n, axis=1) >= 0, d, -d)
+
+
+def _nearest_face(P, V, F, chunk=256):
+    """Index of the face closest to each point (exact closest-point search)."""
+    out = np.empty(len(P), dtype=np.int64)
+    A, B, C = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+    for i in range(0, len(P), chunk):
+        p = P[i:i + chunk]
+        k = len(p)
+        q = _closest_on_triangles(np.repeat(p, len(F), 0), np.tile(A, (k, 1)), np.tile(B, (k, 1)), np.tile(C, (k, 1)))
+        d = np.linalg.norm(np.repeat(p, len(F), 0) - q, axis=1).reshape(k, len(F))
+        out[i:i + chunk] = d.argmin(axis=1)
+    return out
 
 
 def _nearest(a, b_, chunk=2048):
@@ -153,12 +218,12 @@ def surface_report(bound: list[BoundPart], m: Motion, every: int = 1) -> dict:
         if not p.garment or not body:
             continue
         k = min(body, key=lambda q: np.median(_nearest(p.vertices[::4], bound[q].vertices)[1]))
-        idx, _ = _nearest(p.vertices, bound[k].vertices)
-        nb = _vertex_normals(bound[k].vertices, bound[k].faces)[idx]
-        rest_clear = np.sum((p.vertices - bound[k].vertices[idx]) * nb, axis=1)
+        faces = _nearest_face(p.vertices, bound[k].vertices, bound[k].faces)
+        rest_clear = _signed_to_faces(p.vertices, bound[k].vertices, bound[k].faces, faces)
         if (rest_clear < -1e-6).any():
             raise ValueError(f"garment {p.name} is already inside {bound[k].name} in the rest pose")
-        pairs.append((gi, np.full(len(idx), k), idx))
+        pairs.append((gi, k, faces))
+
     # parts that touch in the rest pose share a joint: the bone end of one that lies
     # closest to the other's bone. Each part carries that point along with it; if the
     # two copies drift apart, the joint has torn open.
@@ -186,13 +251,8 @@ def surface_report(bound: list[BoundPart], m: Motion, every: int = 1) -> dict:
         if low < -1e-4:
             counts["ground_penetration"] += 1
             worst["ground_penetration"] = max(worst["ground_penetration"], -low)
-        for gi, owners, locs in pairs:
-            g = Vs[gi]
-            clear = np.empty(len(g))
-            for k in set(owners.tolist()):
-                sel = owners == k
-                nb = _vertex_normals(Vs[k], bound[k].faces)[locs[sel]]
-                clear[sel] = np.sum((g[sel] - Vs[k][locs[sel]]) * nb, axis=1)
+        for gi, k, faces in pairs:
+            clear = _signed_to_faces(Vs[gi], Vs[k], bound[k].faces, faces)
             if clear.min() < -1e-6:
                 counts["cloth_through_body"] += 1
                 worst["cloth_through_body"] = max(worst["cloth_through_body"], -clear.min())
@@ -204,9 +264,7 @@ def surface_report(bound: list[BoundPart], m: Motion, every: int = 1) -> dict:
         if touching:
             tr = bone_transforms(now, rest, b)
             for i, j, J in touching:
-                Ri, pi0, pi1 = tr[bound[i].bone]
-                Rj, pj0, pj1 = tr[bound[j].bone]
-                gap = float(np.linalg.norm((Ri @ (J - pi0) + pi1) - (Rj @ (J - pj0) + pj1)))
+                gap = float(np.linalg.norm(_carry(bound[i], J, tr) - _carry(bound[j], J, tr)))
                 if gap > 0.002:
                     counts["torn_joint"] += 1
                     worst["torn_joint"] = max(worst["torn_joint"], gap)
@@ -263,7 +321,7 @@ def _tube(a, c, r0, r1, nu=32, nv=12):
     for i in range(nv):
         for k in range(nu):
             p, q = i * nu + k, i * nu + (k + 1) % nu
-            F += [[p, p + nu, q], [q, p + nu, q + nu]]
+            F += [[p, q, p + nu], [q, q + nu, p + nu]]     # counter-clockwise from outside
     return V, np.array(F)
 
 

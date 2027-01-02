@@ -73,3 +73,27 @@ def test_naive_blended_skinning_across_the_knee_changes_volume(bound):
         out.append(p)
     r = surface_report(out, walk(b, seconds=2.0))
     assert r["defect_frames"]["volume_change"] > 0
+
+
+def test_a_blended_part_following_the_other_leg_tears_the_joint(bound):
+    b, bd = bound
+    out = []
+    for p in bd:
+        if p.name == "body_l_foot":
+            p = BoundPart(p.name, p.vertices, p.faces, p.bone, p.garment,
+                          blend=([("r_ankle", "r_toe")], np.ones((len(p.vertices), 1))))
+        out.append(p)
+    r = surface_report(out, walk(b, seconds=2.0))
+    assert r["defect_frames"]["torn_joint"] > 0
+
+
+def test_garment_just_outside_a_coarse_body_is_not_called_inside():
+    """An octahedron body with a point just outside a face centre: nearest-vertex normals
+    would call it inside; the closest-face test does not."""
+    from forge.animate.skin import _nearest_face, _signed_to_faces
+    V = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], float)
+    F = np.array([[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]])
+    P = np.array([[1, 1, 1]]) / 3 * 1.05
+    f = _nearest_face(P, V, F)
+    assert _signed_to_faces(P, V, F, f)[0] > 0
+    assert _signed_to_faces(np.array([[0.1, 0.1, 0.1]]), V, F, _nearest_face(np.array([[0.1, 0.1, 0.1]]), V, F))[0] < 0
