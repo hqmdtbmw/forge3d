@@ -1,0 +1,171 @@
+{
+  "protocol": "forge.observed-motion-audit/1",
+  "scene_sha256": "1b5d005fa77c3303532bf631558ac1f355a5e7fd694a70d72e4622ed52b69a33",
+  "audit_sha256": "aca62ef043d9485a028eadbdeb21756533c7020050577e070e28663240be6fa4",
+  "sample_frames": [
+    1,
+    12,
+    24,
+    38,
+    48,
+    60,
+    76,
+    90
+  ],
+  "fps": 24.0,
+  "rows": [
+    {
+      "frame": 1,
+      "seam_max_m": 0.0,
+      "duplicate_source_vertices": 2625,
+      "max_displacement_from_first_m": 0.0,
+      "max_speed_m_s": null,
+      "max_acceleration_m_s2": null,
+      "edge_ratio_p99": 1.0,
+      "edge_ratio_max": 1.0,
+      "camera_bounds": [
+        0.33143818378448486,
+        0.12162503600120544,
+        0.4796159863471985,
+        0.8939897418022156
+      ],
+      "sole_samples": 385,
+      "sole_min_world_z_m": -0.09168503328692168
+    },
+    {
+      "frame": 12,
+      "seam_max_m": 0.0,
+      "duplicate_source_vertices": 2625,
+      "max_displacement_from_first_m": 0.006843425714750386,
+      "max_speed_m_s": 0.014931110650364478,
+      "max_acceleration_m_s2": null,
+      "edge_ratio_p99": 1.0132391946308512,
+      "edge_ratio_max": 1.0389005856327211,
+      "camera_bounds": [
+        0.33143818378448486,
+        0.12162503600120544,
+        0.4796263575553894,
+        0.8948251605033875
+      ],
+      "sole_samples": 385,
+      "sole_min_world_z_m": -0.09168503328692168
+    },
+    {
+      "frame": 24,
+      "seam_max_m": 0.0,
+      "duplicate_source_vertices": 2625,
+      "max_displacement_from_first_m": 0.014905592377924456,
+      "max_speed_m_s": 0.016131009188130707,
+      "max_acceleration_m_s2": 0.005351424106099886,
+      "edge_ratio_p99": 1.0299499234449445,
+      "edge_ratio_max": 1.0836790645532086,
+      "camera_bounds": [
+        0.33143818378448486,
+        0.12162503600120544,
+        0.4796490967273712,
+        0.8960316777229309
+      ],
+      "sole_samples": 385,
+      "sole_min_world_z_m": -0.09168503328692168
+    },
+    {
+      "frame": 38,
+      "seam_max_m": 0.0,
+      "duplicate_source_vertices": 2625,
+      "max_displacement_from_first_m": 0.010654860116345173,
+      "max_speed_m_s": 0.007474402159933532,
+      "max_acceleration_m_s2": 0.04027610146639093,
+      "edge_ratio_p99": 1.0232772571864404,
+      "edge_ratio_max": 1.0575746939824604,
+      "camera_bounds": [
+        0.33143818378448486,
+        0.12162503600120544,
+        0.4796648323535919,
+        0.8952352404594421
+      ],
+      "sole_samples": 385,
+      "sole_min_world_z_m": -0.09168503328692168
+    },
+    {
+      "frame": 48,
+      "seam_max_m": 0.0,
+      "duplicate_source_vertices": 2625,
+      "max_displacement_from_first_m": 0.005305667550245326,
+      "max_speed_m_s": 0.012969455402048583,
+      "max_acceleration_m_s2": 0.013771593977957661,
+      "edge_ratio_p99": 1.0147634472137215,
+      "edge_ratio_max": 1.029552236249673,
+      "camera_bounds": [
+        0.33143818378448486,
+        0.12162503600120544,
+        0.4796564280986786,
+        0.8945700526237488
+      ],
+      "sole_samples": 385,
+      "sole_min_world_z_m": -0.09168503328692168
+    },
+    {
+      "frame": 60,
+      "seam_max_m": 0.0,
+      "duplicate_source_vertices": 2625,
+      "max_displacement_from_first_m": 0.0021844229680853472,
+      "max_speed_m_s": 0.007877638763017034,
+      "max_acceleration_m_s2": 0.010517521168314215,
+      "edge_ratio_p99": 1.0066171066178888,
+      "edge_ratio_max": 1.009957122558588,
+      "camera_bounds": [
+        0.33143818378448486,
+        0.12162503600120544,
+        0.47963470220565796,
+        0.8941196799278259
+      ],
+      "sole_samples": 385,
+      "sole_min_world_z_m": -0.09168503328692168
+    },
+    {
+      "frame": 76,
+      "seam_max_m": 0.0,
+      "duplicate_source_vertices": 2625,
+      "max_displacement_from_first_m": 0.0,
+      "max_speed_m_s": 0.003276634452128021,
+      "max_acceleration_m_s2": 0.008812309551702228,
+      "edge_ratio_p99": 1.0,
+      "edge_ratio_max": 1.0,
+      "camera_bounds": [
+        0.33143818378448486,
+        0.12162503600120544,
+        0.4796159863471985,
+        0.8939897418022156
+      ],
+      "sole_samples": 385,
+      "sole_min_world_z_m": -0.09168503328692168
+    },
+    {
+      "frame": 90,
+      "seam_max_m": 0.0,
+      "duplicate_source_vertices": 2625,
+      "max_displacement_from_first_m": 0.0005710008034320833,
+      "max_speed_m_s": 0.0009788585201692855,
+      "max_acceleration_m_s2": 0.007295130798487404,
+      "edge_ratio_p99": 1.00171028518193,
+      "edge_ratio_max": 1.0019930933289694,
+      "camera_bounds": [
+        0.33143818378448486,
+        0.12162503600120544,
+        0.4796208143234253,
+        0.8939961194992065
+      ],
+      "sole_samples": 385,
+      "sole_min_world_z_m": -0.09168503328692168
+    }
+  ],
+  "source_face_count": 99998,
+  "unique_source_vertices": 49963,
+  "seam_gate": "PASS",
+  "framing_gate": "PASS",
+  "motion_realism": "FAIL_UNVALIDATED",
+  "physical_timed_visible": "FAIL_NOT_CAPTURED",
+  "floor_contact": "UNVERIFIED_NO_CONTINUOUS_CONTACT_AUDIT",
+  "wall_ms": 13890.596345999711,
+  "scope": "Sampled geometry only; not a physical, visual, or continuous-time proof."
+}
