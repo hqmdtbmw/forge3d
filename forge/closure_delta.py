@@ -211,9 +211,15 @@ def verify_step(j, trusted_parent, revision, *, trusted_checkpoint=None):
     """Verify one child against an already trusted, audited parent revision.
 
     For a v1 parent, reconstruct the checkpoint *metadata* index from the
-    parent-bound catalog. For v2, the trusted parent binds the prior index.
+    parent-bound catalog unless an externally audited checkpoint is pinned.
+    For v2, the trusted parent binds the prior index.
     This does not re-hash untouched blobs; use verify_history for full audit.
     """
+    with j._engine_scope():
+        return _verify_step(j,trusted_parent,revision,trusted_checkpoint=trusted_checkpoint)
+
+
+def _verify_step(j,trusted_parent,revision,*,trusted_checkpoint=None):
     from .dissection import plan_operations
     from .kernel_transactions import replay
     parent=j.revision(trusted_parent)

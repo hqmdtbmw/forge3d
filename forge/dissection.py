@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import wraps
 import copy
 import hashlib
 import itertools
@@ -566,6 +568,15 @@ def _exclusive_lock(path, timeout=15):
             release()
 
 
+def _scoped_engine(fn):
+    """Verify each pinned engine once per top-level operation, never globally."""
+    @wraps(fn)
+    def wrapped(self,*args,**kwargs):
+        with self._engine_scope():
+            return fn(self,*args,**kwargs)
+    return wrapped
+
+
 class DissectionJournal:
     """One canonical graph head plus immutable revisions and derived wire views."""
     def __init__(self, directory, *, branch="main"):
@@ -579,6 +590,20 @@ class DissectionJournal:
         self.objects = Objects(self.root / "objects")
         self.blobs = Blobs(self.root / "blobs", _sync_dir)
         self.index = Radix(self.objects)
+        self._engine_verified=ContextVar("forge_engine_verified",default=None)
+
+    @contextmanager
+    def _engine_scope(self):
+        # Nested operations share the check. Each independent operation starts
+        # fresh, including in a different thread/context. No cross-run trust.
+        if self._engine_verified.get() is not None:
+            yield
+            return
+        token=self._engine_verified.set(set())
+        try:
+            yield
+        finally:
+            self._engine_verified.reset(token)
 
     def head(self):
         path = self.head_path
@@ -677,6 +702,8 @@ class DissectionJournal:
         return revision
 
     def _require_engine(self, r):
+        checked=self._engine_verified.get()
+        if checked is not None and r["engine"] in checked:return
         archived = self.objects.get(r["engine"])
         if not isinstance(archived, dict) or archived.get("t") != "engine/1":
             raise ValueError("invalid pinned engine archive")
@@ -689,7 +716,9 @@ class DissectionJournal:
                 raise ValueError("invalid pinned engine source")
         if archived != engine_archive():
             raise ValueError("historical revision requires its pinned engine/runtime; refusing reinterpretation")
+        if checked is not None:checked.add(r["engine"])
 
+    @_scoped_engine
     def checkout(self, revision):
         r = self.revision(revision)
         self._require_engine(r)
@@ -845,6 +874,7 @@ class DissectionJournal:
         if spec["kind"]!="paged_mesh":raise ValueError("expected paged mesh")
         return wire(spec["params"]["descriptor"],node,revision,indices,self.blobs)
 
+    @_scoped_engine
     def pin_paged_mesh(self,revision,node,indices):
         self._require_engine(self.revision(revision))
         return self.objects.put(self._paged_mesh_wire(revision,node,indices))
@@ -857,6 +887,7 @@ class DissectionJournal:
             raise ValueError("invalid paged mesh wire")
         return view
 
+    @_scoped_engine
     def apply_paged_mesh(self,expected_revision,view_hash,changes):
         from .mesh_pages import edit
         if self.head()!=expected_revision:raise ValueError("stale journal head")
@@ -975,6 +1006,7 @@ class DissectionJournal:
         return self.apply(expected_revision, [{"op":"tile_grid_storage","node":node,
                            "tile_shape":tile_shape,"result":result}])
 
+    @_scoped_engine
     def apply(self, expected_revision, operations, *, view_hash=None, asset_roots=()):
         """Commit canonical operations, persist their receipt, then CAS HEAD."""
         _hash(expected_revision)
@@ -1131,6 +1163,7 @@ class DissectionJournal:
             out["dependents"] = sorted(k for k, s in self.specs(revision) if node in s["inputs"])
         return out
 
+    @_scoped_engine
     def verify_history(self, revision, *, limit=10000):
         events = list(self.history(revision, limit=limit))
         if not events or events[-1]["parent"] is not None:
