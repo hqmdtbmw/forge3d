@@ -389,7 +389,8 @@ class Studio:
         fields(a,("project","revision","config","reference_png_base64"),("project","revision"))
         p,j,g=self.checked(a);cfg=a.get("config",{})
         fields(cfg,("width","height","samples","view"),())
-        w=cfg.get("width",256);h=cfg.get("height",256);samples=cfg.get("samples",16)
+        authored=g.scene_settings().get("camera",{})
+        w=cfg.get("width",authored.get("width",256));h=cfg.get("height",authored.get("height",256));samples=cfg.get("samples",16)
         if (type(w)!=int or type(h)!=int or not 16<=w<=1024 or not 16<=h<=1024 or
             type(samples)!=int or not 1<=samples<=64):raise ValueError("invalid render budget")
         reference=decode(a["reference_png_base64"]) if "reference_png_base64" in a else None
@@ -398,8 +399,13 @@ class Studio:
         with tempfile.TemporaryDirectory(prefix=".render-",dir=p) as td:
             root=Path(td);out=root/"result"
             if any(g.nodes[k].kind=="pbr_material" for k in g.reachable()):
-                kw={"view":cfg["view"]} if "view" in cfg else {}
-                receipt=blender_pbr.render(g,j.blobs,out,blender=self.blender,width=w,height=h,samples=samples,**kw)
+                if g.world_ids():
+                    if "view" in cfg:raise ValueError("canonical world requires a camera_cut, not a view override")
+                    from .camera_pbr import render_world
+                    receipt=render_world(g,j.blobs,out,blender=self.blender,width=w,height=h,samples=samples)
+                else:
+                    kw={"view":cfg["view"]} if "view" in cfg else {}
+                    receipt=blender_pbr.render(g,j.blobs,out,blender=self.blender,width=w,height=h,samples=samples,**kw)
                 png=out/"canonical.png"
             else:
                 if "view" in cfg:raise ValueError("legacy solid renderer does not accept view override")
