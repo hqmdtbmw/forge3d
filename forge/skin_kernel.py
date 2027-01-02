@@ -59,8 +59,6 @@ def validate_binding(skin, specs):
     geom=specs[instance["inputs"][0]]
     if geom["kind"] not in ("mesh","surface"):
         raise ValueError("skin requires a direct identified mesh or surface")
-    if set(geom["params"].get("streams",{})) & {"NORMAL","TANGENT"}:
-        raise ValueError("skin requires a normal/tangent stream deformation backend")
     ids=set(geom["params"]["vertex_ids"]);joints={j["id"] for j in rig["params"]["joints"]}
     weights=skin["params"]["weights"]
     if set(weights)!=ids or any(x["joint"] not in joints for row in weights.values() for x in row):
@@ -79,8 +77,6 @@ def auto_bind(graph,instance_id,rig_id,skin_id,*,influences=4,power=2.):
     geom=graph.nodes[inst.inputs[0]]
     if geom.kind not in ("mesh","surface"):
         raise ValueError("automatic binding requires identified vertices")
-    if set(geom.spec()["params"].get("streams",{})) & {"NORMAL","TANGENT"}:
-        raise ValueError("skin requires a normal/tangent stream deformation backend")
     joints=rig.spec()["params"]["joints"];rest=matrices(joints)
     children={j["id"]:[] for j in joints}
     for j in joints:
@@ -136,6 +132,69 @@ def deform(graph,skin_id,pose):
     if not np.isfinite(out).all():raise ValueError("non-finite skinned vertices")
     return out
 
+
+
+def transport_streams(geometry,vertices,blobs):
+    """Transport authored shading frames by the deformed surface differential.
+
+    Each triangle contributes its area-weighted 3D differential to incident
+    vertices. Normals use inverse-transpose and tangents use the differential.
+    Authored tangent/normal angles are preserved under rigid motion rather
+    than silently repairing source data. Shading interpolation may orthogonalize
+    the frame separately. UV and colour streams remain unchanged. Singular
+    or collapsed patches fail instead of silently retaining stale frames.
+    This is a discrete surface approximation, not collision or anatomy proof.
+    """
+    from . import mesh_streams
+    p=geometry["params"];streams=p.get("streams",{})
+    if not set(streams)&{"NORMAL","TANGENT"}:return dict(streams)
+    source=np.asarray(p["vertices"],dtype=np.float64);target=np.asarray(vertices,dtype=np.float64)
+    if target.shape!=source.shape or not np.isfinite(target).all():
+        raise ValueError("invalid deformed vertex positions")
+    displacement=target-source
+    if np.max(np.abs(displacement-displacement[0]))<=1e-12:return dict(streams)
+    if blobs is None:raise ValueError("deformed shading frames require a verified blob store")
+    faces=np.asarray(p["triangles"],dtype=np.int64)
+    def basis(v):
+        a,b,c=(v[faces[:,i]] for i in range(3))
+        e1=b-a;e2=c-a;n=np.cross(e1,e2);area=np.linalg.norm(n,axis=1)
+        if not np.isfinite(area).all() or np.any(area<=1e-14):
+            raise ValueError("skin frame contains a collapsed triangle")
+        return np.stack((e1,e2,n/area[:,None]),axis=2),area
+    rest,area=basis(source);posed,posed_area=basis(target)
+    if np.any(posed_area/area<1e-8):
+        raise ValueError("skin frame exceeds area-collapse gate")
+    try:
+        face=posed@np.linalg.inv(rest)
+        total=np.zeros((len(source),3,3),dtype=np.float64)
+        weights=np.zeros(len(source),dtype=np.float64)
+        for corner in range(3):
+            np.add.at(total,faces[:,corner],face*area[:,None,None])
+            np.add.at(weights,faces[:,corner],area)
+        if np.any(weights<=0):raise ValueError("unreferenced skin frame vertex")
+        jac=total/weights[:,None,None]
+        det=np.linalg.det(jac)
+        if not np.isfinite(det).all() or np.any(det<=1e-8):
+            raise ValueError("singular or inverted averaged skin frame")
+        inv_t=np.swapaxes(np.linalg.inv(jac),1,2)
+    except np.linalg.LinAlgError as exc:
+        raise ValueError("singular skin frame") from exc
+    def unit(a,where):
+        length=np.linalg.norm(a,axis=1)
+        if not np.isfinite(length).all() or np.any(length<=1e-10):
+            raise ValueError("degenerate "+where)
+        return a/length[:,None]
+    out=dict(streams)
+    normal=mesh_streams.read("NORMAL",streams["NORMAL"],blobs)
+    n=unit(np.einsum("nij,nj->ni",inv_t,normal),"deformed normal")
+    out["NORMAL"]=mesh_streams.store("NORMAL",n.astype("<f4"),False,blobs)
+    if "TANGENT" in streams:
+        tangent=mesh_streams.read("TANGENT",streams["TANGENT"],blobs)
+        t=np.einsum("nij,nj->ni",jac,tangent[:,:3])
+        t=unit(t,"deformed tangent")
+        values=np.column_stack((t,tangent[:,3]*np.sign(det))).astype("<f4")
+        out["TANGENT"]=mesh_streams.store("TANGENT",values,False,blobs)
+    return out
 
 def evaluate(graph,skin_id,motion_id,seconds):
     from .semantic_domains import sample_motion
