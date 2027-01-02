@@ -1,0 +1,58 @@
+{
+  "asset_policy": "record-missing",
+  "base_revision": "b536231845cedbe443862e117ecfdc13ab1d8355383d59ec607845703f080e06",
+  "camera_revision": "59ebc49cd6a331bb7ea54b95634f740e1a1f86950a9d0fcaaf8be0c27d0d6319",
+  "engine": "175093fffddb98179837fcad9709a36b345fb74197062836e38243802fbee5e8",
+  "external_assets_present": 4,
+  "external_assets_total": 59,
+  "frontier_comparison": false,
+  "instance_overlay": "391a22815ac902e59aba4df638031977956bc31d3a7be3f1f3b27b72f8779e1a",
+  "instance_revision": "c418dac8e41db919df650eb3153e0dfac4906851d000344e032c01906d5cfe1e",
+  "note": "Checks canonical graph, archived bytes and replay only. No rendered, physical, billion-node or human/animal realism claim.",
+  "physical_proof": false,
+  "proof_state": {
+    "physical_timed_instant": "FAIL",
+    "realism": "FAIL"
+  },
+  "protocol": "forge.dissection-check/1",
+  "selected_instances": 545,
+  "source_hash": "1457ecdfcdd594a5ebbc18af03657ba7f1c9ff3deda145bf5a0946bf80ff899e",
+  "source_input_pins": {
+    "usgs/naip4.tif": {
+      "bytes": 4196415,
+      "sha256": "8cf0a3c3b146a63c4dbeab5092d798d8404ffe8ac1dd08936feabbf933c2b91b"
+    },
+    "usgs/nhd9-all.json": {
+      "bytes": 325171,
+      "sha256": "941547bdd40c77efdb0a31c5c5e4000cc77b2f0b35ed9b951781d50dcf6a4991"
+    },
+    "usgs/ortho.jpg": {
+      "bytes": 472901,
+      "sha256": "ee672b66293298aaf610b0e3e2b04b82b3ae4cfb15a715722921cb4a56bc3871"
+    },
+    "usgs/yosemite_dem.tif": {
+      "bytes": 4195937,
+      "sha256": "ba751abe81be2227405d90040d7b5d7504e28c43cc41a1d35ff891c858966420"
+    }
+  },
+  "structural_check_passed": true,
+  "terrain_revision": "b673b89d9220f4e514572bf25dd6af54468c6346d3334c04e430d8e6b934a584",
+  "terrain_sample": {
+    "after_m": 5.1016845703125,
+    "before_m": 4.8516845703125,
+    "col": 410,
+    "row": 520
+  },
+  "terrain_wire": "5408e67bc8611231b70615c7c11feea26ac24f5603d051cfa85635a383890be3",
+  "verified_history": {
+    "archived_objects": 19,
+    "missing_external": 55,
+    "receipt_head": "9383629df5590ec03217575a989a898750874943b0adf8e94a22fce18ed2dd25",
+    "revision": "b673b89d9220f4e514572bf25dd6af54468c6346d3334c04e430d8e6b934a584",
+    "revisions": 4,
+    "source_hash": "fdd359699539854ab093936ec46d3d4ece6c152fca9cf042fd3fe8f6282671c8",
+    "verified": true
+  },
+  "visual_proof": false,
+  "wire_hash": "be9356316b19add47e5edaeb7fa56cf059b6e1ab72c6d967ae7f91b88c0f2b6d"
+}
