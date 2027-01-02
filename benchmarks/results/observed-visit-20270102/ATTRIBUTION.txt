@@ -1,0 +1,7 @@
+Digital Reality Lab / Human Scan Repository, HSRD-100, HSR0015-Body-009
+https://huggingface.co/datasets/digitalrealitylab/HSRD-100
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Pawn Shop by James and Rico, Poly Haven
+https://blog.polyhaven.com/pawn-shop-scene-file/
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+Changes: new composition, lighting, approximate surface partition and small breath field. No endorsement or validated anatomy implied.

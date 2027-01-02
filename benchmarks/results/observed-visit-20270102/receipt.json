@@ -1,0 +1,124 @@
+{
+  "protocol": "forge.observed-visit/1",
+  "scan": "Digital Reality Lab / Human Scan Repository, HSRD-100, HSR0015-Body-009",
+  "set": "Pawn Shop by James and Rico, Poly Haven",
+  "scan_license": "https://creativecommons.org/licenses/by/4.0/",
+  "set_license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "pins_sha256": "46ec0aae55ac62168e3e8c81f5ecdea179f206d524c46dc3aae06b4fb8625bfb",
+  "renderer_sha256": "be5949527a82351a0b3f2eeafb2e7d5d4945812b1dcd3354bc9660b25503509d",
+  "partition_sha256": "ac0b77e901900a6021aa718831836dba10d9090b7c14e48ff96f922a92a1ddfc",
+  "scene_sha256": "1b5d005fa77c3303532bf631558ac1f355a5e7fd694a70d72e4622ed52b69a33",
+  "render_sha256": "8ec63938740b8646abf9264efb569dec3b726f9f0e23009f1d38882f66a88e49",
+  "raw_sha256": "37121340e6ba52a44f61dea7614b3e21de7dc3180f6aa4fcd5cf1325cdafa51e",
+  "stage": "FULL_OFFLINE_DENOISE",
+  "input_archive_sha256": {
+    "scan": "a90f6ae81b35b94db19caf9e5888084260ad16841ca575226eda48128269728e",
+    "set": "4d5abdb752185bff1eb8674667c6eef2abbd95ada81d10da701a64d99c4c03cb"
+  },
+  "started_utc": "2027-01-02T19:56:30.794495+00:00",
+  "ended_utc": "2027-01-02T20:01:30.354758+00:00",
+  "build_host_ms": 17347.033997999915,
+  "render_host_ms": 282213.1802499998,
+  "total_host_ms": 299560.2142479997,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "samples": 64,
+  "denoised": true,
+  "color_look": "None",
+  "exposure": 0.0,
+  "gamma": 1.0,
+  "preview": false,
+  "parts": {
+    "boots": {
+      "vertices": 3359,
+      "faces": 6627
+    },
+    "denim": {
+      "vertices": 9488,
+      "faces": 18666
+    },
+    "outerwear": {
+      "vertices": 23940,
+      "faces": 46731
+    },
+    "head_hair": {
+      "vertices": 2412,
+      "faces": 3850
+    },
+    "knit_hat": {
+      "vertices": 3467,
+      "faces": 6737
+    },
+    "exposed_skin": {
+      "vertices": 8586,
+      "faces": 15388
+    },
+    "handheld": {
+      "vertices": 231,
+      "faces": 238
+    },
+    "uncertain": {
+      "vertices": 1105,
+      "faces": 1761
+    }
+  },
+  "source_faces": 99998,
+  "low_confidence_faces": 1999,
+  "source_vertex_camera_bounds": {
+    "min_x": 0.33143818378448486,
+    "max_x": 0.4796159863471985,
+    "min_y": 0.12162503600120544,
+    "max_y": 0.8939897418022156,
+    "min_depth": 3.1581335067749023
+  },
+  "render_layer": "scene_main",
+  "auxiliary_passes": "DISABLED_FOR_NEW_SHOT",
+  "culled_set_objects": 71,
+  "culled_names_sha256": "d45a6b329996efafd6c6255c45567efbfa5a9884c9e636cddd2b4a25cb1fbc8b",
+  "blender": "4.3.2",
+  "blender_build_hash": "32f5fdce0a0a",
+  "model_calls": 0,
+  "physical_visible_frame": "FAIL_NOT_CAPTURED",
+  "realism": "FAIL_NOT_INDEPENDENTLY_REVIEWED",
+  "motion": "FAIL_UNVALIDATED_BREATH",
+  "separability": "OBSERVED_SURFACES_HEURISTIC_ONLY",
+  "frontier_comparison": "UNMEASURED",
+  "energy": "UNMEASURED",
+  "scope": "New shot using a licensed authored set and measured scan. Host timing only.",
+  "denoised_sha256": "93925a4db7add75f367762b5e7aa06dcda3dbd0d56e7d716ab2dab1150d6554b",
+  "denoise_method": "Blender Cycles OpenImageDenoise on linear beauty/albedo/normal passes",
+  "process_started_utc": "2027-01-02T19:56:29.794349+00:00",
+  "process_ended_utc": "2027-01-02T20:01:50.660898+00:00",
+  "process_host_ms": 320866.549,
+  "active_stage_ms": 320521.71742600016,
+  "process_stages": [
+    {
+      "stage": "render",
+      "started_utc": "2027-01-02T19:56:29.794718+00:00",
+      "ended_utc": "2027-01-02T20:01:31.303173+00:00",
+      "host_ms": 301508.4817100001,
+      "exit_code": 0,
+      "log_sha256": "50561df95e5c2b55fdb1499dbc53f43963cbb907a9240ad54aa13c7516b88201"
+    },
+    {
+      "stage": "offline-denoise",
+      "started_utc": "2027-01-02T20:01:31.314932+00:00",
+      "ended_utc": "2027-01-02T20:01:50.328071+00:00",
+      "host_ms": 19013.235716000054,
+      "exit_code": 0,
+      "log_sha256": "e18650539a7a9cdfd6f9b7ad327d0dfda1215910cf72a08a0bd921dd4a4f5b2a"
+    }
+  ],
+  "resumed": false,
+  "prior_failed_finish": null,
+  "thread_limit": 8,
+  "host_load_start": [
+    2.46923828125,
+    4.10009765625,
+    3.44189453125
+  ],
+  "runner_sha256": "b442088152b70df81319a4c523f965e3d411585195cd31feea3e6bccbbd9024f",
+  "finisher_sha256": "5da41b5277e65739b8b48061aec465cbc9cc428d34fab6c9438ef9aebea59200"
+}
