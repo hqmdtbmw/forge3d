@@ -110,10 +110,16 @@ def _locate(roots, relative):
     return None
 
 
-def archive_graph(graph, roots, blobs, *, require_external=True):
+def archive_graph(graph, roots, blobs, *, require_external=True, external_snapshot=None):
     """Archive all referenced arrays/manifests; optionally require every external asset."""
     roots = tuple(Path(r).resolve(strict=True) for r in roots)
     objects, manifests, external, missing = {}, {}, [], []
+    snapshot = None
+    if external_snapshot is not None:
+        snapshot={(r["manifest"],r["path"]):r for r in external_snapshot}
+        if len(snapshot)!=len(external_snapshot):
+            raise ValueError("duplicate external snapshot entry")
+    seen_external=set()
 
     def add(sha, size, relative, kind, required=True):
         sha, size = _sha(sha), _size(size)
@@ -180,6 +186,24 @@ def archive_graph(graph, roots, blobs, *, require_external=True):
                 if not np.isfinite(value) or value <= 0 or value == original[row[0], 4]:
                     raise ValueError("invalid archived overlay scale")
                 last = row[0]
+        elif storage in ("height-tiles/2", "instance-pages/1"):
+            from .merkle_arrays import JsonStore, load_manifest, visit
+            class ArchiveBlobs:
+                def verify(self, h, n):
+                    h, n = _sha(h), _size(n)
+                    if blobs.path(h).exists():
+                        return add(h,n,"objects/"+h+".json","paged")
+                    for ext in (".json",".npy"):
+                        rel="objects/"+h+ext
+                        if _locate(roots,rel) is not None:
+                            return add(h,n,rel,"paged")
+                    raise ValueError("missing required paged object: "+h)
+            proxy=ArchiveBlobs()
+            proxy.verify(sha,size)
+            obj=load_manifest(desc,JsonStore(proxy))
+            array(obj["origin"])
+            for r,_ in visit(desc,JsonStore(proxy),proxy):
+                proxy.verify(r["object"],r["bytes"])
         elif storage == "height-tiles/1":
             from .height_tiles import manifest as tile_manifest, read_tile
             if size > MAX_MANIFEST:
@@ -227,11 +251,26 @@ def archive_graph(graph, roots, blobs, *, require_external=True):
                 raise ValueError("invalid external asset entry")
             pin, n = _sha(entry.get("sha256")), _size(entry.get("bytes"))
             item = {"manifest": sha, "path": name, "sha256": pin, "bytes": n}
-            present = add(pin, n, name, "external", required=require_external) is not None
+            key=(sha,name)
+            seen_external.add(key)
+            if snapshot is not None:
+                row=snapshot.get(key)
+                if (not isinstance(row,dict) or set(row)!=(set(item)|{"present"})
+                        or any(row[k]!=v for k,v in item.items())
+                        or type(row["present"]) is not bool
+                        or (require_external and not row["present"])):
+                    raise ValueError("external snapshot mismatch")
+                present=row["present"]
+                if present:
+                    add(pin,n,name,"external",required=True)
+            else:
+                present = add(pin, n, name, "external", required=require_external) is not None
             external.append(dict(item, present=present))
             if not present:
                 missing.append(item)
 
+    if snapshot is not None and seen_external!=set(snapshot):
+        raise ValueError("external snapshot inventory mismatch")
     return {"t": "asset-closure/1", "policy": "require" if require_external else "record-missing",
             "objects": dict(sorted(objects.items())), "manifests": dict(sorted(manifests.items())),
             "external": sorted(external, key=lambda x: (x["manifest"], x["path"])),
@@ -269,6 +308,20 @@ def verify_catalog(graph, catalog, blobs, verified=None):
                 path = blobs.verify(desc["object"], desc["bytes"])
                 base = json.loads(path.read_bytes())["base"]
                 expected[base["object"]] = base["bytes"]
+            elif desc.get("storage") in ("height-tiles/2","instance-pages/1"):
+                from .merkle_arrays import JsonStore, load_manifest, visit
+                obj=load_manifest(desc,JsonStore(blobs))
+                origin=obj["origin"]
+                expected[origin["object"]]=origin["bytes"]
+                if origin.get("storage")=="height-tiles/1":
+                    from .height_tiles import manifest as flat_manifest
+                    fm=flat_manifest(origin,blobs.verify(origin["object"],origin["bytes"]))
+                    for tile in fm["tiles"]: expected[tile["object"]]=tile["bytes"]
+                elif origin.get("storage")=="instance-scale-overlay/1":
+                    base=json.loads(blobs.verify(origin["object"],origin["bytes"]).read_bytes())["base"]
+                    expected[base["object"]]=base["bytes"]
+                for r,_ in visit(desc,JsonStore(blobs),blobs):
+                    expected[r["object"]]=r["bytes"]
             elif desc.get("storage") == "height-tiles/1":
                 from .height_tiles import manifest as tile_manifest
                 obj = tile_manifest(desc, blobs.verify(desc["object"], desc["bytes"]))
@@ -309,11 +362,18 @@ def restore_files(graph, catalog, blobs, destination, *, require_complete=True):
     def array(desc):
         sha, size = desc["object"], desc["bytes"]
         storage = desc.get("storage")
-        ext = ".json" if storage in ("instance-scale-overlay/1", "height-tiles/1") else ".npy"
+        ext = ".json" if storage in ("instance-scale-overlay/1", "height-tiles/1",
+                                      "height-tiles/2","instance-pages/1") else ".npy"
         include("objects/" + sha + ext, sha, size)
         if storage == "instance-scale-overlay/1":
             base = json.loads(blobs.verify(sha, size).read_bytes())["base"]
             array(base)
+        elif storage in ("height-tiles/2","instance-pages/1"):
+            from .merkle_arrays import JsonStore, load_manifest, visit
+            obj=load_manifest(desc,JsonStore(blobs))
+            array(obj["origin"])
+            for r,is_page in visit(desc,JsonStore(blobs),blobs):
+                include("objects/"+r["object"]+(".npy" if is_page else ".json"),r["object"],r["bytes"])
         elif storage == "height-tiles/1":
             from .height_tiles import manifest as tile_manifest
             obj = tile_manifest(desc, blobs.verify(sha, size))

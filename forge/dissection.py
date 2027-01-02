@@ -39,6 +39,7 @@ ENGINE_MODULES = (
     "semantic_domains.py", "multiscale.py", "kernel_transactions.py",
     "world_runtime.py", "physics/__init__.py", "physics/contact.py", "dissection.py",
     "dissection_assets.py", "dissection_grid.py", "height_tiles.py",
+    "merkle_arrays.py", "dissection_arrays.py", "closure_delta.py",
 )
 OPTIONAL_ENGINE_MODULES = ("world_kernel_bridge.py", "world_instances.py", "world_overlay.py",
                            "world_graph.py", "world_assets.py", "world.py", "world_detail.py")
@@ -433,6 +434,23 @@ def plan_operations(graph, operations):
                     or new["dtype"]!=old["dtype"] or new["shape"]!=old["shape"]):
                 raise ValueError("height tile migration type mismatch")
             node["params"]["payload"]["height"] = copy.deepcopy(new)
+        elif kind in ("page_array_storage","edit_instance_scales"):
+            fields=({"op","node","field","page_shape","result"} if kind=="page_array_storage"
+                    else {"op","node","field","window","changes","result"})
+            if set(op)!=fields or op["node"] not in working:
+                raise ValueError("invalid paged array operation")
+            node=working[op["node"]]
+            field=op["field"]
+            if node["kind"]!="layer" or field not in node["params"]["payload"]:
+                raise ValueError("invalid paged array target")
+            old,new=node["params"]["payload"][field],op["result"]
+            storage="height-tiles/2" if field=="height" else "instance-pages/1"
+            if (not isinstance(new,dict) or set(new)!={"storage","object","bytes","dtype","shape"}
+                    or new["storage"]!=storage or new["dtype"]!=old["dtype"] or new["shape"]!=old["shape"]
+                    or (kind=="edit_instance_scales" and old.get("storage")!=storage)
+                    or (kind=="page_array_storage" and old.get("storage") in ("height-tiles/2","instance-pages/1"))):
+                raise ValueError("paged array result type mismatch")
+            node["params"]["payload"][field]=copy.deepcopy(new)
         elif kind == "offset_box":
             if set(op) != {"op", "node", "feature", "delta"} or op["node"] not in working:
                 raise ValueError("invalid box operation")
@@ -771,6 +789,64 @@ class DissectionJournal:
             raise ValueError("grid result differs from independently rebuilt samples")
         self.blobs.verify(expected["object"], expected["bytes"])
 
+    def page_array(self, expected_revision, node, field, page_shape):
+        from .dissection_arrays import migrate
+        if self.head()!=expected_revision:
+            raise ValueError("stale journal head")
+        graph=self.checkout(expected_revision)
+        result=migrate(graph,node,field,page_shape,self.blobs,persist=True)
+        return self.apply(expected_revision,[{"op":"page_array_storage","node":node,
+                            "field":field,"page_shape":page_shape,"result":result}])
+
+    def _check_page_migration(self, graph, operations):
+        from .dissection_arrays import migrate
+        if len(operations)!=1 or set(operations[0])!={"op","node","field","page_shape","result"}:
+            raise ValueError("paged migration must be a single operation")
+        op=operations[0]
+        if migrate(graph,op["node"],op["field"],op["page_shape"],self.blobs)!=op["result"]:
+            raise ValueError("paged migration differs from source")
+
+    def _instance_wire(self, revision, node, field, window):
+        from .dissection_arrays import instance_wire
+        return instance_wire(self.checkout(revision),revision,node,field,window,self.blobs)
+
+    def pin_instances(self, revision, node, field, window):
+        return self.objects.put(self._instance_wire(revision,node,field,window))
+
+    def read_instances(self, h):
+        view=self.objects.get(h)
+        if (not isinstance(view,dict) or view.get("t")!="instance-wire/1" or
+                view!=self._instance_wire(view["revision"],view["node"],view["field"],view["window"])):
+            raise ValueError("invalid or stale instance wire")
+        return view
+
+    def apply_instances(self, expected_revision, view_hash, changes):
+        from .dissection_arrays import instance_edit
+        if self.head()!=expected_revision:
+            raise ValueError("stale journal head")
+        view=self.read_instances(view_hash)
+        if view["revision"]!=expected_revision:
+            raise ValueError("stale instance wire")
+        result=instance_edit(self.checkout(expected_revision),view["node"],view["field"],
+                             view["window"],changes,self.blobs,persist=True)
+        op={"op":"edit_instance_scales","node":view["node"],"field":view["field"],
+            "window":view["window"],"changes":changes,"result":result}
+        return self.apply(expected_revision,[op],view_hash=view_hash)
+
+    def _check_instance_operation(self, revision, graph, operations, view_hash):
+        from .dissection_arrays import instance_edit
+        view=self.read_instances(view_hash)
+        if view["revision"]!=revision or len(operations)!=1:
+            raise ValueError("instance operation revision mismatch")
+        op=operations[0]
+        if (op.get("op")!="edit_instance_scales" or op.get("node")!=view["node"]
+                or op.get("field")!=view["field"] or op.get("window")!=view["window"]):
+            raise ValueError("instance operation does not match its wire")
+        expected=instance_edit(graph,view["node"],view["field"],view["window"],op.get("changes"),self.blobs)
+        if expected!=op.get("result"):
+            raise ValueError("instance result differs from independently rebuilt pages")
+        self.blobs.verify(expected["object"],expected["bytes"])
+
     def _check_tile_migration(self, graph, operations):
         from .height_tiles import migrate
         from .dissection_grid import grid_source
@@ -810,6 +886,10 @@ class DissectionJournal:
         if self.head() != expected_revision:
             raise ValueError("stale journal head")
         before = self.checkout(expected_revision)
+        if any(op.get("op") == "page_array_storage" for op in operations):
+            if view_hash is not None:
+                raise ValueError("paged migration cannot use a wire view")
+            self._check_page_migration(before,operations)
         if any(op.get("op") == "tile_grid_storage" for op in operations):
             if view_hash is not None:
                 raise ValueError("height tile migration cannot use a wire view")
@@ -818,13 +898,15 @@ class DissectionJournal:
             raw_view = self.objects.get(view_hash)
             if raw_view.get("t") == "grid-wire/1":
                 self._check_grid_operation(expected_revision, before, operations, view_hash)
+            elif raw_view.get("t") == "instance-wire/1":
+                self._check_instance_operation(expected_revision,before,operations,view_hash)
             else:
                 view = self.read_wire(view_hash)
                 if view["revision"] != expected_revision:
                     raise ValueError("wire view does not match operation revision")
                 self._check_wire_operations(view, operations)
-        elif any(op.get("op") == "edit_grid_samples" for op in operations):
-            raise ValueError("grid edits require a pinned grid wire view")
+        elif any(op.get("op") in ("edit_grid_samples","edit_instance_scales") for op in operations):
+            raise ValueError("array edits require a pinned wire view")
         previous = self._receipt(expected_revision)
         patches = plan_operations(before, operations)
         result = commit(before, patches, expected_source_hash=before.source_hash,
@@ -833,13 +915,13 @@ class DissectionJournal:
                 and result.receipt != operations[0]["receipt"]:
             raise ValueError("imported receipt does not match the journal chain")
         prior = self.revision(expected_revision)
-        prior_catalog = self.objects.get(prior["assets"])
-        if prior_catalog.get("t") != "asset-closure/1" or prior_catalog.get("policy") not in (
-                "require", "record-missing"):
-            raise ValueError("invalid prior asset catalog")
-        catalog = archive_graph(result.graph, asset_roots, self.blobs,
-                                require_external=prior_catalog["policy"] == "require")
-        assets = self.objects.put(catalog)
+        from . import closure_delta
+        catalog=closure_delta.advance(self,expected_revision,before,result.graph,operations)
+        if catalog is None:
+            prior_catalog=closure_delta.anchor(self,prior["assets"])
+            catalog=archive_graph(result.graph,asset_roots,self.blobs,
+                                  require_external=prior_catalog["policy"]=="require")
+        assets=self.objects.put(catalog)
         root = prior["tree"]
         for key in sorted(set(before.nodes) | set(result.graph.nodes)):
             old = before.nodes.get(key)
@@ -862,9 +944,16 @@ class DissectionJournal:
             self._head_write(rev)
         return rev
 
+    def index_closure(self, revision):
+        from .closure_delta import checkpoint
+        return checkpoint(self,revision)
+
     def asset_catalog(self, revision):
-        catalog = self.objects.get(self.revision(revision)["assets"])
-        if not isinstance(catalog, dict) or catalog.get("t") != "asset-closure/1":
+        catalog=self.objects.get(self.revision(revision)["assets"])
+        if isinstance(catalog,dict) and catalog.get("t")=="asset-closure/2":
+            from .closure_delta import materialize
+            return materialize(self,revision)
+        if not isinstance(catalog,dict) or catalog.get("t")!="asset-closure/1":
             raise ValueError("invalid asset catalog")
         return catalog
 
@@ -954,6 +1043,10 @@ class DissectionJournal:
             receipt = self._receipt(rev)
             if receipt is None:
                 raise ValueError("missing kernel receipt")
+            if any(op.get("op") == "page_array_storage" for op in event["operations"]):
+                if event["view"] is not None:
+                    raise ValueError("history paged migration has unexpected wire")
+                self._check_page_migration(graph,event["operations"])
             if any(op.get("op") == "tile_grid_storage" for op in event["operations"]):
                 if event["view"] is not None:
                     raise ValueError("history tile migration has unexpected wire")
@@ -962,29 +1055,39 @@ class DissectionJournal:
                 raw_view = self.objects.get(event["view"])
                 if raw_view.get("t") == "grid-wire/1":
                     self._check_grid_operation(event["parent"], graph, event["operations"], event["view"])
+                elif raw_view.get("t") == "instance-wire/1":
+                    self._check_instance_operation(event["parent"],graph,event["operations"],event["view"])
                 else:
                     view = self.read_wire(event["view"])
                     if view["revision"] != event["parent"]:
                         raise ValueError("history wire binding mismatch")
                     self._check_wire_operations(view, event["operations"])
-            elif any(op.get("op") == "edit_grid_samples" for op in event["operations"]):
-                raise ValueError("history grid edit lacks a wire view")
+            elif any(op.get("op") in ("edit_grid_samples","edit_instance_scales") for op in event["operations"]):
+                raise ValueError("history array edit lacks a wire view")
             if plan_operations(graph, event["operations"]) != receipt["patches"]:
                 raise ValueError("history operations differ from kernel patches")
             if len(event["operations"]) == 1 and event["operations"][0].get("op") == "import_kernel_receipt" \
                     and event["operations"][0]["receipt"] != receipt:
                 raise ValueError("imported receipt differs from stored receipt")
+            before=graph
             graph = replay(graph, [receipt], parent_receipt=parent_receipt,
                            expected_head=receipt["receipt_hash"])
             checked = self.checkout(rev)
-            verified = verify_catalog(checked, self.asset_catalog(rev), self.blobs, verified)
+            catalog=self.objects.get(self.revision(rev)["assets"])
+            if catalog.get("t")=="asset-closure/2":
+                from .closure_delta import verify_transition
+                verified.update(verify_transition(self,event["parent"],before,checked,
+                                                   event["operations"],catalog))
+            else:
+                verified = verify_catalog(checked, catalog, self.blobs, verified)
             if checked.source_hash != graph.source_hash:
                 raise ValueError("history replay differs from stored revision")
             parent_receipt = receipt["receipt_hash"]
+        from .closure_delta import anchor
         return {"verified": True, "revision": revision, "revisions": len(events),
                 "source_hash": graph.source_hash, "receipt_head": parent_receipt,
                 "archived_objects": len(verified),
-                "missing_external": len(self.asset_catalog(revision)["missing"])}
+                "missing_external": len(anchor(self,self.revision(revision)["assets"])["missing"])}
 
     def physics_at(self, revision, seconds=None):
         """Evaluate supported physics at a historical revision, without editing it."""
@@ -1028,6 +1131,25 @@ def main(argv=None):
     grid.add_argument("node")
     grid.add_argument("--revision")
     grid.add_argument("--window", type=int, nargs=4, required=True)
+    page = sub.add_parser("page-array")
+    page.add_argument("node")
+    page.add_argument("field")
+    page.add_argument("--expected",required=True)
+    page.add_argument("--page-shape",type=int,nargs=2,required=True)
+    iw = sub.add_parser("instance-wire")
+    iw.add_argument("node")
+    iw.add_argument("field")
+    iw.add_argument("--revision")
+    iw.add_argument("--window",type=int,nargs=2,required=True)
+    ie = sub.add_parser("apply-instances")
+    ie.add_argument("--expected",required=True)
+    ie.add_argument("--view",required=True)
+    ie.add_argument("--changes",type=Path,required=True)
+    seal = sub.add_parser("index-closure")
+    seal.add_argument("--revision",required=True)
+    step = sub.add_parser("verify-step")
+    step.add_argument("--trusted-parent",required=True)
+    step.add_argument("--revision",required=True)
     tile = sub.add_parser("tile-grid")
     tile.add_argument("node")
     tile.add_argument("--expected", required=True)
@@ -1067,7 +1189,20 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         journal = DissectionJournal(args.store, branch=args.branch)
-        if args.command == "tile-grid":
+        if args.command == "verify-step":
+            from .closure_delta import verify_step
+            result=verify_step(journal,args.trusted_parent,args.revision)
+        elif args.command == "page-array":
+            result={"revision":journal.page_array(args.expected,args.node,args.field,args.page_shape)}
+        elif args.command == "instance-wire":
+            h=journal.pin_instances(args.revision or journal.head(),args.node,args.field,args.window)
+            result={"view_hash":h,"view":journal.read_instances(h)}
+        elif args.command == "apply-instances":
+            result={"revision":journal.apply_instances(args.expected,args.view,
+                     json.loads(args.changes.read_text(encoding="utf-8")))}
+        elif args.command == "index-closure":
+            result=journal.index_closure(args.revision)
+        elif args.command == "tile-grid":
             result = {"revision":journal.tile_grid(args.expected, args.node, args.tile_shape)}
         elif args.command == "apply-grid":
             result = {"revision": journal.apply_grid(args.expected, args.view,

@@ -152,7 +152,11 @@ def validate_spec(n, validate_camera):
                            p["type"] in {"vegetation-instances","rock-instances"})
                 tiles = (desc["storage"]=="height-tiles/1" and
                          p["type"]=="heightfield" and payload_name=="height")
-                if not (overlay or tiles):
+                tree_height = (desc["storage"]=="height-tiles/2" and
+                               p["type"]=="heightfield" and payload_name=="height")
+                tree_instances = (desc["storage"]=="instance-pages/1" and
+                                  p["type"] in {"vegetation-instances","rock-instances"})
+                if not (overlay or tiles or tree_height or tree_instances):
                     raise ValueError(f"{key}: unsupported array storage")
             fields(desc,keys,key)
             if (not isinstance(desc["object"],str) or not re.fullmatch(r"[0-9a-f]{64}",desc["object"])
@@ -164,7 +168,8 @@ def validate_spec(n, validate_camera):
             if "storage" in desc:
                 if (len(desc["shape"])!=2 or desc["dtype"] not in {"<f4",">f4","<f8",">f8"}
                     or (desc["storage"]=="instance-scale-overlay/1" and desc["shape"][1]!=7)
-                    or (desc["storage"]=="height-tiles/1" and min(desc["shape"])<2)):
+                    or (desc["storage"] in {"height-tiles/1","height-tiles/2"} and min(desc["shape"])<2)
+                    or (desc["storage"]=="instance-pages/1" and desc["shape"][1]!=7)):
                     raise ValueError(f"{key}: invalid stored array shape or dtype")
     elif kind == "field":
         from .multiscale import validate_field_params

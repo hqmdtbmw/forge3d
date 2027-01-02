@@ -156,6 +156,13 @@ def export_world(graph, source_package, destination, *, object_store=None):
                         return found
             raise FileNotFoundError("height tile asset: "+sha)
         for name,desc in payloads.items():
+            if desc.get("storage") in ("height-tiles/2","instance-pages/1"):
+                from .merkle_arrays import ArrayPages
+                class ExportBlobs:
+                    def verify(self,sha,size):
+                        return resolve_tile(sha,size)
+                resolved[name]=api._put_array(root,name,ArrayPages(desc,ExportBlobs()).materialize())
+                continue
             if desc.get("storage")=="height-tiles/1":
                 from .height_tiles import materialize
                 if name!="height":
