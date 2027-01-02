@@ -23,12 +23,15 @@ def static(payload):return digest({k:v for k,v in payload.items() if k not in ("
 
 
 def main():
-    root=Path(sys.argv[sys.argv.index("--")+1]).resolve(strict=True)
+    args=sys.argv[sys.argv.index("--")+1:]
+    if len(args)!=2 or args[1] not in ("0","1"):raise ValueError("invalid persistent-data mode")
+    root=Path(args[0]).resolve(strict=True);persistent_data=args[1]=="1"
     jobs=root/"jobs";jobs.mkdir(exist_ok=True)
     worker_path=Path(__file__).with_name("_blender_pbr_worker.py").resolve()
     worker=runpy.run_path(str(worker_path));loaded=None
     atomic(root/"ready.json",{"protocol":"forge.blender-camera-server/1","pid":os.getpid(),
-           "server_sha256":sha(__file__),"worker_sha256":sha(worker_path),"blender_version":bpy.app.version_string})
+           "server_sha256":sha(__file__),"worker_sha256":sha(worker_path),"blender_version":bpy.app.version_string,
+           "persistent_data":persistent_data})
     def plan(job):
         data=json.loads((job/"plan.json").read_bytes());p=data["payload"]
         if (data["hash"]!=digest(p) or p.get("protocol")!="forge.blender-pbr-plan/2" or
@@ -65,6 +68,7 @@ def main():
                 bpy.ops.wm.read_factory_settings(use_empty=True)
                 for name,h in p["textures"].items():worker["asset"](job,name,h)
                 worker["canonical_scene"](job,p);worker["setup"](p)
+                bpy.context.scene.render.use_persistent_data=persistent_data
                 # Load texture bytes into the scene before any later cut. The
                 # private source files are retained, but cuts never rely on rereading them.
                 for image in bpy.data.images:
@@ -82,9 +86,17 @@ def main():
                 for point in p["camera"]["probe"]["points"]:
                     v=world_to_camera_view(scene,scene.camera,Vector(worker["xyz"](point)))
                     projected.append([v.x,1-v.y,v.z])
+                peak_rss=None
+                try:
+                    import resource
+                    peak_rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+                    if sys.platform.startswith("linux"):peak_rss*=1024
+                    elif sys.platform!="darwin":peak_rss=None
+                except ImportError:pass
                 receipt={"plan_hash":manifest["hash"],"images":{"canonical.png":sha(job/"canonical.png")},
                          "blender_version":bpy.app.version_string,"engine":"CYCLES_CPU",
-                         "camera_projections":projected,"execution":"in-memory-camera-only"}
+                         "camera_projections":projected,"execution":"in-memory-camera-only",
+                         "persistent_data":bool(scene.render.use_persistent_data),"peak_rss_bytes":peak_rss}
                 atomic(job/"worker.json",receipt)
                 done={"protocol":"forge.blender-camera-job/1","id":cmd["id"],"status":"complete",
                       "pid":os.getpid(),"static_hash":loaded,"plan_hash":manifest["hash"],

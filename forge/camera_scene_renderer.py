@@ -27,10 +27,12 @@ def static_hash(payload):
 
 class CameraSceneRenderer(PersistentRenderer):
     def __init__(self,world,blobs,*,width,height,samples,blender="blender",
-                 startup_timeout=60,job_timeout=300,max_jobs=64):
+                 startup_timeout=60,job_timeout=300,max_jobs=64,persistent_data=False):
+        if type(persistent_data)!=bool:raise ValueError("persistent_data must be boolean")
         super().__init__(blender=blender,startup_timeout=startup_timeout,
                          job_timeout=job_timeout,max_jobs=max_jobs)
         self.world=world;self.blobs=blobs;self.width=width;self.height=height;self.samples=samples
+        self.persistent_data=persistent_data
         self.plan_index=None;self.static=None
 
     def command(self,op,ident):
@@ -53,13 +55,15 @@ class CameraSceneRenderer(PersistentRenderer):
             self.root=Path(self.temp.name).resolve();(self.root/"jobs").mkdir()
             self.log=(self.root/"blender.log").open("wb")
             cmd=[str(self.blender),"-b","--factory-startup","--disable-autoexec","-t","2",
-                 "--python-exit-code","1","--python",str(SERVER),"--",str(self.root)]
+                 "--python-exit-code","1","--python",str(SERVER),"--",str(self.root),
+                 "1" if self.persistent_data else "0"]
             t=time.perf_counter()
             self.process=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=self.log,stderr=subprocess.STDOUT,
                                           env=clean_environment())
             ready=self._wait(self.root/"ready.json",self.startup_timeout)
             if (ready.get("protocol")!="forge.blender-camera-server/1" or ready.get("pid")!=self.process.pid or
-                ready.get("server_sha256")!=sha(SERVER) or ready.get("worker_sha256")!=sha(blender_pbr.WORKER)):
+                ready.get("server_sha256")!=sha(SERVER) or ready.get("worker_sha256")!=sha(blender_pbr.WORKER) or
+                ready.get("persistent_data") is not self.persistent_data):
                 raise ValueError("camera server identity mismatch")
             self.startup_seconds=time.perf_counter()-t;self.ready=ready
             ident=uuid.uuid4().hex;job=self.root/"jobs"/ident
@@ -101,7 +105,8 @@ class CameraSceneRenderer(PersistentRenderer):
                 sha(job/"worker.json")!=done.get("worker_receipt_sha256")):
                 raise ValueError("camera scene receipt mismatch")
             worker,projection_check=blender_pbr.verify_worker_result(cut.plan,job)
-            if worker.get("execution")!="in-memory-camera-only":
+            if (worker.get("execution")!="in-memory-camera-only" or
+                worker.get("persistent_data") is not self.persistent_data):
                 raise ValueError("camera worker execution mode mismatch")
             self.jobs+=1
             body={"protocol":"forge.blender-camera-scene-render/1",
@@ -112,7 +117,7 @@ class CameraSceneRenderer(PersistentRenderer):
                   "worker":worker,"projection_check":projection_check,"process_id":self.process.pid,
                   "job_index":self.jobs,"plan_seconds":staged-started,"render_roundtrip_seconds":finished-staged,
                   "preparation_seconds":self.preparation_seconds,"scene_load_seconds":self.scene_load_seconds,
-                  "scene_cache":"verified-in-memory",
+                  "scene_cache":"verified-in-memory","cycles_persistent_data":self.persistent_data,
                   "frame_cache":"none","physical_timed_instant":"FAIL","realism":"FAIL",
                   "frontier_comparator":"UNMEASURED"}
             with tempfile.TemporaryDirectory(prefix=".forge-camera-scene-result-",dir=dest.parent) as td:

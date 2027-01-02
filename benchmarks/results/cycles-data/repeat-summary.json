@@ -1,0 +1,40 @@
+{
+  "evidence_hash": "e84b1aed223985f360d79989d52c01d5944611b38cee0f267671eecb969b643e",
+  "inputs": [
+    {
+      "evidence_hash": "3cc6b472c987d93214e9342b4daa4625ea711ac81a74899c64bceb8d05524055",
+      "file": "scifi-helmet.json",
+      "sha256": "306ee6ec8e24a617b2c4d4b61ac1354e9e009d9f4a59bbf93b1e1e7d2c1afee2"
+    },
+    {
+      "evidence_hash": "0f9b326d34bebb526fd714b5aef00cdb16ec9052c629ed0a3ed90b87a7f2d019",
+      "file": "scifi-helmet-repeat.json",
+      "sha256": "11ecfbe645a41db2ba4a1f31c1a1645e0dec02be4f2fe9d785eea465ccd9e41f"
+    }
+  ],
+  "median_speedup": 11.610518646720527,
+  "peak_process_rss_bytes": {
+    "persistent": 366944256,
+    "plain": 420081664
+  },
+  "persistent_data": {
+    "max_ms": 1155.5719329990097,
+    "median_ms": 47.454003500206454,
+    "min_ms": 34.748305999528384,
+    "p95_ms": 371.5367160002643,
+    "p99_ms": 1155.5719329990097
+  },
+  "physical_timed_instant": "FAIL",
+  "plain": {
+    "max_ms": 1050.0193930001842,
+    "median_ms": 550.9655925006882,
+    "min_ms": 406.17241200015997,
+    "p95_ms": 999.8719289997098,
+    "p99_ms": 1050.0193930001842
+  },
+  "prepared_host_1s_gate": false,
+  "protocol": "forge.cycles-data-repeat-summary/1",
+  "realism": "FAIL",
+  "runs_per_cohort": 40,
+  "scope": "Pooled descriptive host statistics. Individual study reports remain authoritative."
+}
