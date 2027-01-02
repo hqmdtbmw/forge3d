@@ -1,0 +1,58 @@
+{
+  "after_object": "0a541fb9e2ca71a39a0d3e9941b655cc3f8a3360448b7ef54c795418309e45ec",
+  "baseline_kernel_root": "1457ecdfcdd594a5ebbc18af03657ba7f1c9ff3deda145bf5a0946bf80ff899e",
+  "baseline_legacy_root": "3a0186c44bc39f7e5e15a7074bfe41884c57b55f2cb1634df933a4f5f8d7ae40",
+  "before_object": "e6a6f67c5b13c495fff1302e943348ec6c2644e1c18ba47223aab1d0da55a957",
+  "center_m": [
+    -643.0695515874481,
+    -68.55056133673416
+  ],
+  "changed_legacy_nodes": [
+    "world/root",
+    "world/trees"
+  ],
+  "clean_legacy_root": "ffbce5e696067207ff39a20b0b0808e0af5cbcd32d62d19b7f67982ecb7aa1af",
+  "compiler_check_passed": true,
+  "edited_kernel_root": "9b5812ddb73c76fc29a7b6f31f9f5df743c2a4ad30e10061715350daaaa1ea6d",
+  "edited_legacy_root": "ffbce5e696067207ff39a20b0b0808e0af5cbcd32d62d19b7f67982ecb7aa1af",
+  "frontier_comparison": false,
+  "kernel_receipt": "c264b06a7806a83aff3ec23178aa446d31632fa94d0689fdd006acf5decacc19",
+  "layer": "world/trees",
+  "note": "Compiler integrity only; vegetation placement is inferred from source rasters. No screen, render realism, timing or AI superiority claim.",
+  "numpy": "2.6.0",
+  "physical_proof": false,
+  "protocol": "forge.instance-compiler-check/1",
+  "python": "3.12.16",
+  "radius_m": 200.0,
+  "scale_factor": 1.125,
+  "selected_instances": 545,
+  "source_input_pins": {
+    "usgs/naip4.tif": {
+      "bytes": 4196415,
+      "license": "USGS/USDA public domain; verify refreshed service",
+      "sha256": "8cf0a3c3b146a63c4dbeab5092d798d8404ffe8ac1dd08936feabbf933c2b91b"
+    },
+    "usgs/nhd9-all.json": {
+      "bytes": 325171,
+      "license": "USGS public domain",
+      "sha256": "941547bdd40c77efdb0a31c5c5e4000cc77b2f0b35ed9b951781d50dcf6a4991"
+    },
+    "usgs/ortho.jpg": {
+      "bytes": 472901,
+      "license": "USGS/USDA public domain; verify refreshed service",
+      "sha256": "ee672b66293298aaf610b0e3e2b04b82b3ae4cfb15a715722921cb4a56bc3871"
+    },
+    "usgs/yosemite_dem.tif": {
+      "bytes": 4195937,
+      "license": "USGS public domain",
+      "sha256": "ba751abe81be2227405d90040d7b5d7504e28c43cc41a1d35ff891c858966420"
+    }
+  },
+  "source_manifest_sha256": "181f244290691964cfa30a08b08ae5c52b616180a5dd64f033df7e6daddc0907",
+  "source_rebuild_verified": true,
+  "source_seed": 20270101,
+  "source_world_npz_sha256": "4fe7e18af9361e4528b24a96553f582af6b7aa8c67facb86786ceb5c40f8cf89",
+  "total_tree_instances": 9724,
+  "unchanged_legacy_nodes": 12,
+  "visual_proof": false
+}
