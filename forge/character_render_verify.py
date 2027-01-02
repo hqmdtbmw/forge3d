@@ -60,7 +60,7 @@ def compare_pose(graph,blobs,character,motion,seconds,output,*,blender="blender"
     binary=character_pbr_verify.verify(graph,blobs,character,motion,raw)
     with tempfile.TemporaryDirectory(prefix=".forge-character-render-",dir=dest.parent) as td:
         root=Path(td);work=root/"work"
-        plan=blender_pbr.stage(frame.projection,blobs,work,width=width,height=height,samples=samples,view=view)
+        plan=blender_pbr.stage(frame.projection,blobs,work,width=width,height=height,samples=samples,view=view,camera_mode="fit")
         (work/"reference.glb").write_bytes(raw)
         request={"protocol":"forge.character-render-plan/1","source_hash":graph.source_hash,
                  "time_graph_hash":time_graph.source_hash,"projection_hash":frame.projection.source_hash,
@@ -69,7 +69,7 @@ def compare_pose(graph,blobs,character,motion,seconds,output,*,blender="blender"
                  "pbr_worker_sha256":sha(blender_pbr.WORKER.read_bytes())}
         (work/"request.json").write_bytes(canonical({"payload":request,"hash":digest(request)}))
         canonical_render=blender_pbr.render(frame.projection,blobs,root/"canonical",blender=blender,
-                         width=width,height=height,samples=samples,view=view,timeout=timeout)
+                         width=width,height=height,samples=samples,view=view,camera_mode="fit",timeout=timeout)
         if canonical_render["plan_hash"]!=plan["hash"]:raise ValueError("canonical render plan mismatch")
         env={k:v for k,v in os.environ.items() if k not in {
             "PYTHONPATH","PYTHONHOME","PYTHONUSERBASE","PYTHONSTARTUP","PYTHONINSPECT"}}

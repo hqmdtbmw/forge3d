@@ -16,7 +16,7 @@ import time
 
 import numpy as np
 
-from . import mesh_streams,pbr_kernel
+from . import mesh_streams,pbr_kernel,camera_projection
 from .character_glb import _position_loss
 from .scenegraph import canonical,digest
 
@@ -26,7 +26,15 @@ WORKER=Path(__file__).with_name("_blender_pbr_worker.py")
 def _sha(raw):return hashlib.sha256(raw).hexdigest()
 
 
-def stage(graph,blobs,folder,*,width=256,height=256,samples=16,view=(1.4,-2.,1.1)):
+def stage(graph,blobs,folder,*,width=256,height=256,samples=16,view=None,camera_mode="auto"):
+    if camera_mode not in ("auto","canonical","fit"):raise ValueError("invalid camera mode")
+    authored=graph.scene_settings().get("camera")
+    mode=("canonical" if authored is not None else "fit") if camera_mode=="auto" else camera_mode
+    if mode=="canonical":
+        if authored is None:raise ValueError("canonical camera is missing")
+        if view is not None:raise ValueError("view override requires explicit fit mode")
+        camera_projection.frame(authored,width,height)
+    if view is None:view=(1.4,-2.,1.1)
     if (type(width)!=int or type(height)!=int or not 16<=width<=1024 or not 16<=height<=1024 or
         type(samples)!=int or not 1<=samples<=64 or len(view)!=3 or
         not np.isfinite(view).all() or np.linalg.norm(view)<1e-9):
@@ -101,12 +109,23 @@ def stage(graph,blobs,folder,*,width=256,height=256,samples=16,view=(1.4,-2.,1.1
     center+=up*((float(py.min())+float(py.max()))*.5-float(center@up))
     ortho=max(span_x,span_y*width/height)*1.18
     if not math.isfinite(ortho) or ortho<=1e-9:raise ValueError("degenerate projected bounds")
-    payload={"protocol":"forge.blender-pbr-plan/1","source_hash":graph.source_hash,
+    camera=({"mode":"perspective","spec":authored,
+             "probe":camera_projection.probes(authored,width,height,points),
+             "clip":camera_projection.clip_range(authored,width,height,points)}
+            if mode=="canonical" else
+            {"mode":"fit-ortho","center":center.tolist(),"scale":scale,"view":list(view),"ortho":ortho})
+    environment=graph.scene_settings().get("environment") if mode=="canonical" else None
+    if environment is not None and (not isinstance(environment,(list,tuple)) or len(environment)!=3 or
+        not np.isfinite(environment).all() or min(environment)<0):
+        raise ValueError("PBR canonical camera requires an explicit uniform RGB environment; physical skies need an adapter")
+    lighting=({"mode":"uniform-radiance","radiance":list(environment)} if environment is not None
+              else {"mode":"studio-preview"})
+    payload={"protocol":"forge.blender-pbr-plan/2","source_hash":graph.source_hash,
              "worker_sha256":_sha(WORKER.read_bytes()),
              "geometries":geometries,"materials":materials,"textures":textures,
              "instances":[{"id":n.id,"geometry":n.inputs[0],"material":n.inputs[1],
                            "translation":n.spec()["params"]["translation"]} for n in instances],
-             "camera":{"center":center.tolist(),"scale":scale,"view":list(view),"ortho":ortho},
+             "camera":camera,"lighting":lighting,
              "config":{"width":width,"height":height,"samples":samples}}
     plan={"payload":payload,"hash":digest(payload)}
     (root/"plan.json").write_bytes(canonical(plan))
@@ -114,14 +133,14 @@ def stage(graph,blobs,folder,*,width=256,height=256,samples=16,view=(1.4,-2.,1.1
 
 
 def render(graph,blobs,output,*,blender="blender",width=256,height=256,samples=16,
-           view=(1.4,-2.,1.1),reference=None,reference_root=None,timeout=300):
+           view=None,camera_mode="auto",reference=None,reference_root=None,timeout=300):
     dest=Path(output).absolute()
     if dest.exists():raise FileExistsError(dest)
     dest.parent.mkdir(parents=True,exist_ok=True)
     start=time.perf_counter()
     with tempfile.TemporaryDirectory(prefix=".forge-pbr-",dir=dest.parent) as td:
         root=Path(td);work=root/"stage"
-        plan=stage(graph,blobs,work,width=width,height=height,samples=samples,view=view)
+        plan=stage(graph,blobs,work,width=width,height=height,samples=samples,view=view,camera_mode=camera_mode)
         cmd=[str(blender),"-b","--factory-startup","--disable-autoexec","-t","2","--python-exit-code","1",
              "--python",str(WORKER),"--",str(work)]
         reference_evidence=None
@@ -143,6 +162,9 @@ def render(graph,blobs,output,*,blender="blender",width=256,height=256,samples=1
             raise RuntimeError("Blender PBR worker failed: "+(run.stdout+run.stderr)[-4000:])
         worker=json.loads((work/"worker.json").read_text())
         if worker["plan_hash"]!=plan["hash"]:raise ValueError("worker plan binding mismatch")
+        camera=plan["payload"]["camera"]
+        projection_check=(camera_projection.verify(camera["probe"],worker["camera_projections"])
+                          if camera["mode"]=="perspective" else None)
         expected={"canonical.png","reference.png"} if reference is not None else {"canonical.png"}
         if set(worker["images"])!=expected:raise ValueError("worker image inventory mismatch")
         for name,sha in worker["images"].items():
@@ -151,6 +173,8 @@ def render(graph,blobs,output,*,blender="blender",width=256,height=256,samples=1
         result={"protocol":"forge.blender-pbr-render/1","source_hash":graph.source_hash,
                 "worker_sha256":plan["payload"]["worker_sha256"],
                 "reference_evidence":reference_evidence,
+                "camera_mode":camera["mode"],"lighting_mode":plan["payload"]["lighting"]["mode"],
+                "camera_projection_check":projection_check,
                 "plan_hash":plan["hash"],"worker":worker,"wall_seconds":time.perf_counter()-start,
                 "physical_timed_instant":"FAIL","realism":"FAIL"}
         published=root/"published";published.mkdir()

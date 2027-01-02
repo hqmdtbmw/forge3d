@@ -1,0 +1,87 @@
+{
+  "camera_cut_compile_seconds": 3.6486977089989523,
+  "cut_difference": {
+    "changed_pixels": 2689,
+    "rmse_8bit": 19.64373074055454
+  },
+  "edit_difference": {
+    "changed_pixels": 2144,
+    "rmse_8bit": 2.9752750741696654
+  },
+  "evidence_hash": "f4bb95f698c981c685615600cc468e21f2d575b859b2040c1065c638f3683543",
+  "frontier_comparator": "UNMEASURED",
+  "geometry_and_instance_specs_preserved": 2,
+  "license": "CC0-1.0",
+  "material_edit_compile_seconds": 3.7333300410009542,
+  "passed": true,
+  "physical_device": "UNMEASURED",
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.canonical-camera-study/1",
+  "realism": "FAIL",
+  "resolution": [
+    192,
+    144
+  ],
+  "rows": [
+    {
+      "camera_hash": "468961efc73d4acd7b31f68d11027883b7fce45f4bac184b41716a8bdd974c0c",
+      "image_sha256": "4d63e7cfb6af744500933b7f84265149bffdb4144c22edb9a2514a1260aad172",
+      "label": "initial",
+      "lighting_mode": "uniform-radiance",
+      "projection": {
+        "in_frame_scene_samples": 12,
+        "max_depth_error_m": 4.76837158203125e-07,
+        "max_normalized_xy_error": 1.7881393443719418e-07,
+        "samples": 16,
+        "scene_samples": 12
+      },
+      "wall_seconds": 6.013431203000437,
+      "world_hash": "b1d10a91de6d2c64f6ce4c404bbb8793470f64222ebf501ce14d9951f08c7f04"
+    },
+    {
+      "camera_hash": "c7ef2fdd16aa5eb62188f2ecb690c507b6c6d2257a8717bee671008e1e72bd3c",
+      "image_sha256": "c5df8dbc4c37939d67d5ba191b3c501b93aded8c17855c9903e530a4b820ce59",
+      "label": "cut",
+      "lighting_mode": "uniform-radiance",
+      "projection": {
+        "in_frame_scene_samples": 12,
+        "max_depth_error_m": 1.299506436680531e-06,
+        "max_normalized_xy_error": 2.384185789905402e-07,
+        "samples": 16,
+        "scene_samples": 12
+      },
+      "wall_seconds": 6.399698495999473,
+      "world_hash": "a5ec40f0cdcc84223ae51cb8fc7965abb8e77b40d73734100acdbd8d068dc847"
+    },
+    {
+      "camera_hash": "c7ef2fdd16aa5eb62188f2ecb690c507b6c6d2257a8717bee671008e1e72bd3c",
+      "image_sha256": "75b42690dec9cdc9d2e2deb9642be8715ae8f60f5a5708480c63c35771979ead",
+      "label": "edited",
+      "lighting_mode": "uniform-radiance",
+      "projection": {
+        "in_frame_scene_samples": 12,
+        "max_depth_error_m": 1.299506436680531e-06,
+        "max_normalized_xy_error": 2.384185789905402e-07,
+        "samples": 16,
+        "scene_samples": 12
+      },
+      "wall_seconds": 5.826240115999099,
+      "world_hash": "37d9da813256ea4cfdc1ee172e56c85d233fada53b2ebe109fd62fcf6cd0d4e7"
+    }
+  ],
+  "samples": 8,
+  "scope": "Pinned real artist asset, sampled camera projection and persistent edit only. Uniform environment, CPU Cycles; pixel differences are not realism scores or optical timing.",
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/SciFiHelmet",
+  "source_bytes": 30286979,
+  "source_commit": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "source_sha256": {
+    "SciFiHelmet.bin": "6a7af42896359f8e0d9ba65260cbb7b1a1d36aa787439d3775a48aba1f9a25ba",
+    "SciFiHelmet.gltf": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a",
+    "SciFiHelmet_AmbientOcclusion.png": "95823e77b0a6e45308b53be4fdf1b7a7b6ac085c190dc1c5ef47097d0e35eb2f",
+    "SciFiHelmet_BaseColor.png": "bda08dd029775ea0964d5721b779a639da091222eaa750233ba34e01e3eeace2",
+    "SciFiHelmet_MetallicRoughness.png": "f38f025af3201697679e2a04ba4cf01b4506e68ce4e0e0f09c268a7dfb80b2c3",
+    "SciFiHelmet_Normal.png": "437c034b60900b503bb41be3328011ab3b7602c8454f8eebcab98929ea25fe99"
+  },
+  "vertices": 70074,
+  "worker_sha256": "c7dc08dde4c4c5d20df75cbfb42f08efc9381bd5b0d0626e5141834dc0626a6b"
+}

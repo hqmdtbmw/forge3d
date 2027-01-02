@@ -35,8 +35,9 @@ def sha(path):
 
 
 def validate_plan(p):
-    keys={"revision","width","height","samples","view_a","view_b","edit_patches"}
-    if not isinstance(p,dict) or set(p)!=keys:raise ValueError("invalid display plan fields")
+    keys={"revision","width","height","samples","edit_patches"}
+    if not isinstance(p,dict) or set(p) not in (keys|{"view_a","view_b"},keys|{"camera_b"}):
+        raise ValueError("invalid display plan fields")
     if (not isinstance(p["revision"],str) or len(p["revision"])!=64 or
         any(c not in "0123456789abcdef" for c in p["revision"]) or
         type(p["width"])!=int or type(p["height"])!=int or
@@ -44,11 +45,15 @@ def validate_plan(p):
         type(p["samples"])!=int or not 1<=p["samples"]<=64):
         raise ValueError("invalid display plan budget")
     import numpy as np
-    for view in (p["view_a"],p["view_b"]):
-        a=np.asarray(view,dtype=float)
-        if a.shape!=(3,) or not np.isfinite(a).all() or np.linalg.norm(a)<1e-9:
-            raise ValueError("invalid display view")
-    if np.allclose(p["view_a"],p["view_b"]):raise ValueError("views must differ")
+    if "camera_b" in p:
+        from .camera_projection import frame
+        frame(p["camera_b"],p["width"],p["height"])
+    else:
+        for view in (p["view_a"],p["view_b"]):
+            a=np.asarray(view,dtype=float)
+            if a.shape!=(3,) or not np.isfinite(a).all() or np.linalg.norm(a)<1e-9:
+                raise ValueError("invalid display view")
+        if np.allclose(p["view_a"],p["view_b"]):raise ValueError("views must differ")
     if not isinstance(p["edit_patches"],list) or not 1<=len(p["edit_patches"])<=128:
         raise ValueError("display requires bounded edit patches")
     return p
@@ -94,14 +99,27 @@ class Session:
             if operation=="edit":
                 graph=commit(base,self.plan["edit_patches"],expected_source_hash=base.source_hash).graph
                 if graph.source_hash==base.source_hash:raise ValueError("edit has no effect")
-            view=self.plan["view_b"] if operation=="view" else self.plan["view_a"]
+            if "camera_b" in self.plan:
+                from .kernel_transactions import camera_cut
+                if not base.world_ids():raise ValueError("canonical camera display requires a world")
+                if operation=="view":
+                    current=base.scene_settings()["camera"];target=self.plan["camera_b"]
+                    if current["position"]==target["position"] and current["look_at"]==target["look_at"]:
+                        raise ValueError("camera proof requires a changed viewpoint, not zoom alone")
+                    graph=camera_cut(base,target).graph
+                    if graph.source_hash==base.source_hash:raise ValueError("camera cut has no effect")
+                view=graph.scene_settings()["camera"];camera_mode="canonical";options={}
+            else:
+                view=self.plan["view_b"] if operation=="view" else self.plan["view_a"]
+                camera_mode="fit";options={"view":view}
             projection=evaluate_world(graph,blobs=self.journal.blobs).projection if graph.world_ids() else graph
             receipt=blender_pbr.render(projection,self.journal.blobs,folder/"render",blender=self.blender,
-                width=self.plan["width"],height=self.plan["height"],samples=self.plan["samples"],view=view)
+                width=self.plan["width"],height=self.plan["height"],samples=self.plan["samples"],
+                camera_mode=camera_mode,**options)
             self.cached=base
             image=folder/"result.png";shutil.copyfile(folder/"render"/"canonical.png",image)
             log.update(source_hash=base.source_hash,result_hash=graph.source_hash,projection_hash=projection.source_hash,
-                view=view,render_config={k:self.plan[k] for k in ("width","height","samples")},
+                view=view,camera_mode=camera_mode,render_config={k:self.plan[k] for k in ("width","height","samples")},
                 output_sha256=sha(image),output_bytes=image.stat().st_size,
                 render_receipt_hash=digest(receipt),graph_rebuilt=len(base.rebuilt),
                 graph_reused=len(base.reused),host_render_done_ns=time.perf_counter_ns(),

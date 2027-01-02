@@ -6,7 +6,8 @@ from pathlib import Path
 import sys
 import numpy as np
 import bpy
-from mathutils import Vector
+from mathutils import Vector,Matrix
+from bpy_extras.object_utils import world_to_camera_view
 
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -145,20 +146,38 @@ def canonical_scene(root,p):
 
 def setup(p):
     scene=bpy.context.scene;c=p["camera"];cfg=p["config"]
-    center=Vector(xyz(c["center"]));scale=c["scale"]
-    view=Vector(xyz(c["view"])).normalized()
-    bpy.ops.object.camera_add(location=center+view*(scale*3))
-    camera=bpy.context.object;camera.rotation_euler=(center-camera.location).to_track_quat("-Z","Y").to_euler()
-    camera.data.type="ORTHO";camera.data.ortho_scale=c["ortho"]
-    camera.data.clip_start=max(1e-6,scale*1e-4);camera.data.clip_end=max(1e-4,scale*100)
+    if c["mode"]=="perspective":
+        cam=c["spec"];center=Vector(xyz(cam["look_at"]));eye=Vector(xyz(cam["position"]))
+        scale=max((eye-center).length,1e-5)
+        bpy.ops.object.camera_add(location=eye)
+        camera=bpy.context.object
+        z=(eye-center).normalized();x=Vector(xyz(cam["up"])).cross(z).normalized();y=z.cross(x).normalized()
+        camera.rotation_euler=Matrix((x,y,z)).transposed().to_euler()
+        camera.data.type="PERSP";camera.data.sensor_fit="VERTICAL"
+        camera.data.lens=camera.data.sensor_height/(2*math.tan(math.radians(cam["fov_deg"])/2))
+        camera.data.clip_start=c["clip"]["near_m"];camera.data.clip_end=c["clip"]["far_m"]
+    elif c["mode"]=="fit-ortho":
+        center=Vector(xyz(c["center"]));scale=c["scale"]
+        view=Vector(xyz(c["view"])).normalized()
+        bpy.ops.object.camera_add(location=center+view*(scale*3))
+        camera=bpy.context.object;camera.rotation_euler=(center-camera.location).to_track_quat("-Z","Y").to_euler()
+        camera.data.type="ORTHO";camera.data.ortho_scale=c["ortho"]
+        camera.data.clip_start=max(1e-6,scale*1e-4);camera.data.clip_end=max(1e-4,scale*100)
+    else:raise ValueError("unsupported camera mode")
     scene.camera=camera
-    for offset,power,size in (((1,-2,3),2500,1.5),((-2,-1,1),1000,2),((1,2,2),1800,1.2)):
-        bpy.ops.object.light_add(type="AREA",location=center+Vector(offset)*scale)
-        light=bpy.context.object;light.rotation_euler=(center-light.location).to_track_quat("-Z","Y").to_euler()
-        light.data.energy=power*scale*scale;light.data.shape="DISK";light.data.size=scale*size
-    world=bpy.data.worlds.new("FORGE studio");world.use_nodes=True
-    world.node_tree.nodes["Background"].inputs["Color"].default_value=(.3,.3,.3,1)
-    world.node_tree.nodes["Background"].inputs["Strength"].default_value=.7;scene.world=world
+    lighting=p["lighting"]
+    if lighting["mode"]=="studio-preview":
+        for offset,power,size in (((1,-2,3),2500,1.5),((-2,-1,1),1000,2),((1,2,2),1800,1.2)):
+            bpy.ops.object.light_add(type="AREA",location=center+Vector(offset)*scale)
+            light=bpy.context.object;light.rotation_euler=(center-light.location).to_track_quat("-Z","Y").to_euler()
+            light.data.energy=power*scale*scale;light.data.shape="DISK";light.data.size=scale*size
+        radiance=(.3,.3,.3);strength=.7
+    elif lighting["mode"]=="uniform-radiance":
+        radiance=lighting["radiance"];strength=1.
+    else:raise ValueError("unsupported lighting mode")
+    world=bpy.data.worlds.new("FORGE environment");world.use_nodes=True
+    world.node_tree.nodes["Background"].inputs["Color"].default_value=(*radiance,1)
+    world.node_tree.nodes["Background"].inputs["Strength"].default_value=strength;scene.world=world
     scene.render.engine="CYCLES";scene.cycles.device="CPU";scene.cycles.samples=cfg["samples"]
     scene.cycles.use_denoising=False;scene.cycles.use_adaptive_sampling=False;scene.cycles.seed=0
     scene.render.resolution_x=cfg["width"];scene.render.resolution_y=cfg["height"];scene.render.resolution_percentage=100
@@ -169,7 +188,7 @@ def setup(p):
 def main():
     args=sys.argv[sys.argv.index("--")+1:];root=Path(args[0])
     plan=json.loads((root/"plan.json").read_bytes());p=plan["payload"]
-    if sha(canonical(p))!=plan["hash"] or p["protocol"]!="forge.blender-pbr-plan/1":
+    if sha(canonical(p))!=plan["hash"] or p["protocol"]!="forge.blender-pbr-plan/2":
         raise ValueError("plan hash mismatch")
     if sha(Path(__file__).read_bytes())!=p["worker_sha256"]:
         raise ValueError("worker source hash mismatch")
@@ -187,8 +206,15 @@ def main():
         render("reference.png")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     canonical_scene(root,p);render("canonical.png")
+    projected=None
+    if p["camera"]["mode"]=="perspective":
+        scene=bpy.context.scene
+        projected=[]
+        for point in p["camera"]["probe"]["points"]:
+            v=world_to_camera_view(scene,scene.camera,Vector(xyz(point)))
+            projected.append([v.x,1-v.y,v.z])
     (root/"worker.json").write_bytes(canonical({"plan_hash":plan["hash"],"images":outputs,
-        "blender_version":bpy.app.version_string,"engine":"CYCLES_CPU",
+        "blender_version":bpy.app.version_string,"engine":"CYCLES_CPU","camera_projections":projected,
         "tangent_policy":"Blender derives shading tangents from UV; authored tangents retained as attributes",
         "sampler_policy":"linear sampling and renderer-managed LOD",
         "occlusion_policy":"glTF auxiliary occlusion output; not multiplied into direct light"}))

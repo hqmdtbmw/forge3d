@@ -75,8 +75,8 @@ def test_world_skin_projects_pbr_frames_without_mutating_source(tmp_path):
     source=g.nodes[g.nodes[inst].inputs[0]].spec()["params"]["streams"]
     assert projected["streams"]["TEXCOORD_0"]==source["TEXCOORD_0"] and g.source_hash==before
     from forge.blender_pbr import stage
-    plan=stage(frame.projection,j.blobs,tmp_path/"stage",width=48,height=48,samples=2)
-    assert plan["payload"]["geometries"]
+    plan=stage(frame.projection,j.blobs,tmp_path/"stage",width=64,height=48,samples=2)
+    assert plan["payload"]["geometries"] and plan["payload"]["camera"]["mode"]=="perspective"
 
 
 def test_authored_nonorthogonal_tangent_is_not_silently_repaired(tmp_path):
