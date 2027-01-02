@@ -1,0 +1,6 @@
+Metadata-Version: 2.1
+Name: forge3d
+Version: 0.1.0
+Summary: FORGE: agent-native hyperreal 3D engine (engineering lane: Reality Score, path tracer, contact physics)
+Requires-Python: >=3.10
+Provides-Extra: dev

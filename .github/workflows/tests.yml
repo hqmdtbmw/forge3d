@@ -12,6 +12,7 @@ jobs:
           python-version: "3.12"
       - run: pip install numpy pytest
       - run: python -m pytest -q
+      - run: python -m forge.challenges
       - run: python -m forge.bench
       - run: python -m forge.perfect examples/perfect/rubbish.json
       - run: python -I examples/distill/make_assets.py build/assets
