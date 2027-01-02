@@ -1,0 +1,77 @@
+{
+  "binding": {
+    "evidence_hash": "459bb76b25f6e462a452d576daf5ee436efe2a62b74d952d7e3b3197b0270730",
+    "full_fidelity_pass": false,
+    "graph_hash": "03e7247ed809bb2e0f732a1603ee96d387b075c61754170c227c0d5412c1c6f1",
+    "materials": {
+      "gltf.4b9e64c5337ddaba.mat.0": [
+        "base_color",
+        "metal_rough",
+        "normal",
+        "occlusion"
+      ]
+    },
+    "physical_timed_instant": "FAIL",
+    "protocol": "forge.gltf-pbr-bind/1",
+    "realism": "FAIL",
+    "remaining_source_only": [
+      "vertex streams (UV, normals, tangents, colours)",
+      "scene hierarchy and linear transforms where applicable"
+    ],
+    "render_verified": false,
+    "source_files": {
+      "SciFiHelmet.bin": {
+        "bytes": 3643848,
+        "sha256": "6a7af42896359f8e0d9ba65260cbb7b1a1d36aa787439d3775a48aba1f9a25ba"
+      },
+      "SciFiHelmet.gltf": {
+        "bytes": 4461,
+        "sha256": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a"
+      },
+      "SciFiHelmet_AmbientOcclusion.png": {
+        "bytes": 3919556,
+        "sha256": "95823e77b0a6e45308b53be4fdf1b7a7b6ac085c190dc1c5ef47097d0e35eb2f"
+      },
+      "SciFiHelmet_BaseColor.png": {
+        "bytes": 7841138,
+        "sha256": "bda08dd029775ea0964d5721b779a639da091222eaa750233ba34e01e3eeace2"
+      },
+      "SciFiHelmet_MetallicRoughness.png": {
+        "bytes": 9488811,
+        "sha256": "f38f025af3201697679e2a04ba4cf01b4506e68ce4e0e0f09c268a7dfb80b2c3"
+      },
+      "SciFiHelmet_Normal.png": {
+        "bytes": 5389165,
+        "sha256": "437c034b60900b503bb41be3328011ab3b7602c8454f8eebcab98929ea25fe99"
+      }
+    },
+    "source_graph_hash": "11dd5e76f24b13547b16659aa57fd729084fb75d5d328fb72f673718a863223d",
+    "textures": 4
+  },
+  "channel_gate": true,
+  "full_fidelity": "FAIL",
+  "graph_hash": "03e7247ed809bb2e0f732a1603ee96d387b075c61754170c227c0d5412c1c6f1",
+  "journal_texture_closure_verified": true,
+  "max_channel_error": 8.871922863029624e-08,
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.gltf-pbr-study/1",
+  "realism": "FAIL",
+  "sample_count": 32,
+  "sample_hash": "06e3c4f5dea40595bcd4b18afd0d359c95e62c320a19b23dc99dae2b8436ff59",
+  "scope": "Independent source texel/channel comparison at explicit UVs only. Mesh UV/normal streams and rendering are not bound or verified.",
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/SciFiHelmet",
+  "source_commit": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "source_sha256": {
+    "SciFiHelmet.bin": "6a7af42896359f8e0d9ba65260cbb7b1a1d36aa787439d3775a48aba1f9a25ba",
+    "SciFiHelmet.gltf": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a",
+    "SciFiHelmet_AmbientOcclusion.png": "95823e77b0a6e45308b53be4fdf1b7a7b6ac085c190dc1c5ef47097d0e35eb2f",
+    "SciFiHelmet_BaseColor.png": "bda08dd029775ea0964d5721b779a639da091222eaa750233ba34e01e3eeace2",
+    "SciFiHelmet_MetallicRoughness.png": "f38f025af3201697679e2a04ba4cf01b4506e68ce4e0e0f09c268a7dfb80b2c3",
+    "SciFiHelmet_Normal.png": "437c034b60900b503bb41be3328011ab3b7602c8454f8eebcab98929ea25fe99"
+  },
+  "texture_size": [
+    2048,
+    2048
+  ],
+  "wall_seconds": 12.851780523999878
+}

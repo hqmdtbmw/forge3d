@@ -23,6 +23,7 @@ from . import semantic_domains as domains
 _ID = re.compile(r"[A-Za-z][A-Za-z0-9_.:/-]{0,127}\Z")
 _PRIMITIVES = {"sphere", "box", "cylinder"}
 _CSG = {"union", "intersection", "difference"}
+_PBR = {"texture","pbr_material"}
 _GEOMETRY = _PRIMITIVES | _CSG | {"plane","mesh","surface","paged_mesh"}
 _MAX_NODES = 20_000
 _MAX_EDGES = 100_000
@@ -98,7 +99,7 @@ def _validate_spec(node):
     _fields(node, ("id", "kind", "params", "inputs"), "node")
     name, kind, p, inputs = node["id"], node["kind"], node["params"], node["inputs"]
     _id(name)
-    if not isinstance(kind, str) or kind not in _GEOMETRY | {"material", "instance", "group"} | domains.KINDS:
+    if not isinstance(kind, str) or kind not in _GEOMETRY | {"material", "instance", "group"} | domains.KINDS | _PBR:
         raise ValueError(f"{name}: unknown kind {kind!r}")
     if not isinstance(inputs, list):
         raise ValueError(f"{name}: inputs must be a list")
@@ -137,6 +138,12 @@ def _validate_spec(node):
         _fields(p, (), name)
         if len(inputs) != 2:
             raise ValueError(f"{name}: CSG requires two ordered inputs")
+    elif kind in _PBR:
+        from . import pbr_kernel
+        if kind=="texture":
+            pbr_kernel.texture(p)
+            if inputs:raise ValueError("texture cannot have inputs")
+        else:pbr_kernel.material(p)
     elif kind == "material":
         _fields(p, ("albedo",), name)
         if inputs:
@@ -161,9 +168,12 @@ def _validate_edges(node, specs):
     kinds = [specs[ref]["kind"] for ref in refs]
     if kind in domains.KINDS:
         domains.validate_edges(node, specs)
+    if kind=="pbr_material":
+        from .pbr_kernel import check_edges
+        check_edges(node,specs)
     if kind in _CSG and any(k not in _GEOMETRY or k in ("plane","surface","paged_mesh") for k in kinds):
         raise ValueError(f"{node['id']}: CSG inputs must be finite solid geometry")
-    if kind == "instance" and (kinds[0] not in _GEOMETRY or kinds[1] != "material"):
+    if kind == "instance" and (kinds[0] not in _GEOMETRY or kinds[1] not in ("material","pbr_material")):
         raise ValueError(f"{node['id']}: expected geometry, material")
     if kind == "group" and any(k not in ("instance", "group") for k in kinds):
         raise ValueError(f"{node['id']}: group inputs must be instances or groups")
@@ -173,6 +183,23 @@ def _validate_edges(node, specs):
 class MaterialArtifact:
     id: str
     albedo: tuple[float, float, float]
+
+
+@dataclass(frozen=True)
+class PBRMaterialArtifact:
+    id: str
+    texture_ids: tuple[str,...]
+
+    @property
+    def albedo(self):
+        raise ValueError("PBR material requires a compatible texture-aware renderer")
+
+
+@dataclass(frozen=True)
+class TextureArtifact:
+    object: str
+    bytes: int
+    mime: str
 
 
 @dataclass(frozen=True)
@@ -240,6 +267,10 @@ def _build_artifact(spec, nodes):
         return combine_solids(kind, nodes[refs[0]].artifact, nodes[refs[1]].artifact)
     if kind == "material":
         return MaterialArtifact(spec["id"], tuple(p["albedo"]))
+    if kind == "pbr_material":
+        return PBRMaterialArtifact(spec["id"],tuple(refs))
+    if kind == "texture":
+        return TextureArtifact(p["object"],p["bytes"],p["mime"])
     if kind == "instance":
         return InstanceArtifact(spec["id"], refs[0], refs[1], nodes[refs[0]].artifact,
                                 nodes[refs[1]].artifact, tuple(p["translation"]))

@@ -218,6 +218,12 @@ def archive_graph(graph, roots, blobs, *, require_external=True, external_snapsh
             raise ValueError("unsupported archived array storage")
 
     for node in graph.nodes.values():
+        if node.kind=="texture":
+            from .pbr_kernel import MIMES,validate_bytes
+            p=node.spec()["params"]
+            path=add(p["object"],p["bytes"],"objects/"+p["object"]+MIMES[p["mime"]],"texture")
+            validate_bytes(path,p)
+            continue
         if node.kind == "paged_mesh":
             from .mesh_pages import visit
             class Resolver:
@@ -308,6 +314,9 @@ def verify_catalog(graph, catalog, blobs, verified=None):
         raise ValueError("invalid missing asset record")
     expected = dict(derived["manifests"])
     for node in graph.nodes.values():
+        if node.kind=="texture":
+            p=node.spec()["params"];expected[p["object"]]=p["bytes"]
+            continue
         if node.kind=="paged_mesh":
             from .mesh_pages import visit
             for r in visit(node.spec()["params"]["descriptor"],blobs):
@@ -393,6 +402,11 @@ def restore_files(graph, catalog, blobs, destination, *, require_complete=True):
             for tile in obj["tiles"]:
                 include("objects/" + tile["object"] + ".npy", tile["object"], tile["bytes"])
     for node in graph.nodes.values():
+        if node.kind=="texture":
+            from .pbr_kernel import MIMES
+            p=node.spec()["params"]
+            include("objects/"+p["object"]+MIMES[p["mime"]],p["object"],p["bytes"])
+            continue
         if node.kind=="paged_mesh":
             from .mesh_pages import visit
             for r in visit(node.spec()["params"]["descriptor"],blobs):
