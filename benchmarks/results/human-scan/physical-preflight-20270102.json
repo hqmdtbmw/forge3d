@@ -1,0 +1,21 @@
+{
+  "protocol": "forge.physical-preflight/1",
+  "display_session_detected": false,
+  "v4l2_candidates": [],
+  "tools": {
+    "ffmpeg": true,
+    "ffprobe": true,
+    "node": true
+  },
+  "blockers": [
+    "no graphical display session detected",
+    "no V4L2 camera device detected",
+    "native-pixel screen calibration not verified",
+    "independent exposure-end/trigger clock synchronization not verified",
+    "no fresh raw optical recording or independent reviewer signature"
+  ],
+  "physical_verified": false,
+  "timed_instant": "FAIL",
+  "realism": "FAIL",
+  "note": "Device presence alone cannot establish a physical proof."
+}

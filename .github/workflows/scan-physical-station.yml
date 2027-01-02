@@ -1,0 +1,39 @@
+name: Scan physical station contracts
+on:
+  push:
+    paths:
+      - 'forge/scan_physical_bundle.py'
+      - 'tools/scan-physical-*.py'
+      - 'tools/scan-live-protocol.js'
+      - 'tools/scan-proof-*'
+      - 'tests/*physical*'
+      - 'tests/scan-*'
+      - '.github/workflows/scan-physical-station.yml'
+  pull_request:
+    paths:
+      - 'forge/scan_physical_bundle.py'
+      - 'tools/scan-physical-*.py'
+      - 'tools/scan-live-protocol.js'
+      - 'tools/scan-proof-*'
+      - 'tests/*physical*'
+      - 'tests/scan-*'
+      - '.github/workflows/scan-physical-station.yml'
+jobs:
+  contracts:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tests/test_physical_preflight.py tests/test_scan_physical_bundle.py
+      - run: node --test tests/scan-live-protocol.test.js tests/scan-station-page.test.js
+      - run: node --check tools/scan-proof-station.js
+      - run: python -m compileall -q forge/scan_physical_bundle.py tools/scan-physical-preflight.py tools/scan-physical-cohorts.py tools/scan-proof-worker.py
