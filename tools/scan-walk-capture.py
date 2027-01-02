@@ -35,7 +35,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for n in ("assets","motion","blender","out"):p.add_argument("--"+n,type=Path,required=True)
     p.add_argument("--frames",type=int,default=4)
-    p.add_argument("--threads",type=int,default=8);a=p.parse_args()
+    p.add_argument("--threads",type=int,default=8)
+    p.add_argument("--body-assets",type=Path,help="optional pinned CC0 MakeHuman core directory")
+    a=p.parse_args()
     if not 1<=a.frames<=37 or not 1<=a.threads<=32 or a.out.exists():p.error("new output and 1–37 frames required")
     out=a.out.resolve();out.mkdir(parents=True);work=out/"_work";work.mkdir()
     base=work/"base";base.mkdir();frames=out/"frames";frames.mkdir()
@@ -44,6 +46,7 @@ def main():
     snapshot=work/"source"
     source_files=("forge/__init__.py","forge/human_scan.py","forge/human_rig.py",
       "forge/scan_binding.py","forge/scan_segmentation.py",
+      "forge/parametric_body.py","assets/makehuman-core-pins.json","tools/import-human-body.py",
       "assets/human-scan-pins.json","assets/cmu-walk-pins.json","tools/render-human-scan.py",
       "tools/retarget-human-walk.py","tools/render-human-frames.py","tools/scan-walk-capture.py",
       "src/proof-claim.js","tools/evaluate-proof-claim.js")
@@ -83,7 +86,13 @@ def main():
     try:
         run("compile",blend("render-human-scan.py",["--assets",assets,"--pins",snapshot/"assets/human-scan-pins.json",
                              "--out",base,"--prepare-only"]))
-        run("retarget",blend("retarget-human-walk.py",["--scene",base/"scene.blend","--motion",motion,
+        rigged=base/"scene.blend"
+        if a.body_assets:
+            rigged=work/"scene-core.blend"
+            run("underbody",blend("import-human-body.py",["--scene",base/"scene.blend",
+                "--assets",a.body_assets.resolve(strict=True),"--pins",snapshot/"assets/makehuman-core-pins.json",
+                "--out",rigged,"--report",out/"body-core-report.json"]))
+        run("retarget",blend("retarget-human-walk.py",["--scene",rigged,"--motion",motion,
               "--pins",snapshot/"assets/cmu-walk-pins.json","--out",out/"scene.blend","--report",out/"motion-report.json"]))
         run("render",blend("render-human-frames.py",["--out",frames,"--count",a.frames],load=out/"scene.blend"))
         encode=["ffmpeg","-y","-v","error","-framerate","30","-i",str(frames/"frame-%06d.png"),
@@ -113,7 +122,8 @@ def main():
         (out/"movie-audit.json").write_text(json.dumps(movie,indent=2)+"\n")
         settings=json.loads((base/"render-settings.json").read_text())
         settings.update(action="walk",motion_validation="FAIL_UNVERIFIED",
-                        hidden_body_reconstruction="MISSING")
+                        hidden_body_reconstruction="INFERRED_NOT_VALIDATED" if a.body_assets else "MISSING")
+        if a.body_assets:settings["body_core_report_sha256"]=sha(out/"body-core-report.json")
         (out/"render-settings.json").write_text(json.dumps(settings,indent=2)+"\n")
         shutil.copyfile(base/"ATTRIBUTION.txt",out/"ATTRIBUTION.txt")
         with (out/"ATTRIBUTION.txt").open("a") as f:
@@ -136,6 +146,7 @@ def main():
                "human_rig.py","human-scan-pins.json","ATTRIBUTION.txt","retarget-human-walk.py",
                "render-human-frames.py","scan-walk-capture.py","cmu-walk-pins.json","motion-report.json",
                "processes.json","movie.mkv","movie-audit.json","frames/frame-times.json"]
+        if a.body_assets:names.extend(["body-core-report.json","_work/base/scene.blend","_work/scene-core.blend"])
         names.extend(s["log"] for s in steps)
         names.extend("frames/"+x["file"] for x in frame_info["frames"])
         (out/"render.log").write_text("\n".join((out/s["log"]).read_text(errors="replace") for s in steps))
@@ -147,6 +158,7 @@ def main():
           "execution":"fresh-blender-pipeline","source_profile":"real-scan","action":"walk",
           "started":started,"ended":ended,"wall_ms":wall,"exit_code":0,
           "argv":sys.argv,"source_commit":settings["source_commit"],"files":files,
+          "body_profile":"cc0-inferred" if a.body_assets else "scan-surface-only",
           "physical":"FAIL","realism":"FAIL","note":"Host timings only. No physical capture or independent review."}
         (out/"capture.json").write_text(json.dumps(manifest,indent=2)+"\n")
         result=subprocess.run(["node",str(snapshot/"tools/evaluate-proof-claim.js"),str(out)],
