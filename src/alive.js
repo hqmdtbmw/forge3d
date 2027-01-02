@@ -137,8 +137,11 @@ function enliven(sceneIn, opts = {}) {
     flicker: { amp: L.type === 'point' ? 0.06 : 0.015, hz: L.type === 'point' ? 7 : 0.1 },
     phase: +(rng(seedOf(JSON.stringify(L)))() * 6.28).toFixed(3) };
   // animation tracks: micro-motion made visible, loop-clean over duration
+  // keep every authored track, including tracks other modules mark life: true
+  // (the reality kernel's articulation tracks); drop only tracks an earlier
+  // enliven generated, so re-running does not stack them
   const tracks = ((scene.animation && scene.animation.tracks) || [])
-    .filter(tr => !String(tr.target).startsWith('life:'));
+    .filter(tr => !tr.aliveTrack && !String(tr.target).startsWith('life:'));
   const steps = 24;
   for (const n of nodes) {
     if (n.type === 'group') continue;
@@ -163,8 +166,10 @@ function enliven(sceneIn, opts = {}) {
          +(baseRot[2] + swayDeg * s).toFixed(3)], 'easeInOut']);
     }
     // only add tracks where life is actually visible at scene scale
-    if (bobAmp >= 0.004) tracks.push({ target: n.id, prop: 'pos', keys: posKeys, life: true });
-    if (swayDeg >= 0.12) tracks.push({ target: n.id, prop: 'rot', keys: rotKeys, life: true });
+    // base records the pose the offsets are measured from, so evaluation can add
+    // the life offset on top of any authored position/rotation track
+    if (bobAmp >= 0.004) tracks.push({ target: n.id, prop: 'pos', keys: posKeys, life: true, aliveTrack: true, base: basePos.slice(0, 3) });
+    if (swayDeg >= 0.12) tracks.push({ target: n.id, prop: 'rot', keys: rotKeys, life: true, aliveTrack: true, base: baseRot.slice(0, 3) });
   }
   scene.animation = Object.assign({}, scene.animation,
     { duration, fps: (scene.animation && scene.animation.fps) || 30, tracks });

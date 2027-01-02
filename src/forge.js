@@ -673,15 +673,33 @@ function evaluateScene(scene, time, opts) { opts = opts || {}; scene = normalize
   const t = time || 0;
   const anim = scene.animation || {};
   const overrides = {};
+  const lifeTracks = []; // alive-by-default tracks compose onto authored motion instead of replacing it
   for (const tr of anim.tracks || []) {
+    if (tr.life && (tr.prop === 'pos' || tr.prop === 'rot')) { lifeTracks.push(tr); continue; }
     overrides[tr.target] = overrides[tr.target] || {};
     overrides[tr.target][tr.prop] = sampleTrack(tr.keys, t);
   }
+  const lifeOffsets = {}; // target -> prop -> [{ base recorded by enliven (optional), sampled value }]
+  for (const tr of lifeTracks) {
+    const v = sampleTrack(tr.keys, t);
+    if (!Array.isArray(v)) continue;
+    const byProp = lifeOffsets[tr.target] = lifeOffsets[tr.target] || {};
+    (byProp[tr.prop] = byProp[tr.prop] || []).push({ base: Array.isArray(tr.base) ? tr.base : null, value: v });
+  }
+  // Life offset = sampled life value - the base it was generated around.
+  // Older life tracks carry no base; then the node's own pos/rot is that base.
+  const withLife = (current, nodeBase, list) => !list ? current : current.map((v, k) =>
+    list.reduce((acc, L) => acc + L.value[k] - ((L.base || nodeBase || [0, 0, 0])[k] || 0), v));
   const meshes = []; let instances = 0;
   function walk(node, parentM) {
     const ov = overrides[node.id] || {};
-    const pos = ov.pos || node.pos || [0, 0, 0];
-    const rot = ov.rot || node.rot || [0, 0, 0];
+    let pos = ov.pos || node.pos || [0, 0, 0];
+    let rot = ov.rot || node.rot || [0, 0, 0];
+    const life = lifeOffsets[node.id];
+    if (life) { // the authored track, or the node itself, stays the base; life adds its offset on top
+      pos = withLife(pos, node.pos, life.pos);
+      rot = withLife(rot, node.rot, life.rot);
+    }
     const scale = ov.scale !== undefined ? ov.scale : node.scale;
     const local = matCompose(pos, rot, scale);
     const world = parentM ? matMul(parentM, local) : local;
@@ -1038,6 +1056,16 @@ function exportGLB(ev) { // minimal binary glTF 2.0, PBR materials
     accessors.push({ bufferView: pv, componentType: 5126, count: pos.length / 3, type: 'VEC3', min, max });
     accessors.push({ bufferView: nv, componentType: 5126, count: nor.length / 3, type: 'VEC3' });
     accessors.push({ bufferView: iv, componentType: 5125, count: idx.length, type: 'SCALAR' });
+    const attributes = { POSITION: accessors.length - 3, NORMAL: accessors.length - 2 };
+    const indexAccessor = accessors.length - 1;
+    const vertexCount = pos.length / 3;
+    if (g.col && g.col.length >= vertexCount * 3) { // vertex colours survive export as COLOR_0
+      const col = new Float32Array(vertexCount * 3);
+      for (let i = 0; i < col.length; i++) col[i] = Math.min(1, Math.max(0, g.col[i]));
+      const cv = addBuffer(col, 34962);
+      accessors.push({ bufferView: cv, componentType: 5126, count: vertexCount, type: 'VEC3' });
+      attributes.COLOR_0 = accessors.length - 1;
+    }
     const mat = m.material;
     materials.push({ name: m.name, pbrMetallicRoughness: {
       baseColorFactor: [...mat.color, mat.opacity !== undefined ? mat.opacity : 1],
@@ -1045,8 +1073,8 @@ function exportGLB(ev) { // minimal binary glTF 2.0, PBR materials
       emissiveFactor: mat.emissive || [0, 0, 0],
       alphaMode: (mat.opacity !== undefined && mat.opacity < 1) ? 'BLEND' : 'OPAQUE',
       doubleSided: true });
-    meshes.push({ name: m.name, primitives: [{ attributes: { POSITION: accessors.length - 3, NORMAL: accessors.length - 2 },
-      indices: accessors.length - 1, material: materials.length - 1 }] });
+    meshes.push({ name: m.name, primitives: [{ attributes,
+      indices: indexAccessor, material: materials.length - 1 }] });
     nodes.push({ name: m.name, mesh: meshes.length - 1 });
   }
   const gltf = { asset: { version: '2.0', generator: 'FORGE v' + VERSION }, scene: 0,
