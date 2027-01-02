@@ -143,13 +143,24 @@ def validate_spec(n, validate_camera):
         import json
         json.dumps(p["attributes"],allow_nan=False)
         for desc in p["payload"].values():
-            fields(desc,{"object","bytes","dtype","shape"},key)
+            if not isinstance(desc,dict):
+                raise ValueError(f"{key}: invalid array descriptor")
+            keys={"object","bytes","dtype","shape"}
+            if "storage" in desc:
+                keys.add("storage")
+                if (desc["storage"]!="instance-scale-overlay/1" or
+                    p["type"] not in {"vegetation-instances","rock-instances"}):
+                    raise ValueError(f"{key}: unsupported array storage")
+            fields(desc,keys,key)
             if (not isinstance(desc["object"],str) or not re.fullmatch(r"[0-9a-f]{64}",desc["object"])
                 or type(desc["bytes"]) is not int or desc["bytes"]<=0
                 or not isinstance(desc["dtype"],str) or not re.fullmatch(r"[<|>][fiu b][0-9]+".replace(" ",""),desc["dtype"])
                 or not isinstance(desc["shape"],list) or not desc["shape"]
                 or any(type(x) is not int or x<0 for x in desc["shape"])):
                 raise ValueError(f"{key}: invalid content-addressed array descriptor")
+            if "storage" in desc and (len(desc["shape"])!=2 or desc["shape"][1]!=7
+                    or desc["dtype"] not in {"<f4",">f4","<f8",">f8"}):
+                raise ValueError(f"{key}: invalid instance overlay shape or dtype")
     elif kind == "field":
         from .multiscale import validate_field_params
         validate_field_params(p,key)

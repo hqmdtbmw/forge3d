@@ -190,6 +190,9 @@ def inventory_graph(graph: CompiledGraph) -> FeatureInventory:
         elif node.kind == "layer":
             layer_type=node.spec()["params"]["type"].replace("-","_")
             counts["world.layer_"+layer_type] += 1
+            for desc in node.spec()["params"]["payload"].values():
+                if desc.get("storage")=="instance-scale-overlay/1":
+                    counts["storage.instance_scale_overlay"] += 1
         elif node.kind in {"world","layer_set","composition"}:
             counts["world."+node.kind] += 1
         elif node.kind in {"body","garment","hair","accessory","character"}:
