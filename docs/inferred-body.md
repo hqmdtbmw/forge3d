@@ -35,3 +35,27 @@ The inferred body must be fitted to a validated collision volume and retargeted
 before it can be promoted. A hidden-surface mask must not be used to claim
 collision freedom. The independent audit, full visual review, physical timing,
 and frontier comparison remain mandatory.
+
+## Reversible wardrobe visibility, not collision clearance
+
+The inferred body is retained as a separately editable skinned mesh. A
+conservative source-specific policy masks confidently covered body vertices
+only away from open garment boundaries, with one ring of boundary erosion.
+The jacket, trousers and shoe masks follow their respective explicit
+render/viewport visibility; the shod-foot mask follows the shoes as well.
+Hiding a garment reveals its underlying body region. Uncertain regions and
+observed head/hands are not automatically hidden. This is a visibility
+optimization, not evidence of correct anatomy or cloth simulation.
+
+tools/audit-wardrobe-bindings.py verifies the three reversible controls on a
+saved scene. tools/audit-inferred-body.py uses a separate copy with all
+wardrobe masks disabled for the physical intersection check. The proof gate
+requires an independently reviewed, scene-bound continuous collision result;
+the current sampled audit always reports continuous collision as FAIL.
+
+On the fixed local scene, hiding the jacket/trousers/shoes increased evaluated
+body vertices from 1,059 to 2,834/2,143/3,241 respectively. Source geometry
+was unchanged. Five sampled poses still contain unmasked collisions; the
+rendered scene remains below the realism target. See the hash-bound reports in
+benchmarks/results/human-scan/wardrobe-*.json. No physical display, frontier
+comparison or hour-long export was verified.

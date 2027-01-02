@@ -1,0 +1,31 @@
+{
+  "protocol": "forge.scan-motion-retarget/1",
+  "source_scene_sha256": "cf5ec79c711694d836f243b9bd8ae49741143601ee8ba37355ba402da0bbb9d3",
+  "motion_sha256": "f8d82ea6ed1aab0cb7d9ee680f476b65471e2322e1da84add8a8527a2cb0b9a2",
+  "output_sha256": "05da592a3401cb6433f08f68b6abcdf0a096ad32dc931179cabe98ee73f16780",
+  "source_reference_frame": 91,
+  "reference_direction_error": 7.962613561007402,
+  "source_to_metres": 0.055507772749746484,
+  "frames": 37,
+  "fps": 30,
+  "key_rate_hz": 120,
+  "keyframes": 145,
+  "source_frame_step": 1,
+  "method": "source toe/heel contact; smoothly locked sole orientation and anchors; coupled root reach solve; stable two-bone IK",
+  "max_pelvis_projection_m": 0.10565484380403925,
+  "max_root_smoothing_correction_m": 0.10565484380403925,
+  "candidate_contact_segments": 3,
+  "max_ankle_reach_error_m": 4.8981733936637184e-05,
+  "source_contact_threshold_m": 0.055,
+  "source_contact_speed_m_s": 0.65,
+  "stance_frames": {
+    "L": 87,
+    "R": 74
+  },
+  "source_contact_floor": 0.27770882844924927,
+  "root_solver": "coupled screened least squares with reach constraints",
+  "physical": "FAIL_NOT_CAPTURED",
+  "motion_quality": "FAIL_UNVERIFIED",
+  "credit": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+  "terms": "CMU allows use in research and commercial products, but not resale of the motion data directly, including converted form. BVH conversion by Bruce Hahne."
+}

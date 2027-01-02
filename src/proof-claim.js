@@ -69,6 +69,13 @@ function beautyPipe(text) {
   return size && spp && +spp[1]>=12 && bounce && +bounce[1]>=5 &&
     /\bdenoise=true\b/.test(s) && !/\bfast=true\b/.test(s);
 }
+function validBodyCollision(a,sceneSha) {
+  // Visibility masks are never evidence of physical clearance. A continuous
+  // collision evaluator and independent signed review must both pass.
+  return !!a && a.protocol==='forge.inferred-body-audit/2' &&
+    a.scene_sha256===sceneSha && a.unmasked_for_collision===true &&
+    a.sampled_no_intersections===true && a.continuous_collision==='PASS';
+}
 function evaluateProofClaim(root, options={}) {
   const gates={}, details={};
   const check=(name,fn)=>{try { const result=fn(); gates[name]=!!result; } catch(e) {
@@ -114,12 +121,12 @@ function evaluateProofClaim(root, options={}) {
           if(withBody) {
             if(!['body-core-report.json','motion-report.json','_work/base/scene.blend','_work/scene-core.blend']
                 .every(n=>SHA.test(hashes[n]||'')) ||
-              !['forge/parametric_body.py','assets/makehuman-core-pins.json','tools/import-human-body.py']
+              !['forge/parametric_body.py','forge/wardrobe_coverage.py','forge/blender_wardrobe.py','assets/makehuman-core-pins.json','tools/import-human-body.py']
                 .every(n=>SHA.test(p.source_files?.[n]||'') && fileSha(root,'_work/source/'+n)===p.source_files[n]))return false;
             const body=JSON.parse(read(root,'body-core-report.json'));
             const motion=JSON.parse(read(root,'motion-report.json'));
             const pins=JSON.parse(read(root,'_work/source/assets/makehuman-core-pins.json'));
-            if(body.protocol!=='forge.inferred-body/1' || body.source_commit!==pins.commit ||
+            if(body.protocol!=='forge.inferred-body/1' || body.wardrobe?.protocol!=='forge.wardrobe-visibility/1' || body.source_commit!==pins.commit ||
                body.source_scene_sha256!==hashes['_work/base/scene.blend'] ||
                body.output_sha256!==hashes['_work/scene-core.blend'] ||
                motion.source_scene_sha256!==body.output_sha256 ||
@@ -166,6 +173,11 @@ function evaluateProofClaim(root, options={}) {
     // A sphere/plane analytic test cannot certify a human's gait. Require
     // scene-bound, independently reviewed, world-space sole samples instead.
     if(!review || !review.files[review.physics_file]) return false;
+    if(manifest.body_profile==='cc0-inferred') {
+      if(!review.body_collision_reviewed || !review.files[review.body_collision_file] ||
+         !validBodyCollision(JSON.parse(read(root,review.body_collision_file)),hashes['scene.blend']))
+        return false;
+    }
     const p=JSON.parse(read(root,review.physics_file));
     if(p.protocol!=='forge.human-contact-samples/1' ||
        p.scene_sha256!==hashes['scene.blend'] ||
@@ -242,4 +254,4 @@ function evaluateProofClaim(root, options={}) {
     capture_sha256:reportHash||null,
     note:'All gates are required. Director scores, preview renders and host timers are not optical evidence.'};
 }
-module.exports={evaluateProofClaim,pngInfo,beautyPipe,stats,COHORTS,AXES,sha,fileSha};
+module.exports={evaluateProofClaim,pngInfo,beautyPipe,stats,COHORTS,AXES,sha,fileSha,validBodyCollision};

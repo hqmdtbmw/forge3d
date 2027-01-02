@@ -1,0 +1,35 @@
+{
+  "protocol": "forge.inferred-body/1",
+  "source_scene_sha256": "1a3021b7df53f01dd0e54f9f19b72537f67f3e157a0559525aab5b9be9b666c4",
+  "output_sha256": "cf5ec79c711694d836f243b9bd8ae49741143601ee8ba37355ba402da0bbb9d3",
+  "source_commit": "a8bc2d54ff0ac92e78ff71431b1023eda42bf482",
+  "vertices": 13380,
+  "faces": 13378,
+  "visible_mask_vertices": 6100,
+  "radial_scale": 0.92,
+  "projection": {
+    "margin_m": 0.012,
+    "corrected_vertices": 2495,
+    "no_hit_vertices": 123,
+    "ambiguous_vertices": 0,
+    "max_correction_m": 0.08247598609980357,
+    "status": "CANDIDATE_NOT_COLLISION_CERTIFIED"
+  },
+  "wardrobe": {
+    "protocol": "forge.wardrobe-visibility/1",
+    "masked_vertices": {
+      "jacket": 1775,
+      "trousers": 1084,
+      "shoes": 1909
+    },
+    "unclassified_vertices": 8612,
+    "boundary_margin_m": 0.025,
+    "maximum_distance_m": 0.12,
+    "erosion_rings": 1,
+    "collision_certified": false,
+    "note": "Visibility only; audit the unmasked body independently."
+  },
+  "identity": "VISIBLE_SCAN_RETAINED_HIDDEN_BODY_INFERRED",
+  "collision": "FAIL_NOT_CERTIFIED",
+  "physical": "FAIL_NOT_CAPTURED"
+}

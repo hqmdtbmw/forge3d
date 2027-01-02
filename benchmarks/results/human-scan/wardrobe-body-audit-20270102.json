@@ -1,0 +1,108 @@
+{
+  "protocol": "forge.inferred-body-audit/2",
+  "scene_sha256": "05da592a3401cb6433f08f68b6abcdf0a096ad32dc931179cabe98ee73f16780",
+  "wardrobe_policy": "forge.wardrobe-visibility/1",
+  "frames": [
+    {
+      "frame": 1,
+      "dressed_body_vertices": 1059,
+      "unmasked_body_vertices": 6100,
+      "intersection_pairs": {
+        "dressed": {
+          "jacket": 15,
+          "trousers": 77,
+          "shoes": 22,
+          "headwear": 0
+        },
+        "unmasked": {
+          "jacket": 105,
+          "trousers": 615,
+          "shoes": 900,
+          "headwear": 0
+        }
+      }
+    },
+    {
+      "frame": 10,
+      "dressed_body_vertices": 1059,
+      "unmasked_body_vertices": 6100,
+      "intersection_pairs": {
+        "dressed": {
+          "jacket": 0,
+          "trousers": 82,
+          "shoes": 22,
+          "headwear": 0
+        },
+        "unmasked": {
+          "jacket": 107,
+          "trousers": 957,
+          "shoes": 967,
+          "headwear": 0
+        }
+      }
+    },
+    {
+      "frame": 19,
+      "dressed_body_vertices": 1059,
+      "unmasked_body_vertices": 6100,
+      "intersection_pairs": {
+        "dressed": {
+          "jacket": 28,
+          "trousers": 63,
+          "shoes": 38,
+          "headwear": 0
+        },
+        "unmasked": {
+          "jacket": 141,
+          "trousers": 1010,
+          "shoes": 952,
+          "headwear": 0
+        }
+      }
+    },
+    {
+      "frame": 28,
+      "dressed_body_vertices": 1059,
+      "unmasked_body_vertices": 6100,
+      "intersection_pairs": {
+        "dressed": {
+          "jacket": 37,
+          "trousers": 166,
+          "shoes": 49,
+          "headwear": 0
+        },
+        "unmasked": {
+          "jacket": 280,
+          "trousers": 703,
+          "shoes": 938,
+          "headwear": 0
+        }
+      }
+    },
+    {
+      "frame": 37,
+      "dressed_body_vertices": 1059,
+      "unmasked_body_vertices": 6100,
+      "intersection_pairs": {
+        "dressed": {
+          "jacket": 17,
+          "trousers": 140,
+          "shoes": 24,
+          "headwear": 0
+        },
+        "unmasked": {
+          "jacket": 108,
+          "trousers": 1648,
+          "shoes": 921,
+          "headwear": 0
+        }
+      }
+    }
+  ],
+  "sampled_no_intersections": false,
+  "continuous_collision": "FAIL_NOT_TESTED",
+  "unmasked_for_collision": true,
+  "identity": "HIDDEN_SHAPE_INFERRED",
+  "physical": "FAIL_NOT_CAPTURED",
+  "note": "Physical intersections are measured with wardrobe visibility masks disabled."
+}

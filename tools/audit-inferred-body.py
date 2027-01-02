@@ -28,22 +28,37 @@ def main():
     scene=bpy.context.scene;body=bpy.data.objects["Human_inferred_body"]
     if not any(m.type=="MASK" for m in body.modifiers) or not any(m.type=="ARMATURE" for m in body.modifiers):
         raise ValueError("editable body rig and visibility mask required")
+    # Evaluate a separate unmasked copy so visual occlusion cannot hide physical
+    # body/garment collisions from the audit. The source scene is never saved.
+    audit=body.copy();audit.animation_data_clear();audit.name="__FORGE_unmasked_body_audit"
+    scene.collection.objects.link(audit)
+    for m in list(audit.modifiers):
+        if m.name.startswith("Wardrobe occlusion "):audit.modifiers.remove(m)
+    audit.hide_render=True
     rows=[]
     for frame in sorted({scene.frame_start,10,19,28,scene.frame_end}):
         if frame>scene.frame_end:continue
-        scene.frame_set(frame);dg=bpy.context.evaluated_depsgraph_get()
-        bv,bf=surface(body,dg)
-        if not bv or not bf:raise ValueError("empty visible body")
-        tree=BVHTree.FromPolygons(bv,bf)
-        counts={}
+        scene.frame_set(frame);bpy.context.view_layer.update()
+        dg=bpy.context.evaluated_depsgraph_get()
+        body_trees={}
+        for label,ob in (("dressed",body),("unmasked",audit)):
+            bv,bf=surface(ob,dg)
+            if not bv or not bf:raise ValueError("empty "+label+" body")
+            body_trees[label]=(BVHTree.FromPolygons(bv,bf),len(bv))
+        counts={k:{} for k in body_trees}
         for part in ("jacket","trousers","shoes","headwear"):
             v,f=surface(bpy.data.objects["Human_"+part],dg)
-            counts[part]=len(tree.overlap(BVHTree.FromPolygons(v,f)))
-        rows.append({"frame":frame,"visible_body_vertices":len(bv),"intersection_pairs":counts})
-    out={"protocol":"forge.inferred-body-audit/1","scene_sha256":sha(a.scene),
-         "frames":rows,"sampled_no_intersections":all(not any(r["intersection_pairs"].values()) for r in rows),
-         "continuous_collision":"FAIL_NOT_TESTED","identity":"HIDDEN_SHAPE_INFERRED",
-         "physical":"FAIL_NOT_CAPTURED"}
+            garment=BVHTree.FromPolygons(v,f)
+            for label,(tree,_) in body_trees.items():
+                counts[label][part]=len(tree.overlap(garment))
+        rows.append({"frame":frame,"dressed_body_vertices":body_trees["dressed"][1],
+          "unmasked_body_vertices":body_trees["unmasked"][1],"intersection_pairs":counts})
+    out={"protocol":"forge.inferred-body-audit/2","scene_sha256":sha(a.scene),
+         "wardrobe_policy":body.get("wardrobe_policy"),"frames":rows,
+         "sampled_no_intersections":all(not any(r["intersection_pairs"]["unmasked"].values()) for r in rows),
+         "continuous_collision":"FAIL_NOT_TESTED","unmasked_for_collision":True,"identity":"HIDDEN_SHAPE_INFERRED",
+         "physical":"FAIL_NOT_CAPTURED",
+         "note":"Physical intersections are measured with wardrobe visibility masks disabled."}
     a.out.write_text(json.dumps(out,indent=2)+"\n");print("BODY_AUDIT",json.dumps(out))
     if a.require_no_intersections and not out["sampled_no_intersections"]:
         raise SystemExit(2)
