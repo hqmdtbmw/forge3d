@@ -1,0 +1,196 @@
+{
+  "protocol": "forge.leg-reach-comparison/1",
+  "scene_sha256": {
+    "baseline": "e1543f46eac87dde3fa34d2ecb73c9bd46ebf80824c833419ee737a75497020a",
+    "candidate": "69197a02babf4316d621c953d9e7d0d21ec4cfc7a76c62160cec22684b40f39e"
+  },
+  "settings": {
+    "minimum_knee_flex_deg": 10.0,
+    "swing_ramp_frames": 8,
+    "stride_scale": 0.85,
+    "knee_clearance_target_mm": 8.0
+  },
+  "max_pelvis_projection_m": 0.09169781947636116,
+  "max_ankle_reach_error_m": 0.0,
+  "joint_hz": 120,
+  "joint_samples": 145,
+  "joints": {
+    "baseline": {
+      "maximum_joint_speed_deg_s": 2229.075523326345,
+      "maximum_p99_joint_speed_deg_s": 1592.9942739757125,
+      "minimum_capsule_proxy_clearance_m": 0.004807490482216709,
+      "minimum_knee_flex_deg": 0.5749676311628106
+    },
+    "candidate": {
+      "maximum_joint_speed_deg_s": 966.6739504891358,
+      "maximum_p99_joint_speed_deg_s": 788.7879343920796,
+      "minimum_capsule_proxy_clearance_m": 0.010178366821056412,
+      "minimum_knee_flex_deg": 10.094484245454835
+    }
+  },
+  "mesh_frames": [
+    2,
+    5,
+    8,
+    11,
+    14,
+    17,
+    20,
+    23,
+    26,
+    29,
+    32,
+    35
+  ],
+  "mesh": {
+    "baseline": {
+      "jacket": {
+        "max_p99_edge_ratio": 2.8547736252114735,
+        "intersection_pair_sum": 7733
+      },
+      "trousers": {
+        "max_p99_edge_ratio": 2.8460182284294517,
+        "intersection_pair_sum": 12418
+      }
+    },
+    "candidate": {
+      "jacket": {
+        "max_p99_edge_ratio": 2.8615935830525214,
+        "intersection_pair_sum": 7715
+      },
+      "trousers": {
+        "max_p99_edge_ratio": 2.7778499153217058,
+        "intersection_pair_sum": 11451
+      }
+    },
+    "intersection_regressions": [
+      {
+        "frame": 11,
+        "part": "trousers"
+      },
+      {
+        "frame": 14,
+        "part": "trousers"
+      },
+      {
+        "frame": 17,
+        "part": "trousers"
+      },
+      {
+        "frame": 20,
+        "part": "jacket"
+      },
+      {
+        "frame": 20,
+        "part": "trousers"
+      },
+      {
+        "frame": 23,
+        "part": "jacket"
+      },
+      {
+        "frame": 29,
+        "part": "trousers"
+      }
+    ],
+    "strain_regressions": [
+      {
+        "frame": 11,
+        "part": "jacket"
+      },
+      {
+        "frame": 20,
+        "part": "jacket"
+      },
+      {
+        "frame": 20,
+        "part": "trousers"
+      },
+      {
+        "frame": 23,
+        "part": "jacket"
+      },
+      {
+        "frame": 23,
+        "part": "trousers"
+      },
+      {
+        "frame": 26,
+        "part": "jacket"
+      },
+      {
+        "frame": 29,
+        "part": "jacket"
+      },
+      {
+        "frame": 35,
+        "part": "jacket"
+      },
+      {
+        "frame": 35,
+        "part": "trousers"
+      }
+    ],
+    "remaining_intersection_pairs": 19166
+  },
+  "walk": {
+    "baseline": {
+      "measurement": {
+        "sample_hz": 60,
+        "max_penetration_m": 3.6248826518203714e-07,
+        "stance_slip_m_s": {
+          "p95": 3.2236140449023154e-05,
+          "p99": 0.0016324491136275906,
+          "max": 0.0016447560179623146,
+          "active_contact_pairs": 2183
+        },
+        "whole_sole_motion_m_s": {
+          "p95": 3.2236140449023154e-05,
+          "p99": 0.0016326216518075037,
+          "max": 0.0016447560179623146
+        },
+        "stance_frames": {
+          "L": 44,
+          "R": 37
+        },
+        "contact_detection": "sole minimum z <= 0.015 m; proxy, not independent ground truth"
+      },
+      "peak_cross_part_pairs": 261
+    },
+    "candidate": {
+      "measurement": {
+        "sample_hz": 60,
+        "max_penetration_m": 4.4747145011569955e-07,
+        "stance_slip_m_s": {
+          "p95": 2.9875341756568728e-05,
+          "p99": 4.6500218953892627e-05,
+          "max": 4.8642649085767664e-05,
+          "active_contact_pairs": 2360
+        },
+        "whole_sole_motion_m_s": {
+          "p95": 2.998800843581275e-05,
+          "p99": 4.6500218953892627e-05,
+          "max": 4.8642649085767664e-05
+        },
+        "stance_frames": {
+          "L": 48,
+          "R": 42
+        },
+        "contact_detection": "sole minimum z <= 0.015 m; proxy, not independent ground truth"
+      },
+      "peak_cross_part_pairs": 254
+    }
+  },
+  "status": "FAIL_UNMASKED_COLLISIONS",
+  "physical": "FAIL_NOT_CAPTURED",
+  "realism": "FAIL_UNVERIFIED",
+  "frontier_comparison": "UNMEASURED",
+  "scope": "Sampled retarget diagnostics, not physical proof. Stride scaling changes the source trajectory.",
+  "evidence_sha256": {
+    "motion": "fc65cc4d9cf5af63598b866263b873b52a6bf1a7aca53b9f2319f668d1912118",
+    "joints": "c163002f601ea5331915205a0aa57a84a18098194814cf37d52dd890e9e3647c",
+    "mesh": "76af3433cf2cc4ba60ecd1506f5fb4b7730d7da3b36240b1ef4dbee2839da80d",
+    "walk-base": "c1f5738d927995fe6f40c820fd4d67dff395f2e7f6adc593237535fae1c19e1c",
+    "walk-candidate": "3d200fe729a88ef7f226f35b9799f329e4cd3cac0d897f4dec6459038940d539"
+  }
+}

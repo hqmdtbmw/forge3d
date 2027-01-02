@@ -20,6 +20,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from forge.human_rig import BONES
 from forge.human_scan import PARTS
+from forge.leg_reach import maximum_reach,ramp_swing_lifts,support_weight
 
 MAP={
  "pelvis":"Hips","spine":"Spine","chest":"Spine1","neck":"Neck1","head":"Head",
@@ -39,8 +40,25 @@ def main():
     p=argparse.ArgumentParser()
     for name in ("scene","motion","pins","out","report"):p.add_argument("--"+name,type=Path,required=True)
     p.add_argument("--clearance-poles",action="store_true",help="select temporally coherent knee poles using inter-leg capsule clearance")
+    p.add_argument("--min-knee-flex-deg",type=float,default=0.,
+        help="Minimum knee bend in the coupled reach solve; 0 preserves the legacy solve")
+    p.add_argument("--swing-ramp-frames",type=int,default=0,
+        help="Ease swing clearance from support over this many 120 Hz source samples")
+    p.add_argument("--stride-scale",type=float,default=1.,
+        help="Scale forward travel before solving foot anchors and root reach")
+    p.add_argument("--knee-clearance-mm",type=float,default=2.,
+        help="Target capsule margin for --clearance-poles; independently audit it")
     a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
-    if a.out.exists() or a.report.exists():raise ValueError("fresh output paths required")
+    if not 0<=a.knee_clearance_mm<=20 or (not a.clearance_poles and a.knee_clearance_mm!=2.):
+        raise ValueError("invalid clearance margin or missing --clearance-poles")
+    if not 0<=a.min_knee_flex_deg<=45 or not 0<=a.swing_ramp_frames<=32 or not .5<=a.stride_scale<=1.:
+        raise ValueError("invalid knee flex, swing ramp or stride scale")
+    if (a.out.exists() or a.report.exists() or a.out.is_symlink() or a.report.is_symlink() or
+        a.out.resolve()==a.report.resolve() or a.out.suffix!=".blend" or a.report.suffix!=".json"):
+        raise ValueError("distinct fresh output paths required")
+    implementation={str(f.relative_to(ROOT)):sha(f) for f in
+        (Path(__file__).resolve(),ROOT/"forge/leg_reach.py",ROOT/"forge/gait_clearance.py",
+         ROOT/"forge/human_rig.py")}
     pin=json.loads(a.pins.read_text())
     if sha(a.motion)!=pin["sha256"]:raise ValueError("motion digest mismatch")
     bpy.ops.wm.open_mainfile(filepath=str(a.scene.resolve()))
@@ -185,12 +203,14 @@ def main():
     for side in ("L","R"):
         for i in range(nframes):
             if i not in covered[side]:lifts[side][i]=max(.020,lifts[side][i])
+        # Ease the swing floor from the actual support samples rather than
+        # introducing a 20 mm jump at toe-off.
+        lifts[side]=ramp_swing_lifts(lifts[side],
+            [i in covered[side] for i in range(nframes)],a.swing_ramp_frames)
     # During a support interval, keep the sole orientation and yaw fixed.
     # Blend to and from the source orientation over four swing frames.
     # This deliberately trades heel roll for a measurable no-slip candidate;
     # it is not a claim of natural gait or a physical validation.
-    def smoothstep(t):
-        t=max(0.,min(1.,t));return t*t*(3.-2.*t)
     rotations={side:[] for side in ("L","R")}
     desired_rows=[]
     for pose in poses:
@@ -204,18 +224,20 @@ def main():
             yaw=math.atan2(forward.x*moved.y-forward.y*moved.x,forward.dot(moved))
             rotations[side].append((delta,yaw))
     locked={side:[None]*nframes for side in ("L","R")}
+    transition_span=32 if a.swing_ramp_frames else 16
     for side,run in segments:
         yaw=math.atan2(sum(math.sin(rotations[side][i][1]) for i in run),
                        sum(math.cos(rotations[side][i][1]) for i in run))
         flat=Quaternion((0,0,1),yaw)
-        for i in range(max(0,run[0]-16),min(nframes,run[-1]+17)):
-            dist=max(run[0]-i,0,i-run[-1]);weight=1.-smoothstep(dist/20.)
+        for i in range(max(0,run[0]-transition_span),min(nframes,run[-1]+transition_span+1)):
+            dist=max(run[0]-i,0,i-run[-1]);weight=support_weight(dist,a.swing_ramp_frames)
             if locked[side][i] is None or weight>locked[side][i][0]:
                 locked[side][i]=(weight,flat)
     raw=[]
     for i,pose in enumerate(poses):
         desired=desired_rows[i]
         root_delta=(align@(pose["pelvis"][0]-reference["pelvis"][0]))*scale
+        root_delta.y*=a.stride_scale
         feet={}
         for side in ("L","R"):
             ft="foot."+side;delta=rotations[side][i][0].copy()
@@ -224,6 +246,7 @@ def main():
                 delta=delta.slerp(flat,weight)
                 desired[ft]=delta@rest_rot[ft]
             ankle=rest[ft][0]+(align@(pose[ft][0]-reference[ft][0]))*scale
+            ankle.y=rest[ft][0].y+(ankle.y-rest[ft][0].y)*a.stride_scale
             offsets=[delta@(v-rest[ft][0]) for v in sole[side]]
             feet[side]=(ankle,offsets)
         raw.append((desired,root_delta,feet))
@@ -240,8 +263,8 @@ def main():
         pivot=min(range(len(offsets)),key=lambda j:offsets[j].z)
         pts=[uncorrected[side][i]+raw[i][2][side][1][pivot] for i in run]
         anchor=sum(pts,Vector())/len(pts)
-        for i in range(max(0,run[0]-16),min(nframes,run[-1]+17)):
-            dist=max(run[0]-i,0,i-run[-1]);weight=1.-smoothstep(dist/20.)
+        for i in range(max(0,run[0]-transition_span),min(nframes,run[-1]+transition_span+1)):
+            dist=max(run[0]-i,0,i-run[-1]);weight=support_weight(dist,a.swing_ramp_frames)
             if weight<correction_weights[side][i]:continue
             off=raw[i][2][side][1][pivot];base=uncorrected[side][i]
             desired_xy=anchor-off
@@ -263,7 +286,8 @@ def main():
                 hip=hip_position(root_delta,desired,side)
                 v=np.asarray(targets[side][i])-np.asarray(hip)-corrections[i]
                 length=np.linalg.norm(v)
-                limit=(rest[sh][0]-rest[th][0]).length+(rest[ft][0]-rest[sh][0]).length-.001
+                limit=maximum_reach((rest[sh][0]-rest[th][0]).length,
+                    (rest[ft][0]-rest[sh][0]).length,a.min_knee_flex_deg)-.001
                 if length<=limit:continue
                 u=v/length;sl=slice(3*i,3*i+3)
                 A[sl,sl]+=weight*np.outer(u,u)
@@ -282,7 +306,7 @@ def main():
             hip=hip_position(root_delta,desired,side);ankle=ankles[side]
             l1=(rest[sh][0]-rest[th][0]).length;l2=(rest[ft][0]-rest[sh][0]).length
             direction=ankle-hip;raw=direction.length;direction.normalize()
-            dist=max(abs(l1-l2)+1e-5,min(l1+l2-1e-5,raw))
+            dist=max(abs(l1-l2)+1e-5,min(maximum_reach(l1,l2,a.min_knee_flex_deg)-1e-5,raw))
             reach_errors.append(abs(raw-dist))
             pelvis_delta=desired["pelvis"]@rest_rot["pelvis"].inverted()
             pole=projected(pelvis_delta@rest_poles[side],direction)
@@ -297,7 +321,7 @@ def main():
     pole_report=None
     if a.clearance_poles:
         from forge.gait_clearance import solve
-        solution=solve(np.asarray(leg_rows))
+        solution=solve(np.asarray(leg_rows),margin_m=a.knee_clearance_mm/1000.)
         leg_rows=solution["poses"]
         pole_report={"states_per_frame":solution["states_per_frame"],
           "max_rotation_deg":float(np.rad2deg(np.abs(solution["angles_rad"])).max()),
@@ -345,19 +369,25 @@ def main():
     for key_index,pose in enumerate(poses):
         frame=1+key_index*output_fps/key_rate
         d=(align@(pose["pelvis"][0]-reference["pelvis"][0]))*scale
+        d.y*=a.stride_scale
         cam.location=camloc+Vector((d.x,d.y,0))
         cam.keyframe_insert(data_path="location",frame=frame)
     for curve in cam.animation_data.action.fcurves:
         for key in curve.keyframe_points:key.interpolation="LINEAR"
     scene.frame_set(1)
     bpy.ops.wm.save_as_mainfile(filepath=str(a.out.resolve()),compress=True)
-    report={"protocol":"forge.scan-motion-retarget/1","source_scene_sha256":sha(a.scene),
+    if any(sha(ROOT/n)!=v for n,v in implementation.items()):
+        raise ValueError("implementation changed during retarget")
+    report={"protocol":"forge.scan-motion-retarget/1","implementation_sha256":implementation,
+      "source_scene_sha256":sha(a.scene),
       "motion_sha256":pin["sha256"],"output_sha256":sha(a.out),"source_reference_frame":ref,
       "reference_direction_error":err,"source_to_metres":scale,"frames":scene.frame_end,"fps":output_fps,"key_rate_hz":key_rate,"keyframes":nframes,
       "source_frame_step":step,"method":"source toe/heel contact; smoothly locked sole orientation and anchors; coupled root reach solve; stable two-bone IK",
       "max_pelvis_projection_m":max(reach_corrections),
       "max_root_smoothing_correction_m":float(np.linalg.norm(corrections,axis=1).max()),
       "candidate_contact_segments":len(segments),"max_ankle_reach_error_m":max(x[3] for x in states),
+      "minimum_knee_flex_deg":a.min_knee_flex_deg,"swing_ramp_frames":a.swing_ramp_frames,"stride_scale":a.stride_scale,
+      "knee_clearance_target_mm":a.knee_clearance_mm,
       "source_contact_threshold_m":.055,"source_contact_speed_m_s":.65,
       "stance_frames":{s:sum(stance[s]) for s in ("L","R")},
       "source_contact_floor":floor,"root_solver":"coupled screened least squares with reach constraints",
