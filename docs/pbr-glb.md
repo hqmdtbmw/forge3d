@@ -40,3 +40,13 @@ scene nodes rather than silently flattening them. A GLB is not the full
 history/journal; edit history requires the FORGE journal. Render parity covers
 only the tested views and settings. Physical timed-instant, real-world
 realism, model cost and frontier comparison remain unpassed or unmeasured.
+
+## Cross-version render test note
+
+A 48×48, 2-spp synthetic fixture on Blender 4.0.2 produced linear RMSE
+0.02087 (gate 0.02), while Blender 4.3.2 matched exactly. The test now uses
+128×128 at 16 spp and retains the same gate plus a deliberately black-material
+negative control. On 4.0.2 the measured 16-spp RMSE was 0.01281; 64 spp
+gave 0.00612. This demonstrates sample sensitivity, not exact cross-version
+equivalence. Host Python paths are removed from the Blender subprocess
+environment so its bundled Python/NumPy ABI is used.

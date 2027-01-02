@@ -72,10 +72,18 @@ def test_blender_import_of_export_matches_canonical(scene,tmp_path):
     if not blender:pytest.skip("real Blender not installed")
     g,j=scene;root=tmp_path/"export";root.mkdir()
     path=root/"scene.glb";path.write_bytes(pbr_glb.encode(g,j.blobs))
-    receipt=blender_pbr.render(g,j.blobs,tmp_path/"render",blender=blender,width=48,height=48,
-                               samples=2,reference=path,reference_root=root)
+    receipt=blender_pbr.render(g,j.blobs,tmp_path/"render",blender=blender,width=128,height=128,
+                               samples=16,reference=path,reference_root=root)
     result=compare(tmp_path/"render/canonical.png",tmp_path/"render/reference.png")
-    assert result["passed"],result
+    assert result["passed"],json.dumps(result,indent=2)
+    # A deliberate material regression must still fail at the same sample count.
+    from forge.kernel_transactions import commit
+    mat=next(n.id for n in g.nodes.values() if n.kind=="pbr_material")
+    bad=commit(g,[{"op":"set","node":mat,"path":["params","base_color"],"value":[0,0,0,1]}],
+               expected_source_hash=g.source_hash).graph
+    blender_pbr.render(bad,j.blobs,tmp_path/"negative",blender=blender,width=128,height=128,samples=16)
+    negative=compare(tmp_path/"negative/canonical.png",tmp_path/"render/reference.png")
+    assert not negative["passed"],json.dumps(negative,indent=2)
     assert receipt["physical_timed_instant"]=="FAIL"
 
 

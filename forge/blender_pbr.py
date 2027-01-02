@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -121,7 +122,7 @@ def render(graph,blobs,output,*,blender="blender",width=256,height=256,samples=1
     with tempfile.TemporaryDirectory(prefix=".forge-pbr-",dir=dest.parent) as td:
         root=Path(td);work=root/"stage"
         plan=stage(graph,blobs,work,width=width,height=height,samples=samples,view=view)
-        cmd=[str(blender),"-b","--factory-startup","-t","2","--python-exit-code","1",
+        cmd=[str(blender),"-b","--factory-startup","--disable-autoexec","-t","2","--python-exit-code","1",
              "--python",str(WORKER),"--",str(work)]
         reference_evidence=None
         if reference is not None:
@@ -133,7 +134,11 @@ def render(graph,blobs,output,*,blender="blender",width=256,height=256,samples=1
                 target=work/"reference"/path;target.parent.mkdir(parents=True,exist_ok=True)
                 target.write_bytes(raw)
             cmd.append(str(work/"reference"/name))
-        run=subprocess.run(cmd,capture_output=True,text=True,timeout=timeout)
+        # Blender embeds a different Python/NumPy ABI from the host process.
+        # Never let host Python paths or startup hooks shadow its bundled runtime.
+        env={k:v for k,v in os.environ.items() if k not in {
+            "PYTHONPATH","PYTHONHOME","PYTHONUSERBASE","PYTHONSTARTUP","PYTHONINSPECT"}}
+        run=subprocess.run(cmd,capture_output=True,text=True,timeout=timeout,env=env)
         if run.returncode or not (work/"worker.json").is_file():
             raise RuntimeError("Blender PBR worker failed: "+(run.stdout+run.stderr)[-4000:])
         worker=json.loads((work/"worker.json").read_text())
