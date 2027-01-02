@@ -218,6 +218,14 @@ def archive_graph(graph, roots, blobs, *, require_external=True, external_snapsh
             raise ValueError("unsupported archived array storage")
 
     for node in graph.nodes.values():
+        if node.kind == "paged_mesh":
+            from .mesh_pages import visit
+            class Resolver:
+                def verify(self,sha,size):
+                    return add(sha,size,"objects/"+sha+".json","mesh-pages")
+            for r in visit(node.spec()["params"]["descriptor"],Resolver()):
+                add(r["object"],r["bytes"],"objects/"+r["object"]+".json","mesh-pages")
+            continue
         if node.kind != "layer":
             continue
         params = node.spec()["params"]
@@ -300,6 +308,11 @@ def verify_catalog(graph, catalog, blobs, verified=None):
         raise ValueError("invalid missing asset record")
     expected = dict(derived["manifests"])
     for node in graph.nodes.values():
+        if node.kind=="paged_mesh":
+            from .mesh_pages import visit
+            for r in visit(node.spec()["params"]["descriptor"],blobs):
+                expected[r["object"]]=r["bytes"]
+            continue
         if node.kind != "layer":
             continue
         for desc in node.spec()["params"]["payload"].values():
@@ -380,6 +393,11 @@ def restore_files(graph, catalog, blobs, destination, *, require_complete=True):
             for tile in obj["tiles"]:
                 include("objects/" + tile["object"] + ".npy", tile["object"], tile["bytes"])
     for node in graph.nodes.values():
+        if node.kind=="paged_mesh":
+            from .mesh_pages import visit
+            for r in visit(node.spec()["params"]["descriptor"],blobs):
+                include("objects/"+r["object"]+".json",r["object"],r["bytes"])
+            continue
         if node.kind == "layer":
             for desc in node.spec()["params"]["payload"].values():
                 array(desc)

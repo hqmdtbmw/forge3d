@@ -1,0 +1,52 @@
+{
+  "billion_scale": "UNMEASURED",
+  "checkpoint_objects": 183,
+  "edited_vertices": 1,
+  "full_audit": {
+    "journal_metadata": {
+      "bytes_including_repeats": 310746,
+      "get_calls": 33,
+      "unique_bytes": 309776,
+      "unique_objects": 32
+    },
+    "unique_bytes": 1777042,
+    "unique_objects": 186,
+    "verification_calls": 1080,
+    "verified_bytes_including_repeats": 6731345,
+    "wall_seconds": 2.048957048000375
+  },
+  "full_catalog_objects": 186,
+  "incremental_wire_commit_and_verify": {
+    "journal_metadata": {
+      "bytes_including_repeats": 1516121,
+      "get_calls": 329,
+      "unique_bytes": 350540,
+      "unique_objects": 63
+    },
+    "unique_bytes": 88683,
+    "unique_objects": 16,
+    "verification_calls": 217,
+    "verified_bytes_including_repeats": 863891,
+    "wall_seconds": 0.2858837539997694
+  },
+  "page_size": 128,
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.mesh-pages-study/1",
+  "realism": "FAIL",
+  "scope": "Instrumented CAS verify and journal object get calls/bytes, including repeats; excludes internal put/link/stat I/O, initial import/checkpoint and OS cache effects. Full vs incremental are different operations on the same edited mesh. Source is a coarse photo-derived inferred surface.",
+  "source_sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5",
+  "source_url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/astronaut.png",
+  "transition": {
+    "changed_pages": [
+      11
+    ],
+    "new_bytes": 15260,
+    "new_objects": 4,
+    "revision": "564d1c7c3d8f2f73653482f3050a8ffde4fa3bcec6aad9a49f8c645e6aa2f03d",
+    "scope": "logical transition and changed blobs; untouched physical availability not re-audited",
+    "trusted_parent": "9b002f378a23f11756dee0a2aa75aa0472a975e9098abc11ea273f1c60fed1d6",
+    "verified": true
+  },
+  "triangles": 14728,
+  "vertices": 7366
+}
