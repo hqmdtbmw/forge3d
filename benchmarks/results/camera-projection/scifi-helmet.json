@@ -1,0 +1,450 @@
+{
+  "ai_cost": "UNMEASURED",
+  "all_equal": true,
+  "checkpoint": {
+    "max_ms": 1.8804070004989626,
+    "median_ms": 0.4680735009969794,
+    "min_ms": 0.3592199991544476,
+    "p95_ms": 1.7741089995979564,
+    "p99_ms": 1.8804070004989626
+  },
+  "checkpoint_preparation_ms": 3349.2880829999194,
+  "evidence_hash": "6f6aa1c655d17c68dd8bdf4a856f48534163df2a7b8b139e648c0e657afe3313",
+  "frontier_comparator": "UNMEASURED",
+  "full": {
+    "max_ms": 6115.037278999807,
+    "median_ms": 5279.290560499248,
+    "min_ms": 4469.991764000952,
+    "p95_ms": 6059.743777999756,
+    "p99_ms": 6115.037278999807
+  },
+  "host_compile_projection_1s_gate": true,
+  "host_profile": {
+    "architecture": "x86_64",
+    "logical_cpu_count": 9,
+    "openblas_threads": "1",
+    "physical_device": "UNMEASURED",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.16"
+  },
+  "independent_audit": {
+    "nodes": 8,
+    "projection_hash": "8ac305472fa2cfc35065f2d1f760c4a67a24336737c5fb83304439b65012f51e",
+    "verified": true,
+    "world_hash": "cb7f22b5eab6c554befda7c4d33ef2e8b3237bca217bfdca72de83a1482efbbf"
+  },
+  "median_speedup": 11278.764017306155,
+  "model_tier": "UNMEASURED",
+  "physical_timed_instant": "FAIL",
+  "protocol": "forge.camera-projection-study/1",
+  "realism": "FAIL",
+  "render_parity": {
+    "blender_version": "4.3.2",
+    "changed_pixels": 0,
+    "checkpoint_render_ms": 4200.956970000334,
+    "full_render_ms": 4703.231860999949,
+    "max_channel_error": 0,
+    "pixel_exact": true,
+    "plan_equal": true,
+    "resolution": [
+      128,
+      96
+    ],
+    "samples": 4
+  },
+  "rows": [
+    {
+      "checkpoint_ms": 0.383415999749559,
+      "equal": true,
+      "full_ms": 5440.954899999269,
+      "projection_hash": "f7728a1532ca38d760bee284ce57e821ccc09d0f8117ae2e0243d6b36479905d",
+      "run": 1,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "cc78430a86b3041b397ca83f29c454c6045370d2adc3e86c196d258cd928dfc0"
+    },
+    {
+      "checkpoint_ms": 0.5467119990498759,
+      "equal": true,
+      "full_ms": 5960.966214999644,
+      "projection_hash": "48f27716bec099fdbe9b20d3ee8d11c67442291e1a1f253fa1883d681f5d7095",
+      "run": 2,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "02cb893fcbba3de325ef5d6a023a82e7be088cc062ddffc1dc89c73f0a054b11"
+    },
+    {
+      "checkpoint_ms": 0.3592199991544476,
+      "equal": true,
+      "full_ms": 5117.626220999227,
+      "projection_hash": "ac54f0b3a061af8c63c0ad29aa606004f7d1053a99e6581bbc5378155777e74d",
+      "run": 3,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "bd5b6341fc7521ab12ba2a58f4c96d3f8e645697d6d1c3c19eb4cf1c858ebb55"
+    },
+    {
+      "checkpoint_ms": 0.36507900040305685,
+      "equal": true,
+      "full_ms": 5739.917466000406,
+      "projection_hash": "d25d4556d0734a72391f4fb15eee1f9e26a421b563ac5d7959e88e5841025a80",
+      "run": 4,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "69d28e70b69c4359a11a1c4217e211769cc59b3b345c63ad7deb64c45c586b39"
+    },
+    {
+      "checkpoint_ms": 0.421203998484998,
+      "equal": true,
+      "full_ms": 5624.303917998986,
+      "projection_hash": "6e64c15020a4fd4b1c817ec77d0e289549ae773f9a33cd627d6fe579ef96b6e7",
+      "run": 5,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 622,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 230,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1429
+      },
+      "world_hash": "8e8b01f90860226d2e36e874cbe882bf61273fa2f01a4a9660584ada8612cc6b"
+    },
+    {
+      "checkpoint_ms": 0.5223459993430879,
+      "equal": true,
+      "full_ms": 5725.136948998625,
+      "projection_hash": "02a30003f8a67f8f2b75989484ea237f362ebd66907a07968cfbaa01a66dfdb4",
+      "run": 6,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "e82b8b81322d4a0c462c2d8a913022b3e6cb46a8e597ebfaa87afa5dbb27d61e"
+    },
+    {
+      "checkpoint_ms": 0.46814400047878735,
+      "equal": true,
+      "full_ms": 5889.6631879997585,
+      "projection_hash": "0f74ee2d43b215ebe7132890c696cc23def4f75e0626a40891fb880ef055450b",
+      "run": 7,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "ae3356df8ed737def9303eb7b0fd707e3a77880d42bed25efe0dc13f591b7058"
+    },
+    {
+      "checkpoint_ms": 0.37563499972748104,
+      "equal": true,
+      "full_ms": 5647.008529000232,
+      "projection_hash": "e4cea68bad2eec8aa9aa229b7ce958616904495832f7f72fb3abe54528dfd919",
+      "run": 8,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "a170ac395dd113ac16ed624a8841e48b6776b9f07c35124aa4f4e6712bfdcc23"
+    },
+    {
+      "checkpoint_ms": 1.7741089995979564,
+      "equal": true,
+      "full_ms": 4905.2800350000325,
+      "projection_hash": "bc00cb4e52232cb002c85ece80e0299509908bd6b07ca713d8d18077370df5b9",
+      "run": 9,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "c9e39572001916fe532a42eae033e3cf4532bbcc1a9d90d8fdbeba7df6c84c93"
+    },
+    {
+      "checkpoint_ms": 0.5856909992871806,
+      "equal": true,
+      "full_ms": 4589.768346999335,
+      "projection_hash": "f6d8b64c94061edf6509631c2b159610a8aeb57281ff47066a0760f163542203",
+      "run": 10,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 622,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 230,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1429
+      },
+      "world_hash": "1425892fe8cc9262722990515385a0fba15779e17bd0e4b2c9ab17d27e792aab"
+    },
+    {
+      "checkpoint_ms": 0.6037069997546496,
+      "equal": true,
+      "full_ms": 4661.196439001287,
+      "projection_hash": "e4e104ba316c76cfbadefe61dea030970dae1959fba5ad6dcde872b51ffd2c99",
+      "run": 11,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "f605eb986a73fed6b774cda0512e063fb525ee35824c962acf72f96da13489e2"
+    },
+    {
+      "checkpoint_ms": 0.8689870010130107,
+      "equal": true,
+      "full_ms": 4658.097519000876,
+      "projection_hash": "374e89862f0c85b043ae22043306f9b0083973b5ff31f20d5ab5c8bb481841e5",
+      "run": 12,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "71d39a10e3863fcf1283879266464719749d48ea605d7790d1c869173a9fe94a"
+    },
+    {
+      "checkpoint_ms": 0.4680030015151715,
+      "equal": true,
+      "full_ms": 4942.965555001138,
+      "projection_hash": "418202004b671cae9415e25421c71f6d7b331d3e8f934dba79d477dece52c693",
+      "run": 13,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "e4bd9802225bb1e81af8079d396182f5f310d3614092145e8470cc463355b81c"
+    },
+    {
+      "checkpoint_ms": 0.4725399994640611,
+      "equal": true,
+      "full_ms": 4762.080088999937,
+      "projection_hash": "dd5da03ff2f152687f2576d425069860f20d2f31bac33c0c8e368e970f070641",
+      "run": 14,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "25f51125087f3deceba3a1f266434ba9e19606a2cd47a1515e0d1990fce77257"
+    },
+    {
+      "checkpoint_ms": 0.37735700061602984,
+      "equal": true,
+      "full_ms": 5054.3423910003185,
+      "projection_hash": "b7b7b046615fabac96c52f1338c8c8d8f2159b274a03d07bd32e8e836cb01d69",
+      "run": 15,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 620,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 228,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1427
+      },
+      "world_hash": "bd54f4189b33b3db557c29f532d5f22ee41fdbea66a90338e10c2b06d958858c"
+    },
+    {
+      "checkpoint_ms": 0.3979679986514384,
+      "equal": true,
+      "full_ms": 4574.693092999951,
+      "projection_hash": "1e13e1abb123d8c8891f26165bc416b223f003321db411526f41ae6fb8dfeae3",
+      "run": 16,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "c633fe895e78c5427287b1f71495c77cfdd458f1a8280518b69bd14e80c83a84"
+    },
+    {
+      "checkpoint_ms": 0.37592499938909896,
+      "equal": true,
+      "full_ms": 4469.991764000952,
+      "projection_hash": "fbf8b34c47efaf03254935cc84415afeeeceae4a4e20412a1b9a63f756bb3314",
+      "run": 17,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 624,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 232,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1431
+      },
+      "world_hash": "6fff29d890dda54016575b1439229e1b454422e9951773378d8d71e2cfaca34e"
+    },
+    {
+      "checkpoint_ms": 0.36188400008541066,
+      "equal": true,
+      "full_ms": 6059.743777999756,
+      "projection_hash": "a6e8d7e2f768a82641a1c93170e6fcf9413e3704d9cf57ce060fbfee28a3070d",
+      "run": 18,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "f504e3b12a6c39ac6f141c10de3fa117a2b125f697557f98c1386260fea5c8f9"
+    },
+    {
+      "checkpoint_ms": 1.8804070004989626,
+      "equal": true,
+      "full_ms": 5903.316744999756,
+      "projection_hash": "6351a797087ca6f75f200e0dbb6a068687441138f52372cf18c45a4b2ca448ed",
+      "run": 19,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 623,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 231,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1430
+      },
+      "world_hash": "8ae58ba2bd5aa94ece38a9836593810954db216cadc994b2b63c743a9fb2ea01"
+    },
+    {
+      "checkpoint_ms": 0.5231869999988703,
+      "equal": true,
+      "full_ms": 6115.037278999807,
+      "projection_hash": "8ac305472fa2cfc35065f2d1f760c4a67a24336737c5fb83304439b65012f51e",
+      "run": 20,
+      "work": {
+        "checkpoint_source_bytes": 5646423,
+        "node_hash_bytes": 622,
+        "nodes_rebuilt": 2,
+        "nodes_rehashed": 2,
+        "nodes_reused": 9,
+        "projection_hash_bytes_updated": 230,
+        "projection_nodes_reused": 8,
+        "projection_source_bytes": 5646210,
+        "source_hash_bytes_updated": 1429
+      },
+      "world_hash": "cb7f22b5eab6c554befda7c4d33ef2e8b3237bca217bfdca72de83a1482efbbf"
+    }
+  ],
+  "runs_per_cohort": 20,
+  "scope": "20 paired world camera transaction plus executable projection calls; preparation separate. One additional real RGB render pair checks pixel parity. No optical, device, frontier or AI-cost claim. Camera-only edits at fixed world time.",
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/SciFiHelmet",
+  "source_commit": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "source_sha256": {
+    "SciFiHelmet.bin": "6a7af42896359f8e0d9ba65260cbb7b1a1d36aa787439d3775a48aba1f9a25ba",
+    "SciFiHelmet.gltf": "4b9e64c5337ddaba5b44821d76786bcad3b5b78f877cf034ec6163dc8baca35a",
+    "SciFiHelmet_AmbientOcclusion.png": "95823e77b0a6e45308b53be4fdf1b7a7b6ac085c190dc1c5ef47097d0e35eb2f",
+    "SciFiHelmet_BaseColor.png": "bda08dd029775ea0964d5721b779a639da091222eaa750233ba34e01e3eeace2",
+    "SciFiHelmet_MetallicRoughness.png": "f38f025af3201697679e2a04ba4cf01b4506e68ce4e0e0f09c268a7dfb80b2c3",
+    "SciFiHelmet_Normal.png": "437c034b60900b503bb41be3328011ab3b7602c8454f8eebcab98929ea25fe99"
+  },
+  "vertices": 70074
+}
