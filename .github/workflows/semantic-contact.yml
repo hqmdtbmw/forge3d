@@ -1,0 +1,27 @@
+name: Semantic contact contract
+on:
+  push:
+    paths:
+      - 'tools/measure-semantic-contact.py'
+      - 'tools/summarize-semantic-contact.py'
+      - 'tests/test_semantic_contact_summary.py'
+      - 'docs/semantic-contact.md'
+      - '.github/workflows/semantic-contact.yml'
+  pull_request:
+    paths:
+      - 'tools/measure-semantic-contact.py'
+      - 'tools/summarize-semantic-contact.py'
+      - 'tests/test_semantic_contact_summary.py'
+      - 'docs/semantic-contact.md'
+      - '.github/workflows/semantic-contact.yml'
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tests/test_semantic_contact_summary.py
+      - run: python -m compileall -q tools/measure-semantic-contact.py tools/summarize-semantic-contact.py
