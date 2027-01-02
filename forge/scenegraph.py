@@ -23,7 +23,7 @@ from . import semantic_domains as domains
 _ID = re.compile(r"[A-Za-z][A-Za-z0-9_.:/-]{0,127}\Z")
 _PRIMITIVES = {"sphere", "box", "cylinder"}
 _CSG = {"union", "intersection", "difference"}
-_GEOMETRY = _PRIMITIVES | _CSG | {"plane","mesh","surface"}
+_GEOMETRY = _PRIMITIVES | _CSG | {"plane","mesh","surface","paged_mesh"}
 _MAX_NODES = 20_000
 _MAX_EDGES = 100_000
 _MAX_CRR_NODES = 4096
@@ -116,6 +116,10 @@ def _validate_spec(node):
                                   allow_nan=False))
         if "op" in p:
             raise ValueError(f"{name}: op is not a parameter")
+    elif kind == "paged_mesh":
+        if inputs or set(p)!={"descriptor"}:raise ValueError(f"{name}: invalid paged mesh")
+        from .mesh_pages import descriptor
+        descriptor(p["descriptor"])
     elif kind in ("mesh","surface"):
         if inputs:raise ValueError(f"{name}: mesh cannot have inputs")
         from .mesh_solid import validate
@@ -157,7 +161,7 @@ def _validate_edges(node, specs):
     kinds = [specs[ref]["kind"] for ref in refs]
     if kind in domains.KINDS:
         domains.validate_edges(node, specs)
-    if kind in _CSG and any(k not in _GEOMETRY or k in ("plane","surface") for k in kinds):
+    if kind in _CSG and any(k not in _GEOMETRY or k in ("plane","surface","paged_mesh") for k in kinds):
         raise ValueError(f"{node['id']}: CSG inputs must be finite solid geometry")
     if kind == "instance" and (kinds[0] not in _GEOMETRY or kinds[1] != "material"):
         raise ValueError(f"{node['id']}: expected geometry, material")
@@ -226,6 +230,9 @@ def _build_artifact(spec, nodes):
     if kind in ("mesh","surface"):
         from .mesh_solid import compile_mesh
         return compile_mesh(p,closed=kind=="mesh")
+    if kind == "paged_mesh":
+        from .mesh_pages import PagedGeometry
+        return PagedGeometry()
     if kind == "plane":
         norm = math.hypot(*p["normal"])
         return PlaneSurface(tuple(p["point"]), tuple(v / norm for v in p["normal"]))
@@ -321,6 +328,8 @@ class CompiledGraph:
                     half = [p["radius"], p["height"] / 2, p["radius"]]
                 b = (tuple(c[i] - half[i] for i in range(3)),
                      tuple(c[i] + half[i] for i in range(3)))
+            elif n.kind == "paged_mesh":
+                raise ValueError("paged mesh bounds require explicit materialization")
             elif n.kind in ("mesh","surface"):
                 vertices=p["vertices"]
                 b=(tuple(min(v[i] for v in vertices) for i in range(3)),
@@ -363,6 +372,8 @@ class CompiledGraph:
         """Lower a geometry subgraph to CRR v1, bounding DAG expansion first."""
         if node_id not in self.nodes or self.nodes[node_id].kind not in _GEOMETRY:
             raise ValueError("expected geometry node id")
+        if any(n.kind=="paged_mesh" for n in self.nodes.values()):
+            raise ValueError("paged meshes require explicit materialization before CRR lowering")
         if type(max_expanded_nodes) is not int or max_expanded_nodes < 1:
             raise ValueError("max_expanded_nodes must be positive")
         sizes, depths = {}, {}

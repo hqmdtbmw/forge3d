@@ -40,7 +40,7 @@ ENGINE_MODULES = (
     "world_runtime.py", "physics/__init__.py", "physics/contact.py", "dissection.py",
     "dissection_assets.py", "dissection_grid.py", "height_tiles.py",
     "merkle_arrays.py", "dissection_arrays.py", "closure_delta.py", "mesh_solid.py",
-    "dissection_mesh.py", "skin_kernel.py", "garment_pattern.py", "rig_fit.py",
+    "dissection_mesh.py", "skin_kernel.py", "garment_pattern.py", "rig_fit.py", "mesh_pages.py",
 )
 OPTIONAL_ENGINE_MODULES = ("world_kernel_bridge.py", "world_instances.py", "world_overlay.py",
                            "world_graph.py", "world_assets.py", "world.py", "world_detail.py")
@@ -389,7 +389,7 @@ def plan_operations(graph, operations):
         if kind == "set_parameter":
             if set(op) != {"op", "node", "path", "value"} or op["node"] not in working:
                 raise ValueError("invalid parameter operation")
-            if working[op["node"]]["kind"] in ("mesh","surface"):
+            if working[op["node"]]["kind"] in ("mesh","surface","paged_mesh"):
                 raise ValueError("mesh changes require a semantic mesh operation")
             _path_set(working[op["node"]]["params"], op["path"], op["value"])
         elif kind == "replace_input":
@@ -443,6 +443,16 @@ def plan_operations(graph, operations):
                 raise ValueError("invalid mesh edit operation")
             node=working[op["node"]]
             node["params"]["vertices"]=move(node,op["changes"])
+        elif kind=="edit_paged_mesh_vertices":
+            from .mesh_pages import descriptor
+            if (set(op)!={"op","node","changes","result"} or op["node"] not in working or
+                working[op["node"]]["kind"]!="paged_mesh"):
+                raise ValueError("invalid paged mesh edit")
+            old=working[op["node"]]["params"]["descriptor"]
+            new=descriptor(op["result"])
+            if any(old[k]!=new[k] for k in ("storage","vertices","triangles","closed")):
+                raise ValueError("paged mesh layout changed")
+            working[op["node"]]["params"]["descriptor"]=copy.deepcopy(new)
         elif kind in ("page_array_storage","edit_instance_scales"):
             fields=({"op","node","field","page_shape","result"} if kind=="page_array_storage"
                     else {"op","node","field","window","changes","result"})
@@ -829,6 +839,54 @@ class DissectionJournal:
             raise ValueError("mesh operation does not match wire")
         move(graph.nodes[view["node"]].spec(),op.get("changes"),{v["id"] for v in view["vertices"]})
 
+    def _paged_mesh_wire(self,revision,node,indices):
+        from .mesh_pages import wire
+        spec=self.spec(revision,node)
+        if spec["kind"]!="paged_mesh":raise ValueError("expected paged mesh")
+        return wire(spec["params"]["descriptor"],node,revision,indices,self.blobs)
+
+    def pin_paged_mesh(self,revision,node,indices):
+        self._require_engine(self.revision(revision))
+        return self.objects.put(self._paged_mesh_wire(revision,node,indices))
+
+    def read_paged_mesh(self,h):
+        view=self.objects.get(_hash(h))
+        if (not isinstance(view,dict) or view.get("t")!="paged-mesh-wire/1" or
+            view!=self._paged_mesh_wire(view["revision"],view["node"],
+                                        [v["index"] for v in view["vertices"]])):
+            raise ValueError("invalid paged mesh wire")
+        return view
+
+    def apply_paged_mesh(self,expected_revision,view_hash,changes):
+        from .mesh_pages import edit
+        if self.head()!=expected_revision:raise ValueError("stale journal head")
+        if not (self.root/"closure-checkpoints"/expected_revision).is_file():
+            catalog=self.objects.get(self.revision(expected_revision)["assets"])
+            if catalog.get("t")!="asset-closure/2":
+                raise ValueError("paged mesh edits require an audited closure checkpoint")
+        view=self.read_paged_mesh(view_hash)
+        if view["revision"]!=expected_revision:raise ValueError("stale paged mesh wire")
+        result=edit(view["descriptor"],changes,self.blobs,persist=True)
+        return self.apply(expected_revision,[{"op":"edit_paged_mesh_vertices","node":view["node"],
+                          "changes":changes,"result":result}],view_hash=view_hash)
+
+    def _check_paged_mesh_operation(self,revision,operations,view_hash):
+        from .mesh_pages import edit
+        view=self.read_paged_mesh(view_hash)
+        if view["revision"]!=revision or len(operations)!=1:
+            raise ValueError("paged mesh operation revision mismatch")
+        op=operations[0]
+        if op.get("op")!="edit_paged_mesh_vertices" or op.get("node")!=view["node"]:
+            raise ValueError("paged mesh operation does not match wire")
+        allowed={(v["index"],v["id"]) for v in view["vertices"]}
+        changes=op.get("changes")
+        if (not isinstance(changes,list) or any(not isinstance(c,dict) or
+            type(c.get("index"))!=int or not isinstance(c.get("id"),str) or
+            (c["index"],c["id"]) not in allowed for c in changes)):
+            raise ValueError("paged mesh edit escapes pinned wire")
+        expected=edit(view["descriptor"],changes,self.blobs,persist=False)
+        if expected!=op.get("result"):raise ValueError("paged mesh result differs from replay")
+
     def page_array(self, expected_revision, node, field, page_shape):
         from .dissection_arrays import migrate
         if self.head()!=expected_revision:
@@ -942,12 +1000,15 @@ class DissectionJournal:
                 self._check_instance_operation(expected_revision,before,operations,view_hash)
             elif raw_view.get("t") == "mesh-wire/1":
                 self._check_mesh_operation(expected_revision,before,operations,view_hash)
+            elif raw_view.get("t") == "paged-mesh-wire/1":
+                self._check_paged_mesh_operation(expected_revision,operations,view_hash)
             else:
                 view = self.read_wire(view_hash)
                 if view["revision"] != expected_revision:
                     raise ValueError("wire view does not match operation revision")
                 self._check_wire_operations(view, operations)
-        elif any(op.get("op") in ("edit_grid_samples","edit_instance_scales","edit_mesh_vertices") for op in operations):
+        elif any(op.get("op") in ("edit_grid_samples","edit_instance_scales","edit_mesh_vertices",
+                                  "edit_paged_mesh_vertices") for op in operations):
             raise ValueError("array edits require a pinned wire view")
         previous = self._receipt(expected_revision)
         patches = plan_operations(before, operations)
@@ -1101,12 +1162,15 @@ class DissectionJournal:
                     self._check_instance_operation(event["parent"],graph,event["operations"],event["view"])
                 elif raw_view.get("t") == "mesh-wire/1":
                     self._check_mesh_operation(event["parent"],graph,event["operations"],event["view"])
+                elif raw_view.get("t") == "paged-mesh-wire/1":
+                    self._check_paged_mesh_operation(event["parent"],event["operations"],event["view"])
                 else:
                     view = self.read_wire(event["view"])
                     if view["revision"] != event["parent"]:
                         raise ValueError("history wire binding mismatch")
                     self._check_wire_operations(view, event["operations"])
-            elif any(op.get("op") in ("edit_grid_samples","edit_instance_scales","edit_mesh_vertices") for op in event["operations"]):
+            elif any(op.get("op") in ("edit_grid_samples","edit_instance_scales","edit_mesh_vertices",
+                                       "edit_paged_mesh_vertices") for op in event["operations"]):
                 raise ValueError("history array edit lacks a wire view")
             if plan_operations(graph, event["operations"]) != receipt["patches"]:
                 raise ValueError("history operations differ from kernel patches")

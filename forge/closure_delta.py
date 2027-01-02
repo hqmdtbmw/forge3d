@@ -73,12 +73,22 @@ def _read_checkpoint(j,h,revision,*,audit=False):
             or cp["t"]!="closure-checkpoint/1" or cp["revision"]!=revision
             or cp["catalog"]!=r["assets"]):
         raise ValueError("closure checkpoint binding mismatch")
-    cat=j.objects.get(cp["catalog"])
-    if cat.get("t")!="asset-closure/1":
-        raise ValueError("invalid checkpoint catalog")
-    if audit and _index(j,cat)!=cp["index"]:
-        raise ValueError("closure checkpoint index differs from audited catalog")
+    if audit:
+        cat=j.objects.get(cp["catalog"])
+        if cat.get("t")!="asset-closure/1":
+            raise ValueError("invalid checkpoint catalog")
+        if _index(j,cat)!=cp["index"]:
+            raise ValueError("closure checkpoint index differs from audited catalog")
     return cp
+
+
+def audit_checkpoint(j,revision,checkpoint_hash):
+    """Full audit once; retain the returned hash in a separate trust store."""
+    r=j.revision(revision)
+    cat=j.objects.get(r["assets"])
+    verify_catalog(j.checkout(revision),cat,j.blobs)
+    cp=_read_checkpoint(j,checkpoint_hash,revision,audit=True)
+    return {"verified":True,"checkpoint":checkpoint_hash,"revision":revision,"index":cp["index"]}
 
 
 def anchor(j, assets_hash):
@@ -108,10 +118,17 @@ def _target(before,after,ops):
         node,field=op["node"],"height"
     elif op.get("op")=="edit_instance_scales":
         node,field=op["node"],op["field"]
+    elif op.get("op")=="edit_paged_mesh_vertices":
+        node,field=op["node"],"descriptor"
     else:
         return None
     old=before.nodes[node].spec()
     new=after.nodes[node].spec()
+    if old["kind"]=="paged_mesh" and new["kind"]=="paged_mesh":
+        a,b=old["params"]["descriptor"],new["params"]["descriptor"]
+        old["params"]["descriptor"]=copy.deepcopy(b)
+        if old!=new or a==b:raise ValueError("invalid paged mesh transition")
+        return node,field,a,b
     if old["kind"]!="layer" or new["kind"]!="layer":
         raise ValueError("invalid closure target")
     a,b=old["params"]["payload"][field],new["params"]["payload"][field]
@@ -123,30 +140,43 @@ def _target(before,after,ops):
     return node,field,a,b
 
 
-def advance(j, parent_revision, before, after, operations, *, checkpoint_hash=None, audit=False):
+def advance(j, parent_revision, before, after, operations, *, checkpoint_hash=None, audit=False,
+            trusted_checkpoint=None):
     """Return a deterministic v2 catalog, or None for an unsupported transition."""
     target=_target(before,after,operations)
     if target is None:
         return None
     prior=j.revision(parent_revision)
-    prev=j.objects.get(prior["assets"])
-    if prev.get("t")=="asset-closure/1":
-        if checkpoint_hash is None:
-            path=_pointer(j,parent_revision)
-            if not path.is_file():
-                return None
-            checkpoint_hash=path.read_text(encoding="ascii").strip()
-        cp=_read_checkpoint(j,checkpoint_hash,parent_revision,audit=audit)
+    if checkpoint_hash is None:
+        path=_pointer(j,parent_revision)
+        if path.is_file():checkpoint_hash=path.read_text(encoding="ascii").strip()
+    if trusted_checkpoint is not None and checkpoint_hash!=trusted_checkpoint:
+        raise ValueError("trusted closure checkpoint mismatch")
+    cp=j.objects.get(checkpoint_hash) if checkpoint_hash is not None else None
+    if cp is not None and not isinstance(cp,dict):raise ValueError("invalid closure checkpoint")
+    if cp is not None and cp.get("revision")==parent_revision:
+        # A caller may pin a separately audited checkpoint hash. Without that
+        # external trust anchor, independently rebuild the metadata index.
+        cp=_read_checkpoint(j,checkpoint_hash,parent_revision,
+                            audit=audit and trusted_checkpoint is None)
         root=cp["index"]
-    elif prev.get("t")=="asset-closure/2":
+    else:
+        prev=j.objects.get(prior["assets"])
+        if prev.get("t")=="asset-closure/1":
+            if checkpoint_hash is not None:raise ValueError("closure checkpoint binding mismatch")
+            return None
+        if prev.get("t")!="asset-closure/2":
+            raise ValueError("unsupported parent closure")
         if checkpoint_hash is not None and checkpoint_hash!=prev["checkpoint"]:
             raise ValueError("closure checkpoint changed")
         checkpoint_hash=prev["checkpoint"]
         root=prev["index"]
-    else:
-        raise ValueError("unsupported parent closure")
     node,field,old,new=target
-    refs,changed=pages.delta(old,new,j.blobs)
+    if field=="descriptor" and before.nodes[node].kind=="paged_mesh":
+        from .mesh_pages import delta
+        refs,changed,_=delta(old,new,j.blobs)
+    else:
+        refs,changed=pages.delta(old,new,j.blobs)
     added=[]
     for sha,size in sorted(refs.items()):
         existing=j.index.lookup(root,sha)
@@ -164,19 +194,20 @@ def advance(j, parent_revision, before, after, operations, *, checkpoint_hash=No
             "source_hash":before.source_hash,"result_hash":after.source_hash}}
 
 
-def verify_transition(j,parent_revision,before,after,operations,catalog):
+def verify_transition(j,parent_revision,before,after,operations,catalog,*,trusted_checkpoint=None):
     if (not isinstance(catalog,dict) or set(catalog)!={"t","checkpoint","parent_revision",
             "parent_assets","index","added","transition"} or catalog["t"]!="asset-closure/2"
             or catalog["parent_revision"]!=parent_revision):
         raise ValueError("invalid incremental closure")
     expected=advance(j,parent_revision,before,after,operations,
-                     checkpoint_hash=catalog["checkpoint"],audit=True)
+                     checkpoint_hash=catalog["checkpoint"],audit=True,
+                     trusted_checkpoint=trusted_checkpoint)
     if expected is None or expected!=catalog:
         raise ValueError("incremental closure differs from independently verified transition")
     return {(r["object"],r["bytes"]) for r in catalog["added"]}
 
 
-def verify_step(j, trusted_parent, revision):
+def verify_step(j, trusted_parent, revision, *, trusted_checkpoint=None):
     """Verify one child against an already trusted, audited parent revision.
 
     For a v1 parent, reconstruct the checkpoint *metadata* index from the
@@ -196,13 +227,16 @@ def verify_step(j, trusted_parent, revision):
     view=child["view"]
     if view is None:
         raise ValueError("incremental edit lacks pinned wire")
-    raw=j.objects.get(view)
-    if raw.get("t")=="grid-wire/1":
-        j._check_grid_operation(trusted_parent,before,child["operations"],view)
-    elif raw.get("t")=="instance-wire/1":
-        j._check_instance_operation(trusted_parent,before,child["operations"],view)
     else:
-        raise ValueError("unsupported incremental wire")
+        raw=j.objects.get(view)
+        if raw.get("t")=="grid-wire/1":
+            j._check_grid_operation(trusted_parent,before,child["operations"],view)
+        elif raw.get("t")=="instance-wire/1":
+            j._check_instance_operation(trusted_parent,before,child["operations"],view)
+        elif raw.get("t")=="paged-mesh-wire/1":
+            j._check_paged_mesh_operation(trusted_parent,child["operations"],view)
+        else:
+            raise ValueError("unsupported incremental wire")
     receipt=j._receipt(revision)
     previous=j._receipt(trusted_parent)
     if receipt is None or plan_operations(before,child["operations"])!=receipt["patches"]:
@@ -212,7 +246,8 @@ def verify_step(j, trusted_parent, revision):
     after=j.checkout(revision)
     if result.source_hash!=after.source_hash:
         raise ValueError("incremental graph replay mismatch")
-    added=verify_transition(j,trusted_parent,before,after,child["operations"],catalog)
+    added=verify_transition(j,trusted_parent,before,after,child["operations"],catalog,
+                            trusted_checkpoint=trusted_checkpoint)
     return {"verified":True,"trusted_parent":trusted_parent,"revision":revision,
             "new_objects":len(added),"new_bytes":sum(n for _,n in added),
             "changed_pages":catalog["transition"]["changed_pages"],
